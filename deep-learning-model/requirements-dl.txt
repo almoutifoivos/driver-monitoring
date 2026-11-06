@@ -1,0 +1,18 @@
+# Deep-learning environment (Python 3.14, CPU wheels).
+# Install with:
+#   python -m venv ..\venv-dl
+#   ..\venv-dl\Scripts\python.exe -m pip install -r requirements-dl.txt
+torch==2.15.0
+torchvision==0.29.2
+timm==1.0.31
+matplotlib==3.11.1
+opencv-python==5.0.0.93
+mediapipe==1.0.1
+numpy>=2.0
+pillow>=12.0
+# dataset preparation (Parquet exports of DDD / HF datasets)
+pyarrow>=15.0
+pandas>=2.0
+
+# Optional: on Python <=3.13 with an NVIDIA GPU, install the CUDA build instead:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128

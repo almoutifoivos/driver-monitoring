@@ -1,0 +1,35 @@
+import numpy as np
+
+MODEL_PATH = "models/face_landmarker.task"
+
+LEFT_EYE = [33, 160, 158, 133, 153, 144]
+RIGHT_EYE = [362, 385, 387, 263, 373, 380]
+MOUTH = [61, 37, 13, 291, 14, 84]
+POSE_INDICES = [1, 152, 33, 263, 61, 291]
+
+FACE_3D_POINTS = np.array(
+    [
+        (0.0, 0.0, 0.0),
+        (0.0, -330.0, -65.0),
+        (-225.0, 170.0, -135.0),
+        (225.0, 170.0, -135.0),
+        (-150.0, -150.0, -125.0),
+        (150.0, -150.0, -125.0),
+    ],
+    dtype=np.float64,
+)
+
+EAR_THRESHOLD = 0.3
+MAR_THRESHOLD = 0.60
+MAX_BLINK_DURATION = 0.4
+YAWN_DURATION_THRESHOLD = 1
+
+PERCLOS_WINDOW = 10
+PERCLOS_THRESHOLD = 0.15
+BLINK_WINDOW = 60
+
+YAW_THRESHOLD = 20.0
+PITCH_THRESHOLD = 18.0
+DISTRACTION_TIME_THRESHOLD = 1.0
+YAW_OFFSET = 0.0
+PITCH_OFFSET = 0.0

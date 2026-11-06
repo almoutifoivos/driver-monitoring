@@ -1,0 +1,98 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+venv/
+venv-dl/
+.venv/
+env/
+ENV/
+
+# Python tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# Node / JavaScript
+# ---------------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ---------------------------------------------------------------------------
+# Datasets, trained checkpoints and generated reports
+# (large/local only - rebuild with the scripts in deep-learning-model/src)
+# ---------------------------------------------------------------------------
+deep-learning-model/raw/
+deep-learning-model/data/
+deep-learning-model/data_*/
+deep-learning-model/checkpoints/
+deep-learning-model/outputs/
+deep-learning-model/weights/
+
+# Model checkpoint binaries
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.h5
+*.keras
+
+# Downloaded datasets / archives
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+
+# ---------------------------------------------------------------------------
+# Large media (demo/benchmark videos)
+# ---------------------------------------------------------------------------
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wav
+
+# ---------------------------------------------------------------------------
+# Environment / secrets
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Logs and temporary files
+# ---------------------------------------------------------------------------
+*.log
+*.tmp
+*.orig
+*.rej
+*~
+
+# ---------------------------------------------------------------------------
+# OS / editor files
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
