@@ -47,16 +47,24 @@ def main() -> None:
     payload = json.loads(args.results.read_text(encoding="utf-8"))
     rows = payload["per_video"]
     rows = sorted(rows, key=lambda row: (str(row["participant"]), str(row["key"])))
+    fusion = payload.get("fusion", {})
+    weight_eye = float(fusion.get("weight_eye", 0.5))
+    threshold = float(fusion.get("threshold", 0.5))
+    video_count = len(rows)
 
     x = np.arange(len(rows))
-    accuracy = np.array([row["accuracy"] for row in rows], dtype=float)
-    macro_f1 = np.array([row["macro_f1"] for row in rows], dtype=float)
+    accuracy_fraction = np.array([row["accuracy"] for row in rows], dtype=float)
+    macro_f1_fraction = np.array([row["macro_f1"] for row in rows], dtype=float)
     frames = np.array([int(row["frames_scored"]) for row in rows], dtype=float)
-    correct = np.array([round(row["accuracy"] * row["frames_scored"]) for row in rows], dtype=float)
-
+    correct = np.array(
+        [round(row["accuracy"] * row["frames_scored"]) for row in rows], dtype=float
+    )
+    # Display percentages, while the JSON keeps the 0-1 scores and counts.
+    accuracy = accuracy_fraction * 100.0
+    macro_f1 = macro_f1_fraction * 100.0
     held_acc = float(np.mean(accuracy))
     held_f1 = float(np.mean(macro_f1))
-    weighted_acc = float(correct.sum() / max(frames.sum(), 1))
+    weighted_acc = float(correct.sum() / max(frames.sum(), 1) * 100.0)
 
     import matplotlib
     matplotlib.use("Agg")
@@ -75,41 +83,39 @@ def main() -> None:
     ax.scatter(x, macro_f1, marker="D", s=58, color="#1b1b1b", edgecolor="white",
                linewidth=1.0, zorder=4, label="macro-F1")
 
-    for bar, acc, count in zip(bars, accuracy, frames):
-        ax.text(bar.get_x() + bar.get_width() / 2.0, acc + 0.012,
-                f"{acc:.3f}", ha="center", va="bottom", fontsize=9.4, zorder=5)
-        ax.text(bar.get_x() + bar.get_width() / 2.0, 0.035,
-                f"{int(count):,} frames", ha="center", va="bottom",
-                fontsize=7.6, color="white", zorder=5)
+    for bar, acc in zip(bars, accuracy):
+        ax.text(bar.get_x() + bar.get_width() / 2.0, acc + 1.2,
+                f"{acc:.1f}%", ha="center", va="bottom", fontsize=9.4, zorder=5)
 
     ax.axhline(held_acc, color=test_dark, linestyle="--", linewidth=1.3, zorder=3)
     ax.axhline(weighted_acc, color="#2f5f86", linestyle=":", linewidth=1.3, zorder=3)
 
-    ax.text(len(rows) / 2.0 - 0.5, 1.01, "TEST - HELD-OUT  (3 VIDEOS)",
+    ax.text(len(rows) / 2.0 - 0.5, 1.01,
+            f"TEST - HELD-OUT  ({video_count} VIDEOS)",
             transform=ax.get_xaxis_transform(), ha="center", va="bottom",
             fontsize=9.2, fontweight="bold", color=test_dark, clip_on=False)
 
     ax.set_xticks(x)
     ax.set_xticklabels([session_label(row) for row in rows], rotation=12, ha="center",
                        fontsize=9.3)
-    ax.set_ylabel("Score vs DMD frame-level ground truth", fontsize=10.5)
-    ax.set_ylim(0.0, 1.045)
+    ax.set_ylabel("Score vs DMD frame-level ground truth (%)", fontsize=10.5)
+    ax.set_ylim(0.0, 104.5)
     ax.set_xlim(-0.6, len(rows) - 0.4)
-    ax.set_yticks(np.arange(0.0, 1.01, 0.1))
+    ax.set_yticks(np.arange(0.0, 101.0, 20.0))
     ax.grid(axis="y", color="#dddddd", linewidth=0.7, zorder=0)
     ax.set_axisbelow(True)
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
 
     handles = [
-        Patch(facecolor=test_color, edgecolor="white", label="test - held-out (3)"),
+        Patch(facecolor=test_color, edgecolor="white", label=f"test - held-out ({video_count})"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor="#1b1b1b",
                markeredgecolor="white", markersize=7,
-               label=f"macro-F1 (held-out mean {held_f1:.3f})"),
+               label=f"macro-F1 (held-out mean {held_f1:.1f}%)"),
         Line2D([0], [0], color=test_dark, linestyle="--", linewidth=1.3,
-               label=f"held-out accuracy mean {held_acc:.3f}"),
+               label=f"held-out accuracy mean {held_acc:.1f}%"),
         Line2D([0], [0], color="#2f5f86", linestyle=":", linewidth=1.3,
-               label=f"frame-weighted accuracy {weighted_acc:.3f}"),
+               label=f"frame-weighted accuracy {weighted_acc:.1f}%"),
     ]
 
     fig.text(0.5, 0.955,
@@ -118,17 +124,17 @@ def main() -> None:
     fig.text(
         0.5, 0.915,
         "MobileNetV4-ConvSmall + linear head (eye + mouth) · 0.5 s probability smoothing · "
-        "frame-level accuracy on scored frames · 50/50 late fusion, threshold 0.475 · "
-        f"mean accuracy {held_acc:.3f} vs frame-weighted {weighted_acc:.3f}",
+        f"frame-level accuracy on scored frames · w_eye={weight_eye:.2f}, "
+        f"threshold {threshold:.2f} · mean accuracy {held_acc:.1f}% vs "
+        f"frame-weighted {weighted_acc:.1f}%",
         ha="center", va="center", fontsize=8.8, color="#444444",
     )
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.035),
                ncol=2, frameon=False, fontsize=9.0)
     fig.text(
         0.5, 0.005,
-        "Note: gA_1 is an unseen glasses wearer.  On that video the eye branch is biased "
-        "(eye-only F1 0.291) while the mouth branch stays accurate (mouth-only F1 0.749), "
-        "so the 50/50 fusion under-performs there.",
+        "Glasses participants are marked on the x-axis.  Test participants are the "
+        "same held-out participants as the 4-class CNN.",
         ha="center", va="bottom", fontsize=7.8, color="#555555",
     )
 

@@ -31,6 +31,8 @@ def parse_args() -> argparse.Namespace:
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--data-root", type=Path, default=DATA_ROOT)
+    parser.add_argument("--checkpoint-root", type=Path, default=CHECKPOINT_ROOT)
+    parser.add_argument("--output-root", type=Path, default=OUTPUT_ROOT)
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--feature-views", type=int, default=1)
@@ -64,8 +66,8 @@ def main() -> None:
         train_dir = args.data_root / branch / "train"
         val_dir = args.data_root / branch / "val"
         test_dir = args.data_root / branch / "test"
-        checkpoint_dir = CHECKPOINT_ROOT / f"gaze_{branch}"
-        output_dir = OUTPUT_ROOT / branch
+        checkpoint_dir = args.checkpoint_root / f"gaze_{branch}"
+        output_dir = args.output_root / branch
         output_dir.mkdir(parents=True, exist_ok=True)
 
         if not args.skip_train:
@@ -108,10 +110,10 @@ def main() -> None:
             "test_report": report,
         }
 
-    OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
-    (OUTPUT_ROOT / "training_summary.json").write_text(
+    args.output_root.mkdir(parents=True, exist_ok=True)
+    (args.output_root / "training_summary.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"\nTraining summary: {OUTPUT_ROOT / 'training_summary.json'}")
+    print(f"\nTraining summary: {args.output_root / 'training_summary.json'}")
 
 
 if __name__ == "__main__":

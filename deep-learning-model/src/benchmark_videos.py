@@ -131,10 +131,24 @@ def parse_args() -> argparse.Namespace:
                         help="Smoothed closed-eye probability that counts as a closure.")
     parser.add_argument("--drowsy-seconds", type=float, default=0.5,
                         help="Sustained closure (seconds) that switches the state to drowsy.")
+    parser.add_argument("--distraction-eye-checkpoint", type=Path,
+                        default=PROJECT_ROOT / "checkpoints" / "integrated_gaze" / "gaze_eye" / "best.pt")
+    parser.add_argument("--distraction-mouth-checkpoint", type=Path,
+                        default=PROJECT_ROOT / "checkpoints" / "integrated_gaze" / "gaze_mouth" / "best.pt")
+    parser.add_argument("--distraction-fusion", type=Path, default=None,
+                        help="fusion.json from benchmark_gaze_distraction; supplies weight and threshold.")
+    parser.add_argument("--distraction-weight", type=float, default=0.5,
+                        help="w_eye for the integrated distraction branch (if no fusion JSON).")
+    parser.add_argument("--distraction-threshold", type=float, default=0.5,
+                        help="Fused distraction probability threshold.")
+    parser.add_argument("--no-distraction-branch", action="store_true",
+                        help="Disable the DMD distraction branch and use the old 4-class fallback.")
     parser.add_argument("--only-participants", type=str, default="",
                         help="Comma-separated participant IDs (e.g. gE_29,gB_9).")
     parser.add_argument("--out-tag", type=str, default="",
                         help="Suffix for the CSV/JSON/PNG filenames.")
+    parser.add_argument("--frames-dir", type=Path, default=None,
+                        help="Optional directory for per-frame state/probability CSVs.")
     return parser.parse_args()
 
 
@@ -309,10 +323,36 @@ def benchmark_video(
     mouth_threshold: float = 0.5,
     eye_threshold: float = 0.6,
     drowsy_seconds: float = 0.5,
+    frames_csv: Optional[Path] = None,
+    distraction_eye_model: Optional[torch.nn.Module] = None,
+    distraction_mouth_model: Optional[torch.nn.Module] = None,
+    distraction_eye_transform=None,
+    distraction_mouth_transform=None,
+    distraction_eye_index: int = 1,
+    distraction_mouth_index: int = 1,
+    distraction_weight: float = 0.5,
+    distraction_threshold: float = 0.5,
 ) -> Dict[str, object]:
     """Run the model over one video and return its per-video metrics."""
     video_path: Path = entry["video"]  # type: ignore[assignment]
     annotation_path: Path = entry["annotation"]  # type: ignore[assignment]
+
+    frame_handle = None
+    frame_writer = None
+    if frames_csv is not None:
+        frames_csv.parent.mkdir(parents=True, exist_ok=True)
+        frame_handle = frames_csv.open("w", newline="", encoding="utf-8")
+        frame_writer = csv.DictWriter(
+            frame_handle,
+            fieldnames=[
+                "frame", "time_s", "cnn_state", "base_state", "confidence",
+                "p_alert", "p_distracted", "p_drowsy", "p_yawning",
+                "p_mouth_yawn", "p_closed", "closed_s",
+                "p_distraction_eye", "p_distraction_mouth", "p_distraction",
+                "cnn_distracted",
+            ],
+        )
+        frame_writer.writeheader()
 
     capture = cv2.VideoCapture(str(video_path))
     if not capture.isOpened():
@@ -329,10 +369,18 @@ def benchmark_video(
     buffer_length = max(1, int(round(smooth_window * fps / max(1, stride))))
     buffer: List[np.ndarray] = []
     mouth_buffer: List[np.ndarray] = []
+    distraction_eye_buffer: List[float] = []
+    distraction_mouth_buffer: List[float] = []
     closed_started: Optional[float] = None
     closed_seconds = 0.0
+    closed_prob: Optional[float] = None
+    yawn_prob = 0.0
+    distraction_eye_prob = 0.0
+    distraction_mouth_prob = 0.0
+    distraction_prob = 0.0
     mouth_yawn_frames = 0
     eye_closed_frames = 0
+    distraction_frames = 0
 
     y_true: List[str] = []
     y_pred: List[str] = []
@@ -370,6 +418,14 @@ def benchmark_video(
 
             if locator is not None and box is None:
                 state = "no_face"
+                base_state = "no_face"
+                probabilities = np.zeros(len(class_names), dtype=np.float32)
+                yawn_prob = 0.0
+                closed_prob = None
+                closed_seconds = 0.0
+                distraction_eye_prob = 0.0
+                distraction_mouth_prob = 0.0
+                distraction_prob = 0.0
                 no_face += 1
             else:
                 region = face_region(frame, box) if locator is not None else frame
@@ -387,6 +443,10 @@ def benchmark_video(
                     landmarks = locator.last_landmarks if locator is not None else None
 
                     yawn_prob = 0.0
+                    closed_prob = None
+                    distraction_eye_prob = 0.0
+                    distraction_mouth_prob = 0.0
+                    distraction_prob = 0.0
                     if mouth_model is not None:
                         if landmarks is not None:
                             mouth = mouth_region(frame, landmarks)
@@ -427,17 +487,107 @@ def benchmark_video(
                                 closed_started = None
                                 closed_seconds = 0.0
 
+                    # DMD distraction branch: eye + mouth late fusion.  This
+                    # replaces the StateFarm `distracted` class, which is out
+                    # of domain for DMD face crops.
+                    if distraction_mouth_model is not None and distraction_mouth_transform is not None:
+                        dist_mouth = None
+                        if landmarks is not None:
+                            dist_mouth = mouth_region(frame, landmarks)
+                        elif box is not None:
+                            dist_mouth = mouth_region_from_box(frame, box)
+                        if dist_mouth is not None and dist_mouth.size:
+                            dist_mouth_tensor = distraction_mouth_transform(
+                                to_pil_rgb(dist_mouth)
+                            ).unsqueeze(0).to(device)
+                            with torch.no_grad():
+                                dist_mouth_probs = torch.softmax(
+                                    distraction_mouth_model(dist_mouth_tensor), dim=1
+                                )[0].cpu().numpy()
+                            distraction_mouth_buffer.append(
+                                float(dist_mouth_probs[distraction_mouth_index])
+                            )
+                            if len(distraction_mouth_buffer) > buffer_length:
+                                distraction_mouth_buffer.pop(0)
+                            distraction_mouth_prob = float(
+                                np.mean(distraction_mouth_buffer)
+                            )
+
+                    if distraction_eye_model is not None and distraction_eye_transform is not None:
+                        dist_eye = None
+                        if landmarks is not None:
+                            dist_eye = eye_region(frame, landmarks)
+                        elif box is not None:
+                            dist_eye = eye_region_from_box(frame, box)
+                        if dist_eye is not None and dist_eye.size:
+                            dist_eye_tensor = distraction_eye_transform(
+                                to_pil_rgb(dist_eye)
+                            ).unsqueeze(0).to(device)
+                            with torch.no_grad():
+                                dist_eye_probs = torch.softmax(
+                                    distraction_eye_model(dist_eye_tensor), dim=1
+                                )[0].cpu().numpy()
+                            distraction_eye_buffer.append(
+                                float(dist_eye_probs[distraction_eye_index])
+                            )
+                            if len(distraction_eye_buffer) > buffer_length:
+                                distraction_eye_buffer.pop(0)
+                            distraction_eye_prob = float(
+                                np.mean(distraction_eye_buffer)
+                            )
+
+                    if (
+                        distraction_eye_model is not None
+                        and distraction_mouth_model is not None
+                    ):
+                        distraction_prob = (
+                            distraction_weight * distraction_eye_prob
+                            + (1.0 - distraction_weight) * distraction_mouth_prob
+                        )
+
+                    # Multi-label late fusion: the state heads output
+                    # alert/drowsy/yawning; the DMD eye+mouth branch outputs a
+                    # separate distraction flag.  Forcing distraction into the
+                    # state label makes drowsiness sessions collapse because a
+                    # drowsy/yawn face can also look "distracted" to the branch.
                     if yawn_prob >= mouth_threshold:
                         state = "yawning"
                     elif closed_seconds >= drowsy_seconds:
                         state = "drowsy"
-                    elif base_state == "distracted":
-                        state = "distracted"
                     else:
                         state = "alert"
 
                     mouth_yawn_frames += int(state == "yawning")
                     eye_closed_frames += int(closed_seconds >= drowsy_seconds)
+                    distraction_frames += int(
+                        distraction_prob >= distraction_threshold
+                    )
+
+            if frame_writer is not None:
+                prob_map = {
+                    name: float(probabilities[i])
+                    for i, name in enumerate(class_names)
+                }
+                frame_writer.writerow({
+                    "frame": frame_index,
+                    "time_s": round(frame_index / fps, 3),
+                    "cnn_state": state,
+                    "base_state": base_state,
+                    "confidence": round(max(prob_map.values(), default=0.0), 4),
+                    "p_alert": round(prob_map.get("alert", 0.0), 4),
+                    "p_distracted": round(prob_map.get("distracted", 0.0), 4),
+                    "p_drowsy": round(prob_map.get("drowsy", 0.0), 4),
+                    "p_yawning": round(prob_map.get("yawning", 0.0), 4),
+                    "p_mouth_yawn": round(float(yawn_prob), 4),
+                    "p_closed": round(float(closed_prob), 4) if closed_prob is not None else 0.0,
+                    "closed_s": round(float(closed_seconds), 3),
+                    "p_distraction_eye": round(float(distraction_eye_prob), 4),
+                    "p_distraction_mouth": round(float(distraction_mouth_prob), 4),
+                    "p_distraction": round(float(distraction_prob), 4),
+                    "cnn_distracted": int(
+                        distraction_prob >= distraction_threshold
+                    ),
+                })
 
             prediction_counts[state] = prediction_counts.get(state, 0) + 1
             truth_index = int(labels[frame_index])
@@ -457,6 +607,8 @@ def benchmark_video(
                 )
     finally:
         capture.release()
+        if frame_handle is not None:
+            frame_handle.close()
 
     elapsed = time.perf_counter() - start
     report = score(y_true, y_pred)
@@ -482,6 +634,7 @@ def benchmark_video(
         "prediction_counts": prediction_counts,
         "mouth_yawn_frames": mouth_yawn_frames,
         "eye_closed_frames": eye_closed_frames,
+        "distraction_frames": distraction_frames,
         "per_class": report["per_class"],
     }
 
@@ -503,7 +656,7 @@ def write_outputs(results: List[Dict[str, object]], output_dir: Path,
             "label", "participant", "split", "date", "frames_processed",
             "frames_scored", "frames_ignored", "no_face_frames", "accuracy",
             "macro_f1", "correct_frames",
-            "alert_f1", "drowsy_f1", "yawning_f1",
+            "alert_f1", "drowsy_f1", "yawning_f1", "distraction_frames",
             "alert_recall", "drowsy_recall", "yawning_recall",
             "alert_precision", "drowsy_precision", "yawning_precision",
             "gt_alert", "gt_drowsy", "gt_yawning",
@@ -535,6 +688,7 @@ def write_outputs(results: List[Dict[str, object]], output_dir: Path,
                 "alert_precision": f"{per_class['alert']['precision']:.6f}",
                 "drowsy_precision": f"{per_class['drowsy']['precision']:.6f}",
                 "yawning_precision": f"{per_class['yawning']['precision']:.6f}",
+                "distraction_frames": row.get("distraction_frames", 0),
                 "gt_alert": row["gt_counts"]["alert"],
                 "gt_drowsy": row["gt_counts"]["drowsy"],
                 "gt_yawning": row["gt_counts"]["yawning"],
@@ -727,6 +881,8 @@ def main() -> None:
 
     output_dir = args.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
+    if args.frames_dir is not None:
+        args.frames_dir.mkdir(parents=True, exist_ok=True)
     suffix = f"_{args.out_tag}" if args.out_tag else ""
     csv_path = output_dir / f"benchmark_per_video{suffix}.csv"
     json_path = output_dir / f"benchmark_per_video{suffix}.json"
@@ -749,6 +905,12 @@ def main() -> None:
     mouth_yawn_index = 1
     eye_model = eye_transform = None
     eye_closed_index = 0
+    distraction_eye_model = distraction_mouth_model = None
+    distraction_eye_transform = distraction_mouth_transform = None
+    distraction_eye_index = 1
+    distraction_mouth_index = 1
+    distraction_weight = args.distraction_weight
+    distraction_threshold = args.distraction_threshold
     if args.dual_crop:
         mouth_model, mouth_checkpoint = load_checkpoint(args.mouth_checkpoint, device=device)
         mouth_names = list(mouth_checkpoint["class_names"])
@@ -766,6 +928,55 @@ def main() -> None:
               f"threshold {args.mouth_threshold}")
         print(f"Eye head:   {args.eye_checkpoint} | classes: {eye_names} | "
               f"threshold {args.eye_threshold}, {args.drowsy_seconds}s")
+
+        if not args.no_distraction_branch:
+            if (
+                args.distraction_eye_checkpoint.is_file()
+                and args.distraction_mouth_checkpoint.is_file()
+            ):
+                distraction_eye_model, dist_eye_checkpoint = load_checkpoint(
+                    args.distraction_eye_checkpoint, device=device
+                )
+                distraction_mouth_model, dist_mouth_checkpoint = load_checkpoint(
+                    args.distraction_mouth_checkpoint, device=device
+                )
+                dist_eye_names = list(dist_eye_checkpoint["class_names"])
+                dist_mouth_names = list(dist_mouth_checkpoint["class_names"])
+                distraction_eye_index = (
+                    dist_eye_names.index("distracted")
+                    if "distracted" in dist_eye_names else 1
+                )
+                distraction_mouth_index = (
+                    dist_mouth_names.index("distracted")
+                    if "distracted" in dist_mouth_names else 1
+                )
+                _, distraction_eye_transform = build_transforms(
+                    img_size=int(dist_eye_checkpoint.get("img_size", IMG_SIZE))
+                )
+                _, distraction_mouth_transform = build_transforms(
+                    img_size=int(dist_mouth_checkpoint.get("img_size", IMG_SIZE))
+                )
+                if args.distraction_fusion is not None and args.distraction_fusion.is_file():
+                    fusion = json.loads(
+                        args.distraction_fusion.read_text(encoding="utf-8")
+                    )
+                    distraction_weight = float(
+                        fusion.get("weight_eye", distraction_weight)
+                    )
+                    distraction_threshold = float(
+                        fusion.get("threshold", distraction_threshold)
+                    )
+                print(
+                    f"Distraction head: eye={args.distraction_eye_checkpoint} "
+                    f"mouth={args.distraction_mouth_checkpoint} | "
+                    f"w_eye={distraction_weight:.2f}, "
+                    f"threshold={distraction_threshold:.2f}"
+                )
+            else:
+                print(
+                    "WARNING: integrated distraction checkpoints missing; "
+                    "falling back to the 4-class `distracted` class."
+                )
 
     metadata: Dict[str, object] = {
         "checkpoint": str(args.checkpoint),
@@ -787,6 +998,21 @@ def main() -> None:
         "mouth_threshold": args.mouth_threshold if args.dual_crop else None,
         "eye_threshold": args.eye_threshold if args.dual_crop else None,
         "drowsy_seconds": args.drowsy_seconds if args.dual_crop else None,
+        "distraction_variant": (
+            "dmd_eye_mouth_late_fusion"
+            if distraction_eye_model is not None and distraction_mouth_model is not None
+            else "4class_fallback"
+        ),
+        "distraction_eye_checkpoint": (
+            str(args.distraction_eye_checkpoint)
+            if distraction_eye_model is not None else None
+        ),
+        "distraction_mouth_checkpoint": (
+            str(args.distraction_mouth_checkpoint)
+            if distraction_mouth_model is not None else None
+        ),
+        "distraction_weight_eye": distraction_weight,
+        "distraction_threshold": distraction_threshold,
     }
 
     results: List[Dict[str, object]] = []
@@ -815,6 +1041,20 @@ def main() -> None:
                 mouth_threshold=args.mouth_threshold,
                 eye_threshold=args.eye_threshold,
                 drowsy_seconds=args.drowsy_seconds,
+                frames_csv=(
+                    args.frames_dir
+                    / f"{str(entry['label']).replace(' ', '_').replace('#', 's')}.csv"
+                    if args.frames_dir is not None
+                    else None
+                ),
+                distraction_eye_model=distraction_eye_model,
+                distraction_mouth_model=distraction_mouth_model,
+                distraction_eye_transform=distraction_eye_transform,
+                distraction_mouth_transform=distraction_mouth_transform,
+                distraction_eye_index=distraction_eye_index,
+                distraction_mouth_index=distraction_mouth_index,
+                distraction_weight=distraction_weight,
+                distraction_threshold=distraction_threshold,
             )
             print(
                 f"    accuracy {result['accuracy']:.4f} | macro-F1 {result['macro_f1']:.4f} "
