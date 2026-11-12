@@ -1,9 +1,6 @@
-langgraph==1.2.20
 langchain-ollama==1.1.0
 pydantic==2.14.3
 typing-extensions==4.16.0
-pytest==9.2.0
-rich==15.0.0
 matplotlib==3.11.2
 numpy==2.5.4
 psutil==7.2.2

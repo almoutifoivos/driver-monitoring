@@ -1,27 +1,11 @@
-"""Measure per-frame speed and resource footprint for CNN and EAR/MAR.
-
-Run with the computer-vision environment (one method per process to avoid
-module-name collisions between the two ``config`` packages)::
-
-    venv-dl\\Scripts\\python.exe cockpit_decision_engine\\bench_speed.py --method cnn
-    venv-dl\\Scripts\\python.exe cockpit_decision_engine\\bench_speed.py --method rule
-
-Video decoding is performed outside the timer, so the reported per-frame cost
-is model/detector compute, not disk I/O.  The same 300 frames and the same
-1280x720 source video are used for both methods.
-"""
-
 from __future__ import annotations
-
 import argparse
 import json
 import sys
 import time
 from pathlib import Path
-
 import cv2
 import psutil
-
 THESIS_ROOT = Path(__file__).resolve().parents[1]
 DEEP_ROOT = THESIS_ROOT / "deep-learning-model"
 OUTPUT = THESIS_ROOT / "outputs" / "cockpit_decision_engine"
@@ -38,8 +22,6 @@ VIDEO = (
 DEFAULT_START = 1800
 DEFAULT_FRAMES = 300
 WARMUP = 10
-
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--method", choices=["cnn", "rule"], required=True)
@@ -48,8 +30,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--frames", type=int, default=DEFAULT_FRAMES)
     parser.add_argument("--out", type=Path, default=None)
     return parser.parse_args()
-
-
 def _stats(values: list[float]) -> dict:
     ordered = sorted(values)
     return {
@@ -59,14 +39,10 @@ def _stats(values: list[float]) -> dict:
         "min_ms": round(ordered[0], 3),
         "max_ms": round(ordered[-1], 3),
     }
-
-
 def _read_frame(capture, frame_index: int):
     capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
     ok, frame = capture.read()
     return frame if ok else None
-
-
 def bench_cnn(args: argparse.Namespace) -> dict:
     sys.path.insert(0, str(DEEP_ROOT / "src"))
     import numpy as np
@@ -77,7 +53,6 @@ def bench_cnn(args: argparse.Namespace) -> dict:
     from face import FaceLocator
     from model import load_checkpoint
     from predict import face_region, to_pil_rgb
-
     process = psutil.Process()
     device = torch.device("cpu")
     setup_start = time.perf_counter()
@@ -94,14 +69,12 @@ def bench_cnn(args: argparse.Namespace) -> dict:
     _, eye_transform = build_transforms(img_size=int(eye_checkpoint.get("img_size", 224)))
     locator = FaceLocator(margin=margin)
     setup_ms = (time.perf_counter() - setup_start) * 1000.0
-
     capture = cv2.VideoCapture(str(args.video))
     if not capture.isOpened():
         raise SystemExit(f"Could not open {args.video}")
     width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
     detect_size = 960
-
     def process_frame(frame):
         detect_frame = frame
         detect_scale = 1.0
@@ -128,13 +101,10 @@ def bench_cnn(args: argparse.Namespace) -> dict:
                 eye_tensor = eye_transform(to_pil_rgb(eye)).unsqueeze(0).to(device)
                 with torch.no_grad():
                     torch.softmax(eye_model(eye_tensor), dim=1)[0].cpu().numpy()
-
-    # Warm-up outside the timed set.
     for index in range(max(0, args.start - WARMUP), args.start):
         frame = _read_frame(capture, index)
         if frame is not None:
             process_frame(frame)
-
     latencies: list[float] = []
     rss_values: list[float] = []
     cpu_s = 0.0
@@ -153,7 +123,6 @@ def bench_cnn(args: argparse.Namespace) -> dict:
     wall_s = time.perf_counter() - wall_start
     capture.release()
     locator.close()
-
     model_size_mb = (
         (DEEP_ROOT / "checkpoints" / "best.pt").stat().st_size
         + (DEEP_ROOT / "checkpoints" / "eyes" / "best.pt").stat().st_size
@@ -175,8 +144,6 @@ def bench_cnn(args: argparse.Namespace) -> dict:
         "model_size_mb": round(model_size_mb, 1),
         "notes": "FaceLocator + MobileNetV4 + eye checkpoint; CPU; video decode excluded.",
     }
-
-
 def bench_rule(args: argparse.Namespace) -> dict:
     sys.path.insert(0, str(THESIS_ROOT / "src"))
     import mediapipe as mp
@@ -185,7 +152,6 @@ def bench_rule(args: argparse.Namespace) -> dict:
     from mediapipe.tasks.python import vision
     from config import LEFT_EYE, MODEL_PATH, MOUTH, POSE_INDICES, RIGHT_EYE
     from metrics import calculate_ear, calculate_mar, get_eye_coordinates, get_head_pose, get_mouth_coordinates
-
     process = psutil.Process()
     setup_start = time.perf_counter()
     options = vision.FaceLandmarkerOptions(
@@ -195,14 +161,12 @@ def bench_rule(args: argparse.Namespace) -> dict:
     )
     detector = vision.FaceLandmarker.create_from_options(options)
     setup_ms = (time.perf_counter() - setup_start) * 1000.0
-
     capture = cv2.VideoCapture(str(args.video))
     if not capture.isOpened():
         raise SystemExit(f"Could not open {args.video}")
     fps = capture.get(cv2.CAP_PROP_FPS) or 29.76
     width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
-
     def process_frame(frame, frame_index: int):
         timestamp_ms = int((frame_index / fps) * 1000)
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -218,12 +182,10 @@ def bench_rule(args: argparse.Namespace) -> dict:
             get_head_pose(landmarks, width, height)
         except Exception:
             pass
-
     for index in range(max(0, args.start - WARMUP), args.start):
         frame = _read_frame(capture, index)
         if frame is not None:
             process_frame(frame, index)
-
     latencies: list[float] = []
     rss_values: list[float] = []
     cpu_s = 0.0
@@ -242,7 +204,6 @@ def bench_rule(args: argparse.Namespace) -> dict:
     wall_s = time.perf_counter() - wall_start
     capture.release()
     detector.close()
-
     model_size_mb = (THESIS_ROOT / MODEL_PATH).stat().st_size / (1024 * 1024)
     return {
         "method": "rule",
@@ -259,8 +220,6 @@ def bench_rule(args: argparse.Namespace) -> dict:
         "model_size_mb": round(model_size_mb, 1),
         "notes": "MediaPipe FaceLandmarker + EAR/MAR/head pose; CPU; video decode excluded.",
     }
-
-
 def main() -> None:
     args = parse_args()
     payload = bench_cnn(args) if args.method == "cnn" else bench_rule(args)
@@ -269,7 +228,5 @@ def main() -> None:
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(json.dumps(payload, indent=2))
     print(f"JSON: {out}")
-
-
 if __name__ == "__main__":
     main()

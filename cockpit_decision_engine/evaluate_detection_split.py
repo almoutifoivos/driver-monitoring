@@ -1,35 +1,12 @@
-﻿"""Event-level detection benchmark on the same 14/2 split.
-
-For every ground-truth event on the two CNN test videos, measure whether each
-method produced the correct state *before the event ended*.  This is stricter
-than the original benchmark, which counted a decision made inside the event even
-if its inference latency pushed the output past the event end.
-
-Methods:
-* CNN       - per-frame MobileNetV4 state + inference latency
-* EAR/MAR   - per-frame rule state + inference latency
-* AI state  - one qwen2.5:3b state call + inference latency
-* AI shadow- full state + HMI decision latency (the warning the driver sees)
-
-Usage::
-
-    venv-agents\\Scripts\\python.exe -m cockpit_decision_engine.evaluate_detection_split
-"""
-
 from __future__ import annotations
-
 import argparse
 import csv
 import json
 import statistics
 from pathlib import Path
-
 import numpy as np
-
 from . import config
-from .evaluate_state import _float, _load_csv, build_ground_truth
-
-
+from .fair_utils import _float, _load_csv, build_ground_truth
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, default=config.OUTPUT_DIR)
@@ -38,8 +15,6 @@ def parse_args() -> argparse.Namespace:
                         help="Fast-reaction deadline in seconds after onset.")
     parser.add_argument("--min-event-seconds", type=float, default=0.3)
     return parser.parse_args()
-
-
 def runs(mask: np.ndarray, min_len: int) -> list[tuple[int, int]]:
     out: list[tuple[int, int]] = []
     start = None
@@ -53,15 +28,11 @@ def runs(mask: np.ndarray, min_len: int) -> list[tuple[int, int]]:
     if start is not None and len(mask) - start >= min_len:
         out.append((start, len(mask) - 1))
     return out
-
-
 def baseline_yaw(rule_csv: Path) -> float:
     rows = _load_csv(rule_csv)
     values = [_float(row.get("yaw"), float("nan")) for row in rows[:300]]
     values = [value for value in values if value == value]
     return round(statistics.median(values), 2) if values else config.DEFAULT_YAW_BASELINE_DEG
-
-
 def load_speed() -> tuple[float, float, float, float]:
     cnn = json.loads((config.OUTPUT_DIR / "bench_cnn.json").read_text(encoding="utf-8"))
     rule = json.loads((config.OUTPUT_DIR / "bench_rule.json").read_text(encoding="utf-8"))
@@ -77,24 +48,18 @@ def load_speed() -> tuple[float, float, float, float]:
         float(state["ai_latency_ms"]["mean"]) / 1000.0,
         full_ms / 1000.0,
     )
-
-
 def first_frame(rows: dict[int, dict], target: str, start: int, end: int, key: str) -> int | None:
     for frame in range(start, end + 1):
         row = rows.get(frame)
         if row is not None and str(row.get(key, "")).upper() == target:
             return frame
     return None
-
-
 def first_ai(ai_rows: list[dict], target: str, start: float, end: float) -> float | None:
     for row in ai_rows:
         time_s = float(row["time_s"])
         if start <= time_s <= end and str(row["ai_guarded"]).upper() == target:
             return time_s
     return None
-
-
 def event_rows(
     *,
     event_type: str,
@@ -135,8 +100,6 @@ def event_rows(
             output_s is not None and output_s <= onset_s + deadline_s + 1e-9
         ),
     }
-
-
 def aggregate(
     rows: list[dict],
     method: str,
@@ -158,7 +121,6 @@ def aggregate(
         reason = "no events in this slice"
     else:
         reason = ""
-
     return {
         "events": len(subset),
         "detected_any": len(detected),
@@ -173,8 +135,6 @@ def aggregate(
         "not_applicable": not_applicable,
         "reason": reason,
     }
-
-
 def build_target(key: str, deadline_s: float, min_event_seconds: float) -> list[dict]:
     target = config.AI_TEST_TARGETS[key]
     fps = float(target["fps"])
@@ -184,22 +144,16 @@ def build_target(key: str, deadline_s: float, min_event_seconds: float) -> list[
     ai_rows = _load_csv(config.OUTPUT_DIR / f"state_benchmark_{key}.csv")
     cnn_latency, rule_latency, ai_state_latency, ai_full_latency = load_speed()
     min_len = round(min_event_seconds * fps)
-
-    # Only independent DMD OpenLABEL events are scored here. Distraction is a
-    # separate DMD-labeled benchmark; the rule-yaw proxy is not a common metric
-    # and is not used for cross-method comparison.
     events = {
         "DROWSY": runs(gt == 1, min_len),
         "YAWNING": runs(gt == 2, min_len),
     }
-
     rows: list[dict] = []
     for event_type, spans in events.items():
         for start, end in spans:
             onset_s = start / fps
             end_s = end / fps
             duration_s = end_s - onset_s
-
             cnn_frame = first_frame(cnn_rows, event_type, start, end, "cnn_state")
             rows.append(event_rows(
                 event_type=event_type,
@@ -209,7 +163,6 @@ def build_target(key: str, deadline_s: float, min_event_seconds: float) -> list[
                 latency_s=cnn_latency,
                 deadline_s=deadline_s,
             ))
-
             rule_frame = first_frame(rule_rows, event_type, start, end, "state")
             rows.append(event_rows(
                 event_type=event_type,
@@ -219,7 +172,6 @@ def build_target(key: str, deadline_s: float, min_event_seconds: float) -> list[
                 latency_s=rule_latency,
                 deadline_s=deadline_s,
             ))
-
             ai_time = first_ai(ai_rows, event_type, onset_s, end_s)
             rows.append(event_rows(
                 event_type=event_type,
@@ -237,17 +189,13 @@ def build_target(key: str, deadline_s: float, min_event_seconds: float) -> list[
                 latency_s=ai_full_latency,
                 deadline_s=deadline_s,
             ))
-
     for row in rows:
         row["target"] = key
     return rows
-
-
 def plot(payload: dict, out_path: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-
     event_types = ["DROWSY", "YAWNING"]
     methods = ["CNN", "EAR/MAR", "AI state", "AI shadow"]
     display = {
@@ -259,7 +207,6 @@ def plot(payload: dict, out_path: Path) -> None:
     colors = ["#2f7fb8", "#e08a1e", "#2e8b57", "#14532d"]
     width = 0.19
     x = np.arange(len(event_types))
-
     fig, ax = plt.subplots(figsize=(11.5, 5.8))
     for index, (method, color) in enumerate(zip(methods, colors)):
         values = [
@@ -287,7 +234,6 @@ def plot(payload: dict, out_path: Path) -> None:
                 va="bottom",
                 fontsize=7.6,
             )
-
     ax.set_xticks(x)
     ax.set_xticklabels(
         ["Drowsy\n(eye closure)", "Yawning"],
@@ -320,14 +266,11 @@ def plot(payload: dict, out_path: Path) -> None:
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
     print(f"Figure: {out_path}")
-
-
 def main() -> None:
     args = parse_args()
     selected = [item.strip() for item in args.targets.split(",") if item.strip()]
     all_rows: list[dict] = []
     per_target: dict[str, dict] = {}
-
     for key in selected:
         rows = build_target(key, args.deadline, args.min_event_seconds)
         all_rows.extend(rows)
@@ -339,7 +282,6 @@ def main() -> None:
             for event_type in ("DROWSY", "YAWNING")
         }
         print(f"[{key}] event rows: {len(rows)}")
-
     summary = {
         event_type: {
             method: aggregate(all_rows, method, event_type)
@@ -377,7 +319,6 @@ def main() -> None:
                 "explanation path, not the emergency HMI; the deterministic override is "
                 "separate.",
     }
-
     args.out_dir.mkdir(parents=True, exist_ok=True)
     json_path = args.out_dir / "detection_benchmark_test.json"
     csv_path = args.out_dir / "detection_benchmark_test.csv"
@@ -386,7 +327,6 @@ def main() -> None:
         writer = csv.DictWriter(handle, fieldnames=list(all_rows[0].keys()))
         writer.writeheader()
         writer.writerows(all_rows)
-
     display = {"AI shadow": "AI shadow"}
     print("\nEffective detection before the event ends (n / total)")
     for event_type in ("DROWSY", "YAWNING"):
@@ -419,9 +359,5 @@ def main() -> None:
     plot(payload, figure_path)
     print(f"\nJSON: {json_path}")
     print(f"CSV:  {csv_path}")
-
-
 if __name__ == "__main__":
     main()
-
-
