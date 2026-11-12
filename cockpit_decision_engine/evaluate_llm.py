@@ -8,15 +8,15 @@ import time
 from pathlib import Path
 import numpy as np
 from . import config
-from .fair_prompt import (
+from .prompt import (
     DISTRACTION_SYSTEM,
-    FAIR_SYSTEM,
+    STATE_SYSTEM,
     MINIMAL_SYSTEM,
     build_distraction_user,
-    build_fair_user,
+    build_state_user,
     build_minimal_user,
 )
-from .fair_utils import _float, _load_csv, _norm_state, build_ground_truth, score
+from .eval_utils import _float, _load_csv, _norm_state, build_ground_truth, score
 from .llm import OllamaStructuredClient, StructuredLLMError
 from .llm_schemas import DistractionDecision, LLMDecision
 from .window_features import DEFAULT_WINDOW_S, WindowSource, flatten_payload
@@ -41,11 +41,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--knn-k", type=int, default=7)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--replot", action="store_true",
-                        help="Regenerate the figure from an existing fair_state_benchmark.json.")
+                        help="Regenerate the figure from an existing state_benchmark_llm.json.")
     parser.add_argument("--distraction", action="store_true",
-                        help="Run the fair arm on the 328 D2 distraction samples and exit.")
+                        help="Run the LLM arm on the 328 D2 distraction samples and exit.")
     parser.add_argument("--prompt", choices=("semantics", "minimal"), default="semantics",
-                        help="D1 prompt variant: semantics (fair) or minimal (ablation).")
+                        help="D1 prompt variant: semantics (measurement-only) or minimal (ablation).")
     parser.add_argument("--distraction-prompt", choices=("binary", "state"), default="binary",
                         help="D2 prompt: binary (task-appropriate) or state (four-class ablation).")
     parser.add_argument("--tag", default="",
@@ -221,12 +221,12 @@ def predict_knn(
             vote[int(train_y[neighbour])] += weight
         preds[index] = int(np.argmax(vote))
     return preds
-def run_fair_llm(
+def run_llm_states(
     payloads: list[dict],
     *,
     model_name: str | None,
-    system: str = FAIR_SYSTEM,
-    user_builder=build_fair_user,
+    system: str = STATE_SYSTEM,
+    user_builder=build_state_user,
     schema=LLMDecision,
 ) -> tuple[list[str], list[float], int, list[str]]:
     client = OllamaStructuredClient(model_name=model_name)
@@ -252,7 +252,7 @@ def run_fair_llm(
         states.append(state)
         reasoning.append(text)
         if index % 10 == 0 or index == len(payloads):
-            print(f"  fair LLM {index}/{len(payloads)} | {state}", flush=True)
+            print(f"  LLM {index}/{len(payloads)} | {state}", flush=True)
     return states, latencies, failures, reasoning
 def _fatigue(state: str) -> str:
     return "ALERT" if state == "DISTRACTED" else state
@@ -263,7 +263,7 @@ def summarise(rows: list[dict]) -> dict:
         ("cnn", "cnn", False),
         ("ear_mar", "ear_mar", False),
         ("llm_deployment", "llm_deployment", True),
-        ("llm_fair", "llm_fair", True),
+        ("llm", "llm", True),
         ("baseline_logistic", "baseline_logistic", False),
         ("baseline_knn", "baseline_knn", False),
     ):
@@ -295,7 +295,7 @@ def plot_comparison(payload: dict, out_path: Path) -> None:
         ("CNN (integrated)", "cnn", "#2f7fb8"),
         ("EAR/MAR (tuned)", "ear_mar", "#e08a1e"),
         ("LLM deployment prompt (B)", "llm_deployment", "#8c8c8c"),
-        ("LLM fair window (A)", "llm_fair", "#2e8b57"),
+        ("LLM window (A)", "llm", "#2e8b57"),
     ]
     baseline_keys = [key for key in ("baseline_logistic", "baseline_knn") if key in methods]
     series = [item for item in series if item[1] in methods]
@@ -330,7 +330,7 @@ def plot_comparison(payload: dict, out_path: Path) -> None:
         ax.spines[spine].set_visible(False)
     ax.legend(loc="upper right", frameon=False, fontsize=8.2, ncol=2)
     counts = payload["class_counts"]
-    fig.text(0.5, 0.955, "Fair driver-state comparison: measurement-only input",
+    fig.text(0.5, 0.955, "Driver-state comparison: measurement-only input",
              ha="center", va="center", fontsize=15.0, fontweight="bold")
     fig.text(
         0.5, 0.918,
@@ -417,8 +417,8 @@ def run_distraction(args: argparse.Namespace) -> None:
         schema = DistractionDecision
         suffix = ""
     else:
-        system = FAIR_SYSTEM
-        user_builder = build_fair_user
+        system = STATE_SYSTEM
+        user_builder = build_state_user
         schema = LLMDecision
         suffix = "_state"
     if args.no_llm:
@@ -426,8 +426,8 @@ def run_distraction(args: argparse.Namespace) -> None:
         latencies: list[float] = []
         failures = 0
     else:
-        print(f"Running fair LLM on {len(rows)} distraction samples...")
-        states, latencies, failures, _ = run_fair_llm(
+        print(f"Running LLM on {len(rows)} distraction samples...")
+        states, latencies, failures, _ = run_llm_states(
             windows,
             model_name=args.model,
             system=system,
@@ -435,12 +435,12 @@ def run_distraction(args: argparse.Namespace) -> None:
             schema=schema,
         )
     for row, state, window in zip(rows, states, windows):
-        row["llm_fair"] = state
+        row["llm"] = state
         row["window"] = window["window"]
-    pairs = [(row["ground_truth"], row["llm_fair"]) for row in rows if row["llm_fair"]]
+    pairs = [(row["ground_truth"], row["llm"]) for row in rows if row["llm"]]
     result = {
         "description": (
-            f"Fair measurement-only LLM arm (A), {args.distraction_prompt} prompt, "
+            f"Measurement-only LLM arm (A), {args.distraction_prompt} prompt, "
             "on the D2 distraction samples."
         ),
         "sample_seconds": payload.get("sample_seconds", 5.0),
@@ -463,9 +463,9 @@ def run_distraction(args: argparse.Namespace) -> None:
         "protocol": {
             "input": "threshold-free 10 s window of ear/mar/yaw/pitch",
             "prompt": (
-                "fair_prompt.DISTRACTION_SYSTEM (binary ALERT/DISTRACTED)"
+                "prompt.DISTRACTION_SYSTEM (binary ALERT/DISTRACTED)"
                 if args.distraction_prompt == "binary"
-                else "fair_prompt.FAIR_SYSTEM (four-class ALERT/DISTRACTED/DROWSY/YAWNING)"
+                else "prompt.STATE_SYSTEM (four-class ALERT/DISTRACTED/DROWSY/YAWNING)"
             ),
             "positive": "DISTRACTED; ALERT is the negative class",
             "baseline_yaw": "median of rule-alert frames per session (_neutral_yaw)",
@@ -473,12 +473,12 @@ def run_distraction(args: argparse.Namespace) -> None:
         },
         "rows": rows,
     }
-    out_json = args.out_dir / f"fair_distraction_benchmark{suffix}{args.tag}.json"
-    out_csv = args.out_dir / f"fair_distraction_benchmark{suffix}{args.tag}.csv"
+    out_json = args.out_dir / f"distraction_benchmark_llm{suffix}{args.tag}.json"
+    out_csv = args.out_dir / f"distraction_benchmark_llm{suffix}{args.tag}.csv"
     out_json.write_text(json.dumps(result, indent=2), encoding="utf-8")
     fields = [
         "session", "participant", "frame", "seconds", "ground_truth",
-        "cnn", "ear_mar", "llm_fair",
+        "cnn", "ear_mar", "llm",
     ]
     with out_csv.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
@@ -487,7 +487,7 @@ def run_distraction(args: argparse.Namespace) -> None:
     if result["llm"]:
         m = result["llm"]
         print(
-            f"\nD2 fair arm: acc={m['accuracy']:.4f} macro-F1={m['macro_f1']:.4f} "
+            f"\nD2 LLM arm: acc={m['accuracy']:.4f} macro-F1={m['macro_f1']:.4f} "
             f"distracted-R={m['per_class']['distracted']['recall']:.4f} "
             f"FPR={m['false_alarm_rate']:.4f}"
         )
@@ -497,7 +497,7 @@ def main() -> None:
     args = parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.replot:
-        path = args.out_dir / f"fair_state_benchmark{args.tag}.json"
+        path = args.out_dir / f"state_benchmark_llm{args.tag}.json"
         if not path.is_file():
             raise FileNotFoundError(f"Missing benchmark JSON: {path}")
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -512,7 +512,7 @@ def main() -> None:
                 for key in sorted({row["target"] for row in rows})
             }
             path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        plot_comparison(payload, args.out_dir / f"fair_state_comparison{args.tag}.png")
+        plot_comparison(payload, args.out_dir / f"state_comparison_llm{args.tag}.png")
         return
     if args.distraction:
         run_distraction(args)
@@ -533,17 +533,17 @@ def main() -> None:
     print(f"  test: {len(rows)} samples aligned to {args.benchmark.name}")
     logistic_preds, logistic_meta = train_softmax(dev_x, dev_y, test_x)
     knn_preds = predict_knn(dev_x, dev_y, test_x, k=args.knn_k)
-    fair_states: list[str | None] = [None] * len(rows)
+    llm_states: list[str | None] = [None] * len(rows)
     latencies: list[float] = []
     failures = 0
     reasonings: list[str] = [""] * len(rows)
     if args.no_llm:
         print("  Arm A skipped (--no-llm)")
     else:
-        print("Running fair LLM arm...")
-        system = MINIMAL_SYSTEM if args.prompt == "minimal" else FAIR_SYSTEM
-        user_builder = build_minimal_user if args.prompt == "minimal" else build_fair_user
-        fair_states, latencies, failures, reasonings = run_fair_llm(
+        print("Running LLM arm...")
+        system = MINIMAL_SYSTEM if args.prompt == "minimal" else STATE_SYSTEM
+        user_builder = build_minimal_user if args.prompt == "minimal" else build_state_user
+        llm_states, latencies, failures, reasonings = run_llm_states(
             payloads,
             model_name=args.model,
             system=system,
@@ -553,8 +553,8 @@ def main() -> None:
         row["baseline_logistic"] = CLASS_NAMES[int(logistic_preds[index])]
         row["baseline_knn"] = CLASS_NAMES[int(knn_preds[index])]
         row["llm_deployment"] = _norm_state(row.get("ai_raw", "UNKNOWN"))
-        row["llm_fair"] = fair_states[index]
-        row["llm_fair_reasoning"] = reasonings[index]
+        row["llm"] = llm_states[index]
+        row["llm_reasoning"] = reasonings[index]
         row["window"] = payloads[index]["window"]
         row["window_ear"] = payloads[index]["ear"]
         row["window_mar"] = payloads[index]["mar"]
@@ -600,7 +600,7 @@ def main() -> None:
             "dev_samples": int(len(dev_y)),
             "dev_videos": used,
         },
-        "llm_fair": {
+        "llm": {
             "model": args.model or config.MODEL_NAME,
             "failures": failures,
             "latency_ms": {
@@ -610,26 +610,26 @@ def main() -> None:
         },
         "rows": rows,
     }
-    json_path = args.out_dir / f"fair_state_benchmark{args.tag}.json"
-    csv_path = args.out_dir / f"fair_state_benchmark{args.tag}.csv"
+    json_path = args.out_dir / f"state_benchmark_llm{args.tag}.json"
+    csv_path = args.out_dir / f"state_benchmark_llm{args.tag}.csv"
     json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     fields = [
         "target", "frame", "time_s", "ground_truth", "cnn", "ear_mar",
-        "llm_deployment", "llm_fair", "baseline_logistic", "baseline_knn",
-        "llm_fair_reasoning",
+        "llm_deployment", "llm", "baseline_logistic", "baseline_knn",
+        "llm_reasoning",
     ]
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
-    print("\nFair three-way comparison (same frames, same labels)")
+    print("\nThree-way comparison (same frames, same labels)")
     print(f"  {'method':<24}{'acc':>8}{'macro-F1':>10}{'alert-R':>9}"
           f"{'drowsy-R':>10}{'yawn-R':>8}")
     for label, key in (
         ("CNN (integrated)", "cnn"),
         ("EAR/MAR (tuned)", "ear_mar"),
         ("LLM deployment (B)", "llm_deployment"),
-        ("LLM fair window (A)", "llm_fair"),
+        ("LLM window (A)", "llm"),
         ("Ceiling logistic (C)", "baseline_logistic"),
         ("Ceiling kNN (C)", "baseline_knn"),
         ("Majority-class (ref)", "majority_class"),
@@ -642,9 +642,9 @@ def main() -> None:
             f"{method['alert_recall']:>9.3f}{method['drowsy_recall']:>10.3f}"
             f"{method['yawning_recall']:>8.3f}"
         )
-    if "llm_fair" in summary["methods"] and "baseline_logistic" in summary["methods"]:
+    if "llm" in summary["methods"] and "baseline_logistic" in summary["methods"]:
         gap = (
-            summary["methods"]["llm_fair"]["accuracy"]
+            summary["methods"]["llm"]["accuracy"]
             - summary["methods"]["baseline_logistic"]["accuracy"]
         )
         print(
@@ -653,6 +653,6 @@ def main() -> None:
         )
     print(f"\nJSON: {json_path}")
     print(f"CSV:  {csv_path}")
-    plot_comparison(payload, args.out_dir / f"fair_state_comparison{args.tag}.png")
+    plot_comparison(payload, args.out_dir / f"state_comparison_llm{args.tag}.png")
 if __name__ == "__main__":
     main()

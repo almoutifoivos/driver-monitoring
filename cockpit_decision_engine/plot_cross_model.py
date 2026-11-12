@@ -46,7 +46,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, default=config.OUTPUT_DIR)
     parser.add_argument("--primary-only", action="store_true",
-                        help="Plot only CNN, EAR/MAR and the two fair models (3B/7B).")
+                        help="Plot only CNN, EAR/MAR and the two LLMs (3B/7B).")
     return parser.parse_args()
 def _rows(path: Path) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))["rows"]
@@ -102,7 +102,7 @@ def plot_d1(rows: list[dict], out_path: Path, series=D1_SERIES,
     ax.set_xticklabels([label for _, label in metrics], fontsize=8.6)
     _style(ax, "Driver state across models and prompts", "Score", (0.0, 1.14))
     ax.legend(loc="upper right", frameon=False, fontsize=7.6, ncol=3)
-    fig.suptitle(title or "D1  Fair LLM comparison: 3B vs 7B, semantics vs minimal prompt",
+    fig.suptitle(title or "D1  LLM comparison: 3B vs 7B, semantics vs minimal prompt",
                  fontsize=14.5, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.935,
@@ -141,7 +141,7 @@ def plot_d2(rows: list[dict], out_path: Path, series=D2_SERIES,
     ax.set_xticklabels([label for _, label in metrics], fontsize=8.6)
     _style(ax, "Distraction across models and task framings", "Score", (0.0, 1.14))
     ax.legend(loc="upper right", frameon=False, fontsize=7.6, ncol=3)
-    fig.suptitle(title or "D2  Fair LLM comparison: 3B vs 7B, binary vs four-class prompt",
+    fig.suptitle(title or "D2  LLM comparison: 3B vs 7B, binary vs four-class prompt",
                  fontsize=14.5, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.935,
@@ -220,7 +220,7 @@ def plot_events(rows: list[dict], out_path: Path, series=LLM_EVENTS) -> None:
     ax_lat.set_xticklabels([f"{m}\n{p}" for m, p, _ in series], fontsize=7.0)
     ax_lat.set_ylim(0, max(latencies) * 1.22 if latencies else 1)
     _style(ax_lat, "D5  State-call latency", "Seconds", ax_lat.get_ylim())
-    fig.suptitle("D3/D4/D5  Event-level behaviour of the fair LLM",
+    fig.suptitle("D3/D4/D5  Event-level behaviour of the LLM",
                  fontsize=14.5, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.935,
@@ -240,14 +240,14 @@ def main() -> None:
     if args.primary_only:
         plot_d1(
             results, args.out_dir / "final_results_d1.png", D1_PRIMARY,
-            title="D1  Fair LLM comparison: 3B vs 7B (semantics prompt)",
-            subtitle="271 one-second samples; CNN, EAR/MAR and the two fair measurement-only LLMs. "
-                     "Drowsy F1 is the fair comparison: recall alone rewards over-prediction.",
+            title="D1  LLM comparison: 3B vs 7B (semantics prompt)",
+            subtitle="271 one-second samples; CNN, EAR/MAR and the two measurement-only LLMs. "
+                     "Drowsy F1 is the balanced comparison: recall alone rewards over-prediction.",
         )
         plot_d2(
             results, args.out_dir / "final_results_d2.png", D2_PRIMARY,
-            title="D2  Fair LLM comparison: 3B vs 7B (binary prompt)",
-            subtitle="328 sampled frames; CNN, EAR/MAR and the two fair LLMs with the binary "
+            title="D2  LLM comparison: 3B vs 7B (binary prompt)",
+            subtitle="328 sampled frames; CNN, EAR/MAR and the two LLMs with the binary "
                      "ALERT/DISTRACTED prompt. No deployment-prompt or ceiling controls.",
         )
         plot_events(events, args.out_dir / "final_results_events.png", EVENTS_PRIMARY)

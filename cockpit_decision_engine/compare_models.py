@@ -9,18 +9,18 @@ from .evaluate_chapter4 import (
     per_driver_ear_mar,
     recovery_latency,
 )
-from .evaluate_chapter4_fair import fair_detection_payload, fair_streams
+from .evaluate_chapter4_llm import llm_detection_payload, llm_streams
 D1_SOURCES = (
-    ("LLM 3B", "semantics", "fair_state_benchmark.json"),
-    ("LLM 3B", "minimal", "fair_state_benchmark_minimal.json"),
-    ("LLM 7B", "semantics", "fair_state_benchmark_qwen7b.json"),
-    ("LLM 7B", "minimal", "fair_state_benchmark_minimal_qwen7b.json"),
+    ("LLM 3B", "semantics", "state_benchmark_llm.json"),
+    ("LLM 3B", "minimal", "state_benchmark_llm_minimal.json"),
+    ("LLM 7B", "semantics", "state_benchmark_llm_qwen7b.json"),
+    ("LLM 7B", "minimal", "state_benchmark_llm_minimal_qwen7b.json"),
 )
 D2_SOURCES = (
-    ("LLM 3B", "binary", "fair_distraction_benchmark.json"),
-    ("LLM 3B", "four-class", "fair_distraction_benchmark_state.json"),
-    ("LLM 7B", "binary", "fair_distraction_benchmark_qwen7b.json"),
-    ("LLM 7B", "four-class", "fair_distraction_benchmark_state_qwen7b.json"),
+    ("LLM 3B", "binary", "distraction_benchmark_llm.json"),
+    ("LLM 3B", "four-class", "distraction_benchmark_llm_state.json"),
+    ("LLM 7B", "binary", "distraction_benchmark_llm_qwen7b.json"),
+    ("LLM 7B", "four-class", "distraction_benchmark_llm_state_qwen7b.json"),
 )
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -71,10 +71,10 @@ def _d2_row(label: str, prompt: str, metrics: dict) -> dict:
         "false_alarm_rate": metrics.get("false_alarm_rate"),
     }
 def _event_row(label: str, prompt: str, payload: dict, detection: dict, oracle: dict) -> dict:
-    latency = float(payload["llm_fair"]["latency_ms"]["mean"]) / 1000.0
-    det = fair_detection_payload(detection, payload, latency)
+    latency = float(payload["llm"]["latency_ms"]["mean"]) / 1000.0
+    det = llm_detection_payload(detection, payload, latency)
     d3 = _trigger_summary(det["rows"])
-    d4 = recovery_latency(detection, oracle, ai_streams=fair_streams(payload))
+    d4 = recovery_latency(detection, oracle, ai_streams=llm_streams(payload))
     row = {
         "model": label,
         "prompt": prompt,
@@ -100,7 +100,7 @@ def main() -> None:
     d1_payloads: list[tuple[str, str, dict]] = []
     missing: list[str] = []
     from .evaluate_chapter4 import drowsiness_metrics
-    from .evaluate_chapter4_fair import _augment_binary
+    from .evaluate_chapter4_llm import _augment_binary
     state = _load(config.OUTPUT_DIR / "state_benchmark_test.json")
     if state:
         reference = drowsiness_metrics(state)
@@ -115,8 +115,8 @@ def main() -> None:
         if not payload:
             missing.append(filename)
             continue
-        fair_metrics = drowsiness_metrics({"methods": {"llm": payload["methods"]["llm_fair"]}})
-        rows.append(_d1_row(label, prompt, fair_metrics["llm"]))
+        llm_metrics = drowsiness_metrics({"methods": {"llm": payload["methods"]["llm"]}})
+        rows.append(_d1_row(label, prompt, llm_metrics["llm"]))
         d1_payloads.append((label, prompt, payload))
     for label, prompt, filename in D2_SOURCES:
         payload = _load(args.out_dir / filename)
@@ -125,7 +125,7 @@ def main() -> None:
             continue
         rows.append(_d2_row(label, prompt, payload["llm"]))
     detection = _load(config.OUTPUT_DIR / "detection_benchmark_test.json")
-    primary = _load(config.OUTPUT_DIR / "fair_state_benchmark.json")
+    primary = _load(config.OUTPUT_DIR / "state_benchmark_llm.json")
     if detection and primary:
         oracle = per_driver_ear_mar(primary)["streams"]
         for label, prompt, payload in d1_payloads:

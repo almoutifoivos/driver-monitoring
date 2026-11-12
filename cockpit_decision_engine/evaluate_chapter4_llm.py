@@ -32,8 +32,8 @@ METHOD_LABELS = {
     "ear_mar": "EAR/MAR rule (global)",
     "ear_mar_opt": "EAR/MAR per-driver (oracle)",
     "cnn": "CNN-V2 integrated",
-    "llm": "LLM 3B (fair, measurement-only)",
-    "llm_7b": "LLM 7B (fair, measurement-only)",
+    "llm": "LLM 3B (measurement-only)",
+    "llm_7b": "LLM 7B (measurement-only)",
 }
 DISTRACTION_KEYS = ("ear_mar", "cnn", "llm", "llm_7b")
 LLM_COLORS = {"llm": "#2e8b57", "llm_7b": "#6a4c93"}
@@ -43,13 +43,13 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 def load_d1_payload() -> tuple[dict, dict, dict]:
     base = load_json(config.OUTPUT_DIR / "state_benchmark_test.json")
-    fair_3b = load_json(config.OUTPUT_DIR / "fair_state_benchmark.json")
-    fair_7b = load_json(config.OUTPUT_DIR / "fair_state_benchmark_qwen7b.json")
+    llm_3b = load_json(config.OUTPUT_DIR / "state_benchmark_llm.json")
+    llm_7b = load_json(config.OUTPUT_DIR / "state_benchmark_llm_qwen7b.json")
     methods = {
         "cnn": base["methods"]["cnn"],
         "ear_mar": base["methods"]["ear_mar"],
-        "llm": fair_3b["methods"]["llm_fair"],
-        "llm_7b": fair_7b["methods"]["llm_fair"],
+        "llm": llm_3b["methods"]["llm"],
+        "llm_7b": llm_7b["methods"]["llm"],
     }
     per_target = {}
     for target, block in base.get("per_target", {}).items():
@@ -57,8 +57,8 @@ def load_d1_payload() -> tuple[dict, dict, dict]:
             "methods": {
                 "cnn": block["methods"]["cnn"],
                 "ear_mar": block["methods"]["ear_mar"],
-                "llm": fair_3b["per_target"][target]["methods"]["llm_fair"],
-                "llm_7b": fair_7b["per_target"][target]["methods"]["llm_fair"],
+                "llm": llm_3b["per_target"][target]["methods"]["llm"],
+                "llm_7b": llm_7b["per_target"][target]["methods"]["llm"],
             }
         }
     payload = {
@@ -66,9 +66,9 @@ def load_d1_payload() -> tuple[dict, dict, dict]:
         "class_counts": base["class_counts"],
         "methods": methods,
         "per_target": per_target,
-        "rows": fair_3b["rows"],
+        "rows": llm_3b["rows"],
     }
-    return payload, fair_3b, fair_7b
+    return payload, llm_3b, llm_7b
 def _augment_binary(metrics: dict) -> dict:
     result = dict(metrics)
     per_class = result["per_class"]
@@ -79,41 +79,41 @@ def _augment_binary(metrics: dict) -> dict:
     return result
 def load_d2_payload() -> tuple[dict, dict, dict]:
     base = load_json(config.OUTPUT_DIR / "distraction_model_comparison.json")
-    fair_3b = load_json(config.OUTPUT_DIR / "fair_distraction_benchmark.json")
-    fair_7b = load_json(config.OUTPUT_DIR / "fair_distraction_benchmark_qwen7b.json")
+    llm_3b = load_json(config.OUTPUT_DIR / "distraction_benchmark_llm.json")
+    llm_7b = load_json(config.OUTPUT_DIR / "distraction_benchmark_llm_qwen7b.json")
     methods = {
         "ear_mar": _augment_binary(base["methods"]["ear_mar"]),
         "cnn": _augment_binary(base["methods"]["cnn"]),
-        "llm": fair_3b["llm"],
-        "llm_7b": fair_7b["llm"],
+        "llm": llm_3b["llm"],
+        "llm_7b": llm_7b["llm"],
     }
     payload = {
-        "samples": fair_3b["samples"],
-        "class_counts": fair_3b["class_counts"],
+        "samples": llm_3b["samples"],
+        "class_counts": llm_3b["class_counts"],
         "methods": methods,
-        "rows": fair_3b["rows"],
-        "sample_seconds": fair_3b.get("sample_seconds", 5.0),
+        "rows": llm_3b["rows"],
+        "sample_seconds": llm_3b.get("sample_seconds", 5.0),
     }
-    return payload, fair_3b, fair_7b
-def fair_detection_payload(
+    return payload, llm_3b, llm_7b
+def llm_detection_payload(
     detection: dict,
-    fair: dict,
+    payload: dict,
     latency_s: float,
     method: str = "AI state",
 ) -> dict:
     streams: dict[str, list[dict]] = {}
-    for row in fair["rows"]:
+    for row in payload["rows"]:
         streams.setdefault(row["target"], []).append(row)
     for rows in streams.values():
         rows.sort(key=lambda row: float(row["time_s"]))
-    fair_rows = []
+    llm_rows = []
     for event in (row for row in detection["rows"] if row["method"] == "CNN"):
         target = event["target"]
         detection_time = None
         for row in streams.get(target, []):
             time_s = float(row["time_s"])
             if event["onset_s"] <= time_s <= event["event_end_s"]:
-                if str(row["llm_fair"]).upper() == event["event_type"]:
+                if str(row["llm"]).upper() == event["event_type"]:
                     detection_time = time_s
                     break
         row = event_rows(
@@ -127,18 +127,18 @@ def fair_detection_payload(
             deadline_s=float(detection["deadline_s"]),
         )
         row["target"] = target
-        fair_rows.append(row)
+        llm_rows.append(row)
     combined = [
         row for row in detection["rows"]
         if row["method"] in ("CNN", "EAR/MAR")
-    ] + fair_rows
+    ] + llm_rows
     return {
         "deadline_s": detection["deadline_s"],
         "rows": combined,
     }
-def fair_streams(fair: dict) -> dict:
+def llm_streams(payload: dict) -> dict:
     by_target: dict[str, list[dict]] = {}
-    for row in fair["rows"]:
+    for row in payload["rows"]:
         by_target.setdefault(row["target"], []).append(row)
     streams = {}
     for target, rows in by_target.items():
@@ -146,14 +146,14 @@ def fair_streams(fair: dict) -> dict:
         streams[target] = {
             "frames": [int(row["frame"]) for row in rows],
             "times": [float(row["time_s"]) for row in rows],
-            "states": [str(row["llm_fair"]).lower() for row in rows],
+            "states": [str(row["llm"]).lower() for row in rows],
         }
     return streams
-def fair_resources(fair_3b: dict, fair_7b: dict) -> dict:
+def llm_resources(llm_3b: dict, llm_7b: dict) -> dict:
     resources = edge_resources()
     old = resources["methods"]["ai_state"]
-    latency_3b = float(fair_3b["llm_fair"]["latency_ms"]["mean"])
-    latency_7b = float(fair_7b["llm_fair"]["latency_ms"]["mean"])
+    latency_3b = float(llm_3b["llm"]["latency_ms"]["mean"])
+    latency_7b = float(llm_7b["llm"]["latency_ms"]["mean"])
     manifest_7b = ollama_manifest_bytes("7b")
     artifact_7b = (
         round(manifest_7b / 1_000_000.0, 1) if manifest_7b else None
@@ -175,7 +175,7 @@ def fair_resources(fair_3b: dict, fair_7b: dict) -> dict:
     resources["methods"]["override"] = resources["methods"].pop("ai_override")
     resources["notes"]["ai"] = (
         f"{latency_3b / 1000.0:.2f} s (3B) and {latency_7b / 1000.0:.2f} s (7B) "
-        "are one fair measurement-only state call. "
+        "are one measurement-only state call. "
         "The deterministic override is a separate, LLM-free path."
     )
     resources["notes"]["ai_memory_7b"] = (
@@ -263,8 +263,8 @@ def write_tables(out_dir: Path, d1, d1_video, d2, d2_session, d3, d4,
         rows.append({
             "method": {
                 "ear_mar": "EAR/MAR", "cnn": "CNN-V2",
-                "llm": "LLM 3B (fair, measurement-only)",
-                "llm_7b": "LLM 7B (fair, measurement-only)",
+                "llm": "LLM 3B (measurement-only)",
+                "llm_7b": "LLM 7B (measurement-only)",
             }[key],
             "samples": m["samples"],
             "accuracy": m["accuracy"],
@@ -328,8 +328,8 @@ def write_tables(out_dir: Path, d1, d1_video, d2, d2_session, d3, d4,
         rows.append({
             "method": {
                 "ear_mar": "EAR/MAR", "cnn": "CNN-V2 integrated",
-                "llm": "LLM 3B (fair, measurement-only)",
-                "llm_7b": "LLM 7B (fair, measurement-only)",
+                "llm": "LLM 3B (measurement-only)",
+                "llm_7b": "LLM 7B (measurement-only)",
                 "override": "Deterministic override (no LLM)",
             }[key],
             "latency_ms": m["latency_ms"],
@@ -356,14 +356,14 @@ def write_tables(out_dir: Path, d1, d1_video, d2, d2_session, d3, d4,
         "d4_recovery": d4,
         "d5_resources": resources,
         "source_files": {
-            "drowsiness_llm_3b": "outputs/cockpit_decision_engine/fair_state_benchmark.json",
-            "drowsiness_llm_7b": "outputs/cockpit_decision_engine/fair_state_benchmark_qwen7b.json",
+            "drowsiness_llm_3b": "outputs/cockpit_decision_engine/state_benchmark_llm.json",
+            "drowsiness_llm_7b": "outputs/cockpit_decision_engine/state_benchmark_llm_qwen7b.json",
             "drowsiness_reference": "outputs/cockpit_decision_engine/state_benchmark_test.json",
-            "distraction_llm_3b": "outputs/cockpit_decision_engine/fair_distraction_benchmark.json",
-            "distraction_llm_7b": "outputs/cockpit_decision_engine/fair_distraction_benchmark_qwen7b.json",
+            "distraction_llm_3b": "outputs/cockpit_decision_engine/distraction_benchmark_llm.json",
+            "distraction_llm_7b": "outputs/cockpit_decision_engine/distraction_benchmark_llm_qwen7b.json",
             "distraction_reference": "outputs/cockpit_decision_engine/distraction_model_comparison.json",
             "trigger_lag": "outputs/cockpit_decision_engine/detection_benchmark_test.json",
-            "recovery": "fair_state_benchmark.json stream + detection events",
+            "recovery": "state_benchmark_llm.json stream + detection events",
             "resources": "bench_cnn.json, bench_rule.json, method_comparison.json",
         },
     }
@@ -388,8 +388,8 @@ def plot_d1(d1: dict, per_video: dict, out_path: Path) -> None:
         ("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
         ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
         ("cnn", "CNN-V2", COLORS["cnn"]),
-        ("llm", "LLM 3B (fair)", LLM_COLORS["llm"]),
-        ("llm_7b", "LLM 7B (fair)", LLM_COLORS["llm_7b"]),
+        ("llm", "LLM 3B", LLM_COLORS["llm"]),
+        ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
     width = 0.8 / len(series)
     groups = [
@@ -450,7 +450,7 @@ def plot_d1(d1: dict, per_video: dict, out_path: Path) -> None:
                for _, l, c in series]
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.012),
                ncol=len(series), frameon=False, fontsize=8.4)
-    fig.suptitle("D1  Drowsiness classification with the fair measurement-only LLMs (3B vs 7B)",
+    fig.suptitle("D1  Drowsiness classification with the measurement-only LLMs (3B vs 7B)",
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.945,
@@ -474,8 +474,8 @@ def plot_d2(d2: dict, per_session: dict, payload: dict, out_path: Path) -> None:
     series = [
         ("ear_mar", "EAR/MAR", COLORS["ear_mar"]),
         ("cnn", "CNN-V2", COLORS["cnn"]),
-        ("llm", "LLM 3B (fair)", LLM_COLORS["llm"]),
-        ("llm_7b", "LLM 7B (fair)", LLM_COLORS["llm_7b"]),
+        ("llm", "LLM 3B", LLM_COLORS["llm"]),
+        ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
     groups = [
         ("accuracy", "Accuracy"), ("macro_f1", "Macro-F1"),
@@ -517,7 +517,7 @@ def plot_d2(d2: dict, per_session: dict, payload: dict, out_path: Path) -> None:
                for _, l, c in series]
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.012),
                ncol=len(series), frameon=False, fontsize=8.8)
-    fig.suptitle("D2  Distraction detection with the fair measurement-only LLMs (3B vs 7B)",
+    fig.suptitle("D2  Distraction detection with the measurement-only LLMs (3B vs 7B)",
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.935,
@@ -542,8 +542,8 @@ def plot_d3(d3: dict, out_path: Path) -> None:
         ("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
         ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
         ("cnn", "CNN-V2", COLORS["cnn"]),
-        ("llm", "LLM 3B (fair)", LLM_COLORS["llm"]),
-        ("llm_7b", "LLM 7B (fair)", LLM_COLORS["llm_7b"]),
+        ("llm", "LLM 3B", LLM_COLORS["llm"]),
+        ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
     width = 0.8 / len(series)
     x = np.arange(len(EVENT_KEYS))
@@ -612,7 +612,7 @@ def plot_d3(d3: dict, out_path: Path) -> None:
     fig.text(
         0.5, 0.935,
         "Δt_alert includes the method's inference latency and is measured from the event onset. "
-        "The LLM outputs are 1 Hz fair-arm state streams with 2.83 s (3B) / 3.51 s (7B) latency.\n"
+        "The LLM outputs are 1 Hz state streams with 2.83 s (3B) / 3.51 s (7B) latency.\n"
         "Misses are counted in D3b; the median uses detected events only.",
         ha="center", va="top", fontsize=8.2, color="#444444", linespacing=1.25,
     )
@@ -632,8 +632,8 @@ def plot_d4(d4: dict, out_path: Path) -> None:
         ("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
         ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
         ("cnn", "CNN-V2", COLORS["cnn"]),
-        ("llm", "LLM 3B (fair)", LLM_COLORS["llm"]),
-        ("llm_7b", "LLM 7B (fair)", LLM_COLORS["llm_7b"]),
+        ("llm", "LLM 3B", LLM_COLORS["llm"]),
+        ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
     width = 0.8 / len(series)
     x = np.arange(len(EVENT_KEYS))
@@ -689,7 +689,7 @@ def plot_d4(d4: dict, out_path: Path) -> None:
     ax_b.set_axisbelow(True)
     for spine in ("top", "right"):
         ax_b.spines[spine].set_visible(False)
-    fig.suptitle("D4  Recovery latency with the fair measurement-only LLMs (3B vs 7B)",
+    fig.suptitle("D4  Recovery latency with the measurement-only LLMs (3B vs 7B)",
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.935,
@@ -710,8 +710,8 @@ def plot_d5(resources: dict, out_path: Path) -> None:
     order = [
         ("ear_mar", "EAR/MAR\nrule", COLORS["ear_mar"]),
         ("cnn", "CNN-V2\nintegrated", COLORS["cnn"]),
-        ("llm", "LLM 3B\n(fair)", LLM_COLORS["llm"]),
-        ("llm_7b", "LLM 7B\n(fair)", LLM_COLORS["llm_7b"]),
+        ("llm", "LLM 3B", LLM_COLORS["llm"]),
+        ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
         ("override", "Override\n(no LLM)", COLORS["ai_override"]),
     ]
     fig, axes = plt.subplots(1, 4, figsize=(17.0, 5.6))
@@ -768,12 +768,12 @@ def plot_d5(resources: dict, out_path: Path) -> None:
     panel(ax_art, [methods[k]["artifact_mb"] for k, _, _ in art_order],
           [l for _, l, _ in art_order], [c for _, _, c in art_order],
           "D5d  Model artifact", "Megabytes", lambda v: f"{v:,.1f} MB", log_scale=False)
-    fig.suptitle("D5  Hardware and edge resources with the fair LLMs (3B vs 7B)",
+    fig.suptitle("D5  Hardware and edge resources with the LLMs (3B vs 7B)",
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.93,
         f"{methods['llm']['latency_ms'] / 1000.0:.2f} s (3B) and "
-        f"{methods['llm_7b']['latency_ms'] / 1000.0:.2f} s (7B) are one fair "
+        f"{methods['llm_7b']['latency_ms'] / 1000.0:.2f} s (7B) are one "
         "measurement-only state call; the override is a separate deterministic "
         "path (0.048 ms). Memory is Ollama VRAM (3B 2.2 GB / 7B 4.8 GB).",
         ha="center", va="top", fontsize=8.2, color="#444444",
@@ -787,11 +787,11 @@ def main() -> None:
     args = parse_args()
     out_dir = args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
-    d1_payload, fair_d1_3b, fair_d1_7b = load_d1_payload()
-    d2_payload, fair_d2_3b, fair_d2_7b = load_d2_payload()
+    d1_payload, llm_d1_3b, llm_d1_7b = load_d1_payload()
+    d2_payload, llm_d2_3b, llm_d2_7b = load_d2_payload()
     detection = load_json(config.OUTPUT_DIR / "detection_benchmark_test.json")
-    fair_latency_3b = float(fair_d1_3b["llm_fair"]["latency_ms"]["mean"]) / 1000.0
-    fair_latency_7b = float(fair_d1_7b["llm_fair"]["latency_ms"]["mean"]) / 1000.0
+    latency_3b = float(llm_d1_3b["llm"]["latency_ms"]["mean"]) / 1000.0
+    latency_7b = float(llm_d1_7b["llm"]["latency_ms"]["mean"]) / 1000.0
     d1 = drowsiness_metrics(d1_payload)
     d1_video = per_video_drowsiness(d1_payload)
     per_driver = per_driver_ear_mar(d1_payload)
@@ -812,16 +812,16 @@ def main() -> None:
         )
         bucket["n"] += 1
         truth = row["ground_truth"]
-        for key, column in (("ear_mar", "ear_mar"), ("cnn", "cnn"), ("llm", "llm_fair")):
+        for key, column in (("ear_mar", "ear_mar"), ("cnn", "cnn"), ("llm", "llm")):
             prediction = str(row.get(column, "")).strip().lower()
             if key == "llm" and prediction not in ("alert", "distracted"):
                 prediction = "other"
             if prediction == truth:
                 bucket["correct"][key] += 1
-    for row in fair_d2_7b["rows"]:
+    for row in llm_d2_7b["rows"]:
         bucket = d2_session[row["session"]]
         truth = row["ground_truth"]
-        prediction = str(row.get("llm_fair", "")).strip().lower()
+        prediction = str(row.get("llm", "")).strip().lower()
         if prediction not in ("alert", "distracted"):
             prediction = "other"
         if prediction == truth:
@@ -835,33 +835,33 @@ def main() -> None:
         }
         for session, bucket in d2_session.items()
     }
-    fair_rows_3b = fair_detection_payload(
-        detection, fair_d1_3b, fair_latency_3b, method="AI state"
+    llm_rows_3b = llm_detection_payload(
+        detection, llm_d1_3b, latency_3b, method="AI state"
     )["rows"]
-    fair_rows_7b = [
-        row for row in fair_detection_payload(
-            detection, fair_d1_7b, fair_latency_7b, method="AI shadow"
+    llm_rows_7b = [
+        row for row in llm_detection_payload(
+            detection, llm_d1_7b, latency_7b, method="AI shadow"
         )["rows"]
         if row["method"] == "AI shadow"
     ]
-    d3 = _trigger_summary(fair_rows_3b + fair_rows_7b)
+    d3 = _trigger_summary(llm_rows_3b + llm_rows_7b)
     driver_d3 = trigger_lag_per_driver(detection, per_driver["streams"])
     for event_type, values in driver_d3.items():
         d3[event_type].update(values)
     d4_3b = recovery_latency(
         detection,
         per_driver["streams"],
-        ai_streams=fair_streams(fair_d1_3b),
+        ai_streams=llm_streams(llm_d1_3b),
     )
     d4_7b = recovery_latency(
         detection,
         per_driver["streams"],
-        ai_streams=fair_streams(fair_d1_7b),
+        ai_streams=llm_streams(llm_d1_7b),
     )
     d3 = normalise_d3(d3)
     d4 = merge_d4(d4_3b, d4_7b)
     per_driver.pop("streams", None)
-    resources = fair_resources(fair_d1_3b, fair_d1_7b)
+    resources = llm_resources(llm_d1_3b, llm_d1_7b)
     write_tables(out_dir, d1, d1_video, d2, d2_session, d3, d4, resources, per_driver)
     plot_d1(d1, d1_video, out_dir / "ch4_d1_drowsiness_classification.png")
     plot_d2(d2, d2_session, d2_payload, out_dir / "ch4_d2_distraction_classification.png")
@@ -878,13 +878,13 @@ def main() -> None:
         m = d2[key]
         print(f"  {key:<10} acc={m['accuracy']:.4f} F1={m['macro_f1']:.4f} "
               f"FPR={m['false_alarm_rate']:.4f}")
-    print("\nD3 trigger lag (LLM = fair)")
+    print("\nD3 trigger lag (LLM = measurement-only)")
     for event in EVENT_KEYS:
         for key in ("llm", "llm_7b"):
             m = d3[event][key]
             print(f"  {event:<8} {key:<7} detected={m['detected']}/{m['events']} "
                   f"median={m['median_s']} effective={m['effective_before_end']}")
-    print("\nD4 recovery (LLM = fair)")
+    print("\nD4 recovery (LLM = measurement-only)")
     for event in EVENT_KEYS:
         for key in ("llm", "llm_7b"):
             m = d4["summary"][event][key]

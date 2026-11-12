@@ -1,6 +1,6 @@
 from __future__ import annotations
 import json
-FAIR_SYSTEM = """You are the Driver State Agent in an automotive cockpit.
+STATE_SYSTEM = """You are the Driver State Agent in an automotive cockpit.
 You do not see video or landmarks. You receive a window of geometric
 measurements taken from the driver's face camera.
 Signal definitions:
@@ -28,17 +28,17 @@ Driver states:
 Return exactly one JSON object matching the required schema. Use only the
 numbers provided. Never invent sensor values. Keep the reasoning under 600
 characters and cite the signals you used."""
-FAIR_USER_INSTRUCTION = (
+STATE_USER_INSTRUCTION = (
     "Infer the driver state at the end of this window from the measurements "
     "only."
 )
-FAIR_USER_SUFFIX = "\n\nReturn JSON with keys: driver_state, reasoning."
-def build_fair_user(payload: dict) -> str:
+STATE_USER_SUFFIX = "\n\nReturn JSON with keys: driver_state, reasoning."
+def build_state_user(payload: dict) -> str:
     return (
-        FAIR_USER_INSTRUCTION
+        STATE_USER_INSTRUCTION
         + "\n\n"
         + json.dumps(payload, indent=2)
-        + FAIR_USER_SUFFIX
+        + STATE_USER_SUFFIX
     )
 DISTRACTION_SYSTEM = """You are the Driver Distraction Agent in an automotive
 cockpit. You do not see video or landmarks. You receive a window of geometric

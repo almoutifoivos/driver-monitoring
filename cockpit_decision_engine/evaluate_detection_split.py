@@ -6,7 +6,7 @@ import statistics
 from pathlib import Path
 import numpy as np
 from . import config
-from .fair_utils import _float, _load_csv, build_ground_truth
+from .eval_utils import _float, _load_csv, build_ground_truth
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, default=config.OUTPUT_DIR)
