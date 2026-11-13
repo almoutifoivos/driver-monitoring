@@ -1,14 +1,3 @@
-"""Branch-level diagnostics for the gaze/distraction 3-video test.
-
-Reads the per-frame CSVs written by ``benchmark_gaze_distraction.py`` and
-reports eye-only, mouth-only and fused metrics for each tested video.  This
-makes domain-shift failures (for example, unseen glasses affecting the eye
-branch) explicit instead of hiding them in one fused number.
-
-Example::
-
-    python src/analyze_gaze_distraction_test.py
-"""
 
 from __future__ import annotations
 

@@ -1,16 +1,3 @@
-"""Evaluate eye-open/closed checkpoints on groups from the eyes manifest.
-
-The DMD eye crops in ``data_eyes`` are grouped by participant in
-``outputs/eyes_manifest.csv`` (``group`` column, e.g. ``eye_gE_29``). This script
-evaluates one or more checkpoints on any subset of those groups, which makes it
-possible to rerun a test for a single driver without rebuilding an ImageFolder.
-
-Example (old DMD-trained model vs new MRL-glasses model on gE_29)::
-
-    python src/evaluate_eye_subset.py --groups eye_gE_29 \
-        --checkpoint checkpoints/eyes/best.pt \
-        --checkpoint checkpoints/eyes_glasses/best.pt
-"""
 
 from __future__ import annotations
 

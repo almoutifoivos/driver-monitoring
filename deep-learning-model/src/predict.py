@@ -1,15 +1,3 @@
-"""Run the trained driver-state classifier on an image, video or webcam.
-
-The driver's face is located with MediaPipe FaceLandmarker (YuNet fallback),
-cropped with a small margin, and classified as one of the learned states. On
-video input the class probabilities are smoothed over time to avoid flicker.
-
-Examples::
-
-    python src/predict.py --image data/val/drowsy/example.jpg
-    python src/predict.py --camera
-    python src/predict.py --video driver.mp4 --no-face-crop
-"""
 
 from __future__ import annotations
 
@@ -59,12 +47,6 @@ def crop_square(frame_bgr: np.ndarray, box: Tuple[int, int, int, int]) -> np.nda
 
 
 def face_region(frame_bgr: np.ndarray, box) -> np.ndarray:
-    """Crop the detected face, unless it already fills most of the frame.
-
-    Dataset images and webcam close-ups are often pre-cropped; running the
-    detector again on them would zoom in a second time and shift the input away
-    from the training distribution.
-    """
     if box is None:
         return frame_bgr
     height, width = frame_bgr.shape[:2]
@@ -94,7 +76,6 @@ def predict_frame(
 
 
 class ProbabilitySmoother:
-    """Exponential moving average over per-frame class probabilities."""
 
     def __init__(self, alpha: float, num_classes: int) -> None:
         self.alpha = float(np.clip(alpha, 0.0, 1.0))

@@ -1,13 +1,3 @@
-"""Shared deterministic EAR/MAR/PERCLOS rule engine.
-
-The tuning script and (optionally) the evaluation scripts use this module so a
-threshold search and the final run execute exactly the same state machine.
-
-The input is one row per decoded video frame with the raw geometry signals.
-``ear`` is the mean of the left/right eye aspect ratios in the current CSVs;
-the live pipeline tests both eyes independently.  The difference is small, and
-the final test evaluation always re-runs the real MediaPipe pipeline.
-"""
 
 from __future__ import annotations
 
@@ -52,7 +42,6 @@ class RuleThresholds:
 
 
 def build_ground_truth(annotation_path: Path | str, fps: float = FPS_DEFAULT) -> np.ndarray:
-    """DMD OpenLABEL -> per-frame labels (-1 ignore, 0 alert, 1 drowsy, 2 yawning)."""
 
     data = json.loads(Path(annotation_path).read_text(encoding="utf-8"))["openlabel"]
     frame_end = int(data["frame_intervals"][0]["frame_end"])
@@ -113,7 +102,6 @@ def simulate_arrays(
     thresholds: RuleThresholds,
     fps: float = FPS_DEFAULT,
 ) -> np.ndarray:
-    """Run the exact rule state machine over precomputed per-frame signals."""
 
     n = len(frames)
     states = np.empty(n, dtype=object)
@@ -178,7 +166,6 @@ def simulate_arrays(
             if eyes_closed:
                 closed_time += dt
         else:
-            # No face: the live pipeline clears every timer.
             closed_start = None
             closed_duration = 0.0
             consecutive_open = GRACE_FRAMES
@@ -214,7 +201,6 @@ def score_counts(
     states: Sequence[str],
     gt: np.ndarray,
 ) -> dict:
-    """Counts needed for pooled accuracy / precision / recall / macro-F1."""
 
     counts = {
         "frames_scored": 0,

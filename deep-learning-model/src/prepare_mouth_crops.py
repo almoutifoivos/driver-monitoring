@@ -1,30 +1,3 @@
-"""Build isolated mouth crops (yawn / no-yawn) from the DMD face crops.
-
-The mouth branch of the dual-crop model only sees the lower face, so glasses and
-the upper-face appearance cannot influence the yawn prediction.
-
-Source: the already-prepared face crops in ``data/`` (``dataset_manifest.csv``,
-source = dmd). Each crop is passed through MediaPipe Face Landmarker and the
-mouth region is cut with the same geometry used at inference
-(``regions.mouth_region``), then resized to ``--img-size``.
-
-Labels:
-* ``yawn``    = dataset class ``yawning``
-* ``no_yawn`` = dataset classes ``alert`` and ``drowsy``
-
-Output::
-
-    data_mouth/{train,val,test}/{yawn,no_yawn}/*.jpg
-    outputs/mouth_manifest.csv
-    outputs/mouth_summary.json
-
-Example::
-
-    python src/prepare_mouth_crops.py --overwrite
-    python src/train.py --train-dir data_mouth/train --val-dir data_mouth/val \
-        --cache-features --epochs 30 --class-weights \
-        --checkpoint-dir checkpoints/mouth --output-dir outputs/mouth
-"""
 
 from __future__ import annotations
 
@@ -41,7 +14,7 @@ import cv2
 from config import FACE_LANDMARKER_PATH, IMG_SIZE, OUTPUT_DIR, PROJECT_ROOT
 from regions import mouth_region
 
-CLASS_NAMES = ("no_yawn", "yawn")  # alphabetical, matches ImageFolder order
+CLASS_NAMES = ("no_yawn", "yawn")
 
 
 def parse_args() -> argparse.Namespace:
@@ -66,7 +39,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def fallback_mouth(image):
-    """Lower-centre band of an already-cropped face."""
     height, width = image.shape[:2]
     return image[int(0.52 * height):int(0.98 * height),
                  int(0.18 * width):int(0.82 * width)]
@@ -103,7 +75,6 @@ def main() -> None:
         for class_name in CLASS_NAMES:
             (args.out / split / class_name).mkdir(parents=True, exist_ok=True)
 
-    # Delay the import so the script fails on data errors before MediaPipe.
     import mediapipe as mp
     from mediapipe.tasks import python as mp_python
     from mediapipe.tasks.python import vision

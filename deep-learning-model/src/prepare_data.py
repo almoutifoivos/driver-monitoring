@@ -1,27 +1,3 @@
-"""Build a driver-state dataset from public sources.
-
-Sources supported:
-
-* **DDD** (Driver Drowsiness Dataset) — Parquet export on Hugging Face.
-  ``akahana/Driver-Drowsiness-Dataset``: Drowsy -> ``drowsy``, Non Drowsy -> ``alert``.
-* **StateFarm / Kaggle Distracted Driver** — ``imgs/train/c0..c9`` inside the ZIP.
-  ``c0`` -> ``alert``, ``c1..c9`` -> ``distracted``. Split by driver subject.
-* **YawDD** — optional. Needs the videos extracted from the IEEE DataPort archive.
-  ``*Yawning*`` videos -> ``yawning``, ``*Talking*``/``*Normal*`` -> ``alert``.
-  (Dash-camera videos contain all behaviours in one file and are skipped because
-  they are not frame-labelled.)
-
-For every image the driver's face is detected with MediaPipe, cropped square with
-a margin, resized to 224px, and saved. Near-duplicate frames are removed with a
-64-bit difference hash, and the train/val/test split is grouped by subject/video
-when that metadata exists.
-
-Example::
-
-    python src/prepare_data.py
-    python src/prepare_data.py --max-per-class 8000 --workers 6
-    python src/prepare_data.py --yawdd-dir raw/yawdd
-"""
 
 from __future__ import annotations
 
@@ -53,9 +29,6 @@ from config import (
     SEED,
 )
 
-# --------------------------------------------------------------------------- #
-# Raw item description
-# --------------------------------------------------------------------------- #
 
 
 @dataclass
@@ -69,13 +42,9 @@ class Item:
     index: int = -1
 
 
-# --------------------------------------------------------------------------- #
-# Source readers
-# --------------------------------------------------------------------------- #
 
 
 def iter_ddd(root: Path, limit: Optional[int] = None) -> Iterator[Item]:
-    """Parquet export of the Driver Drowsiness Dataset (label 0=drowsy)."""
     import pyarrow.parquet as pq
 
     files = sorted((root / "data").glob("*.parquet"))
@@ -97,7 +66,7 @@ def iter_ddd(root: Path, limit: Optional[int] = None) -> Iterator[Item]:
                     class_name="drowsy" if int(label) == 0 else "alert",
                     source="ddd",
                     key=f"{file.stem}:{emitted}",
-                    fallback_whole=True,  # DDD images are already tight face crops
+                    fallback_whole=True,
                 )
                 emitted += 1
 
@@ -107,12 +76,6 @@ def iter_statefarm(
     limit: Optional[int] = None,
     exclude_classes: Sequence[str] = (),
 ) -> Iterator[Item]:
-    """StateFarm distracted-driver images from the Kaggle ZIP.
-
-    ``c0`` (safe driving) is normally excluded: StateFarm is filmed from the
-    passenger side, so its "alert" frames are side profiles and conflict with
-    the frontal dashcam definition of ``alert``.
-    """
     if not zip_path.is_file():
         raise FileNotFoundError(f"StateFarm ZIP not found: {zip_path}")
 
@@ -121,7 +84,6 @@ def iter_statefarm(
     with zipfile.ZipFile(zip_path) as archive:
         names = archive.namelist()
 
-        # subject id per (class, image) when the CSV is available
         subjects: Dict[Tuple[str, str], str] = {}
         csv_name = next((n for n in names if n.endswith("driver_imgs_list.csv")), None)
         if csv_name:
@@ -154,7 +116,6 @@ def iter_statefarm(
 
 
 def iter_yawdd(root: Path, frames_per_second: float = 2.0, limit: Optional[int] = None) -> Iterator[Item]:
-    """YawDD videos labelled by filename (Yawning / Talking / Normal)."""
     import cv2
 
     if not root.is_dir():
@@ -218,20 +179,6 @@ def iter_dmd(
     closure_seconds: float = 0.8,
     limit: Optional[int] = None,
 ) -> Iterator[Item]:
-    """DMD drowsiness subset: RGB face camera + frame-level OpenLABEL annotations.
-
-    Mapping per frame (priority order):
-
-    * yawning intervals -> ``yawning``
-    * an eye closure whose fully-closed part lasts >= ``closure_seconds`` ->
-      ``drowsy`` (the whole blink event is labelled, so closing/opening frames
-      are included too)
-    * other closures/blinks -> ignored (a short blink must not teach "drowsy")
-    * open eyes outside closures -> ``alert``
-
-    DMD annotates long closures inside ``blinks/blinking`` as well, so the
-    duration test is applied to ``eyes_state/close`` intervals.
-    """
     import cv2
     import json
 
@@ -263,7 +210,7 @@ def iter_dmd(
         frame_end = int(data["frame_intervals"][0]["frame_end"])
         intervals = {a["type"]: a.get("frame_intervals", []) for a in data["actions"].values()}
 
-        label = np.full(frame_end + 1, -1, dtype=np.int8)  # -1 = ignore
+        label = np.full(frame_end + 1, -1, dtype=np.int8)
         for interval in intervals.get("eyes_state/open", []):
             label[max(0, interval["frame_start"]):min(frame_end, interval["frame_end"]) + 1] = 0
 
@@ -320,9 +267,6 @@ def iter_dmd(
             capture.release()
 
 
-# --------------------------------------------------------------------------- #
-# Face cropping worker
-# --------------------------------------------------------------------------- #
 
 
 def _dhash(image: Image.Image, hash_size: int = 8) -> int:
@@ -378,7 +322,7 @@ class _ImageProcessor:
 
             bgr = self.cv2.cvtColor(np.asarray(image), self.cv2.COLOR_RGB2BGR)
             box = self.locator.largest_face(bgr)
-        except Exception as error:  # noqa: BLE001 - corrupt image in a public dataset
+        except Exception as error:
             result["status"] = "decode_error"
             result["detail"] = str(error)[:120]
             return result
@@ -404,7 +348,6 @@ class _ImageProcessor:
 
         landmarks = self.locator.last_landmarks
         if landmarks and len(landmarks) > max(RIGHT_EYE + MOUTH):
-            # Pixel-space ratios so MAR is independent of frame aspect ratio.
             width, height = image.size
             points = [(x * width, y * height) for x, y in landmarks]
             result["ear"] = float(
@@ -439,17 +382,9 @@ def _process(item: Item) -> Dict[str, object]:
     return _WORKER.process(item)
 
 
-# --------------------------------------------------------------------------- #
-# Deduplication and splitting
-# --------------------------------------------------------------------------- #
 
 
 class Deduper:
-    """Hamming-distance dedupe over 64-bit difference hashes.
-
-    Candidates are looked up through four 16-bit buckets, so the comparison stays
-    near-linear for tens of thousands of images.
-    """
 
     def __init__(self, threshold: int = 2) -> None:
         self.threshold = threshold
@@ -470,7 +405,6 @@ class Deduper:
 
 
 def _hash_clusters(hashes: List[int], threshold: int) -> List[List[int]]:
-    """Group indices whose 64-bit dHashes are within ``threshold`` bits."""
     parent = list(range(len(hashes)))
 
     def find(index: int) -> int:
@@ -508,17 +442,8 @@ def assign_splits(
     seed: int,
     cluster_threshold: int = 6,
 ) -> None:
-    """Group-aware, per-class split assignment (mutates ``samples``).
-
-    * Items with a ``group`` (StateFarm subject, YawDD video) are split as a unit.
-    * Ungrouped items are clustered by perceptual-hash similarity first, so
-      near-identical consecutive frames of the same DDD video never straddle a
-      split boundary (which would leak the validation set).
-    """
     rng = random.Random(seed)
 
-    # Whole groups (participants/subjects) are assigned per source, so each
-    # dataset keeps its class balance across train/val/test.
     by_source: Dict[str, Dict[str, List[Dict[str, object]]]] = defaultdict(lambda: defaultdict(list))
     for sample in samples:
         if sample.get("group"):
@@ -570,7 +495,6 @@ def assign_splits(
             assignments.append((cluster, split))
             assigned[split] += len(cluster)
 
-        # Guarantee every split receives at least one cluster when possible.
         if cluster_threshold > 0 and len(clusters) >= 3:
             for split in ("val", "test"):
                 if assigned[split] == 0:
@@ -586,9 +510,6 @@ def assign_splits(
                 members[index]["split"] = split
 
 
-# --------------------------------------------------------------------------- #
-# Main
-# --------------------------------------------------------------------------- #
 
 
 def existing_files(directory: Path) -> int:
@@ -718,8 +639,6 @@ def main() -> None:
             if status != "ok":
                 continue
 
-            # DMD yawn intervals include closed-mouth edges; keep only open-mouth
-            # frames for yawning, and drop open-mouth alert frames (smiles/laughs).
             if result["source"] == "dmd" and result.get("mar") is not None:
                 mar = float(result["mar"])
                 if result["class"] == "yawning" and mar < args.dmd_yaw_min_mar:
@@ -731,9 +650,6 @@ def main() -> None:
                     stats["dmd_alert_filtered"] += 1
                     continue
 
-            # YawDD labels are video-level: filter with the mouth-aspect ratio so
-            # "yawning" only keeps open-mouth frames and "alert" drops open-mouth
-            # talking frames.
             if result["source"] == "yawdd" and result.get("mar") is not None:
                 mar = float(result["mar"])
                 if result["class"] == "yawning" and mar < args.yaw_min_mar:
@@ -745,7 +661,7 @@ def main() -> None:
                     stats["talk_filtered"] += 1
                     continue
 
-            digest = int(result["hash"])  # type: ignore[arg-type]
+            digest = int(result["hash"])
             if args.dedupe_threshold > 0 and deduper.is_duplicate(digest):
                 Path(str(result["path"])).unlink(missing_ok=True)
                 stats["duplicate"] += 1
@@ -788,7 +704,6 @@ def main() -> None:
 
     shutil.rmtree(staging, ignore_errors=True)
 
-    # Drop scaffolded class folders that received no samples (e.g. yawning).
     for split in ("train", "val", "test"):
         for class_dir in (args.out / split).iterdir():
             if class_dir.is_dir() and not any(class_dir.glob("*.jpg")):
@@ -835,7 +750,7 @@ def main() -> None:
         json.dump(summary, handle, indent=2)
 
     print("\nDataset built:")
-    for class_name, counts in summary["classes"].items():  # type: ignore[union-attr]
+    for class_name, counts in summary["classes"].items():
         print(f"  {class_name:<12} total={counts['total']:<6} "
               f"train={counts['train']:<6} val={counts['val']:<6} test={counts['test']}")
     print(f"  skipped/filtered: " + ", ".join(
@@ -845,7 +760,7 @@ def main() -> None:
     print(f"Summary:  {summary_path}")
     print(f"Elapsed:  {time.perf_counter() - start:.1f}s")
 
-    missing = [name for name in CLASS_NAMES if name not in summary["classes"]]  # type: ignore[operator]
+    missing = [name for name in CLASS_NAMES if name not in summary["classes"]]
     if missing:
         print(f"\nNOTE: no data for {missing}. Training will use "
               f"{sorted(summary['classes'])} classes until those sources are added.")

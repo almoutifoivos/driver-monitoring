@@ -1,17 +1,3 @@
-"""Finalise the integrated multi-label CNN export.
-
-The integrated run keeps the state heads (alert/drowsy/yawning) and the DMD
-distraction branch separate.  The state heads are the original dual-crop heads,
-so the state label must not be overwritten by the distraction branch.  This
-script rewrites the per-frame CSV with:
-
-* ``cnn_state``      -> alert / drowsy / yawning (state heads only)
-* ``p_distraction``  -> fused DMD distraction probability
-* ``cnn_distracted`` -> 1 when p_distraction >= the calibrated threshold
-
-It then scores the state-only output against the DMD drowsiness ground truth
-and writes ``benchmark_per_video_integrated_state.*`` plus a PNG.
-"""
 
 from __future__ import annotations
 
@@ -25,8 +11,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from benchmark_videos import build_ground_truth, score, write_outputs  # noqa: E402
-from config import OUTPUT_DIR  # noqa: E402
+from benchmark_videos import build_ground_truth, score, write_outputs
+from config import OUTPUT_DIR
 
 FRAMES_ROOT = PROJECT_ROOT / "outputs" / "dual_frames_integrated"
 STATE_ROOT = PROJECT_ROOT / "outputs" / "dual_frames_integrated_state"
@@ -109,7 +95,6 @@ def main() -> None:
             truth_index = int(gt[frame])
             if truth_index < 0:
                 continue
-            # Recompute state from the same row used above.
             mouth = float(row.get("p_mouth_yawn") or 0.0)
             closed = float(row.get("closed_s") or 0.0)
             state = "yawning" if mouth >= 0.50 else "drowsy" if closed >= 0.50 else "alert"

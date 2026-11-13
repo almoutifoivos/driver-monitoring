@@ -105,19 +105,16 @@ def main():
     fps = camera.get(cv2.CAP_PROP_FPS)
     fps = fps if (fps and fps > 0) else 30.0
 
-    # Eye tracking states & grace buffers
     closed_start_time = None
     closed_duration = 0.0
     consecutive_open_frames = 0
     GRACE_FRAMES = 5
 
-    # Yawn tracking states & grace buffers
     yawn_start_time = None
     yawn_duration = 0.0
     consecutive_non_yawn_frames = 0
     YAWN_GRACE_FRAMES = 5
 
-    # Distraction tracking states & grace buffers
     distraction_start_time = None
     distraction_duration = 0.0
     consecutive_non_distracted_frames = 0
@@ -187,7 +184,6 @@ def main():
             calibrated_pitch = raw_pitch - PITCH_OFFSET
             calibrated_yaw = raw_yaw - YAW_OFFSET
 
-            # Distraction state machine with jitter grace buffer
             if (
                 abs(calibrated_yaw) > YAW_THRESHOLD
                 or abs(calibrated_pitch) > PITCH_THRESHOLD
@@ -214,7 +210,6 @@ def main():
             )
             mar_value = calculate_mar(get_mouth_coordinates(face_landmarks, MOUTH))
 
-            # Yawn state machine with jitter grace buffer
             if mar_value > MAR_THRESHOLD:
                 consecutive_non_yawn_frames = 0
                 yawn_start_time, yawn_duration, is_yawning = get_yawn_status(
@@ -232,7 +227,6 @@ def main():
                             yawn_start_time, current_frame_time
                         )
 
-            # Eye closure state machine with jitter grace buffer
             eyes_closed = right_eye_ear < EAR_THRESHOLD and left_eye_ear < EAR_THRESHOLD
 
             if eyes_closed:
@@ -265,7 +259,6 @@ def main():
             if face_lost_start_time is None:
                 face_lost_start_time = current_frame_time
             else:
-                # FIXED: Unpack 3 values instead of 2
                 _, _, no_face_distracted = get_distraction_status(
                     face_lost_start_time, current_frame_time
                 )

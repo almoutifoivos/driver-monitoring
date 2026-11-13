@@ -1,19 +1,3 @@
-"""Dataset and DataLoader construction.
-
-Expected layout (ImageFolder / torchvision convention)::
-
-    data/
-      train/
-        alert/*.jpg
-        distracted/*.jpg
-        drowsy/*.jpg
-        yawning/*.jpg          # optional; the class list is read from disk
-      val/ ...
-      test/ ...                # optional
-
-Keeping ``train``/``val``/``test`` as real folders lets you split by
-*subject / video* and avoid frame-level leakage.
-"""
 
 from __future__ import annotations
 
@@ -40,12 +24,10 @@ def build_transforms(
     img_size: int = IMG_SIZE,
     hflip: bool = HFLIP,
 ) -> Tuple[transforms.Compose, transforms.Compose]:
-    """Train / validation transforms matching the ImageNet pretraining recipe."""
-    resize_to = int(round(img_size * 1.14))  # 256 for 224, same as timm
+    resize_to = int(round(img_size * 1.14))
 
     train_transform = transforms.Compose(
         [
-            # scale>1.0 keeps the full face, mild zoom keeps some context
             transforms.RandomResizedCrop(img_size, scale=(0.7, 1.0), ratio=(0.85, 1.15)),
             transforms.RandomHorizontalFlip(p=0.5 if hflip else 0.0),
             transforms.RandomRotation(degrees=10),
@@ -100,8 +82,6 @@ def load_image_dataset(
             "Put image files (jpg/png) inside the class sub-folders."
         ) from error
 
-    # Scaffolded-but-empty class folders (e.g. yawning before YawDD is added)
-    # must not become part of the class list.
     empty = [
         name for name, index in dataset.class_to_idx.items()
         if dataset.targets.count(index) == 0
@@ -130,7 +110,6 @@ def load_image_dataset(
 
 
 def compute_class_weights(dataset: datasets.ImageFolder) -> torch.Tensor:
-    """Inverse-frequency weights (balanced loss), normalised to mean 1."""
     counts = torch.bincount(
         torch.tensor(dataset.targets, dtype=torch.long),
         minlength=len(dataset.classes),
@@ -159,15 +138,8 @@ def build_dataloaders(
     classes: Optional[Sequence[str]] = None,
     augment_train: bool = True,
 ) -> Tuple[DataLoader, DataLoader, torch.Tensor, Sequence[str]]:
-    """Return ``(train_loader, val_loader, class_weights, class_names)``.
-
-    ``classes`` defaults to whatever class folders exist on disk, so a 3-class
-    model can be trained before the yawning data is available and extended to
-    4 classes later without code changes.
-    """
     train_transform, val_transform = build_transforms(img_size=img_size, hflip=hflip)
     if not augment_train:
-        # Used by feature-caching: one deterministic view per image.
         train_transform = val_transform
 
     train_dataset = load_image_dataset(

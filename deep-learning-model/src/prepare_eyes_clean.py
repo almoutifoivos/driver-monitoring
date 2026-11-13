@@ -1,20 +1,3 @@
-"""Rebuild the DMD eye dataset with the driver-state participant split.
-
-The original ``data_eyes`` split was assigned independently of the 4-class
-driver-state split, which put gE_29 in the eye **training** set. That leaked the
-test participant into the eye branch. This script re-links the same crops using
-the split from ``dataset_manifest.csv``:
-
-* train: dmd train participants
-* val:   dmd val participants
-* test:  dmd test participants (gB_9, gE_29)
-
-Output::
-
-    data_eyes_clean/{train,val,test}/{closed,open}/*.jpg
-    outputs/eyes_clean_manifest.csv
-    outputs/eyes_clean_summary.json
-"""
 
 from __future__ import annotations
 
@@ -83,7 +66,7 @@ def main() -> None:
     counts: Counter = Counter()
     skipped = 0
     for row in rows:
-        group = row["group"]  # eye_gB_9
+        group = row["group"]
         participant = group.replace("eye_", "", 1)
         main_group = f"dmd_{participant}"
         split = split_by_group.get(main_group)

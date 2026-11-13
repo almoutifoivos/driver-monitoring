@@ -1,19 +1,3 @@
-"""Tune the EAR/MAR/PERCLOS rule thresholds on the CNN development videos.
-
-The CNN uses 11 DMD videos for training, 3 for validation and 2 for test
-(``gB_9`` and ``gE_29``).  The rule-based system is tuned on the same 14
-training/validation videos and evaluated on the same 2 held-out test videos.
-No test video is ever used in the search.
-
-The raw per-frame signals (EAR, MAR, time) are read from the existing
-``outputs/rule_based/<label>/frames.csv`` files, so tuning does not need to
-re-run MediaPipe.  The final test run does re-run the real pipeline with the
-selected thresholds.
-
-Usage (from the thesis root)::
-
-    venv-dl\\Scripts\\python.exe src\\tune_rule_thresholds.py --run-test
-"""
 
 from __future__ import annotations
 
@@ -37,7 +21,7 @@ OUT_JSON = DEEP_ROOT / "outputs" / "rule_tuning.json"
 TEST_OUT = DEEP_ROOT / "outputs" / "rule_based_tuned"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rule_engine import (  # noqa: E402
+from rule_engine import (
     FPS_DEFAULT,
     RuleThresholds,
     build_ground_truth,
@@ -48,11 +32,11 @@ from rule_engine import (  # noqa: E402
 )
 
 SEARCH_GRID = {
-    "ear": [round(0.10 + 0.02 * i, 2) for i in range(11)],          # 0.10 .. 0.30
-    "mar": [round(0.50 + 0.05 * i, 2) for i in range(7)],           # 0.50 .. 0.80
-    "yawn_duration_s": [round(0.20 + 0.10 * i, 2) for i in range(7)],   # 0.2 .. 0.8
+    "ear": [round(0.10 + 0.02 * i, 2) for i in range(11)],
+    "mar": [round(0.50 + 0.05 * i, 2) for i in range(7)],
+    "yawn_duration_s": [round(0.20 + 0.10 * i, 2) for i in range(7)],
     "microsleep_duration_s": [round(0.20 + 0.10 * i, 2) for i in range(7)],
-    "perclos": [round(0.20 + 0.05 * i, 2) for i in range(7)],       # 0.20 .. 0.50
+    "perclos": [round(0.20 + 0.05 * i, 2) for i in range(7)],
 }
 
 DMD_PRESET = RuleThresholds(
@@ -154,8 +138,6 @@ def evaluate(thresholds: RuleThresholds, videos: list[VideoData]) -> dict:
 
 
 def objective(metrics: dict) -> float:
-    # Macro-F1 is the primary objective.  Accuracy is only a tie-breaker, so a
-    # method cannot win by predicting the majority class.
     return float(metrics["macro_f1"]) + 1e-6 * float(metrics["accuracy"])
 
 
@@ -177,7 +159,6 @@ def random_thresholds(rng: random.Random) -> RuleThresholds:
 
 
 def neighbours(thresholds: RuleThresholds) -> list[RuleThresholds]:
-    """One grid step in each direction, clipped to the search space."""
 
     values = {
         "ear": thresholds.ear,
@@ -214,7 +195,6 @@ def run_actual_test(
     thresholds: RuleThresholds,
     test_rows: list[dict],
 ) -> list[dict]:
-    """Run src/rule_based_eval.py with the selected thresholds on the test videos."""
 
     results = []
     for row in test_rows:
@@ -307,7 +287,6 @@ def main() -> None:
                 flush=True,
             )
 
-    # Local refinement around the best candidates.
     results.sort(key=lambda item: (item[0], item[1]), reverse=True)
     refine_seeds = [item[2] for item in results[:5]]
     refined: set[tuple] = {combo_key(item[2]) for item in results}

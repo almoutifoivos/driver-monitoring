@@ -1,13 +1,3 @@
-"""Compare per-video DMD results: face-only, dual-crop, EAR/MAR rule-based.
-
-Reads the JSON outputs of the two CNN benchmarks and the rule-based benchmark,
-matches videos by their relative ``key``, and writes a two-panel figure plus a
-summary CSV with per-split means.
-
-Example::
-
-    python src/plot_method_comparison.py
-"""
 
 from __future__ import annotations
 
@@ -73,7 +63,6 @@ def main() -> None:
         ("EAR/MAR rule-based", rule, COLORS["EAR/MAR rule-based"]),
     ]
 
-    # Summary rows: one per method and split, plus overall.
     summary: List[dict] = []
     for name, data, _ in methods:
         for split in ("train", "val", "test", "all"):
@@ -125,7 +114,6 @@ def main() -> None:
         for spine in ("top", "right"):
             ax.spines[spine].set_visible(False)
 
-    # Split separators and headers on the top panel.
     for index in range(1, len(keys)):
         if splits[index] != splits[index - 1]:
             for ax in axes:

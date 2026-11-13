@@ -1,28 +1,3 @@
-"""Benchmark the driver-state CNN per DMD video against frame-level ground truth.
-
-Every DMD drowsiness recording ships with an RGB face camera and an OpenLABEL
-annotation. This script runs the trained four-class classifier over each video,
-applies the same 0.5 s probability smoothing as ``demo_video.py``, and scores the
-predicted state against the annotation using the exact label mapping of
-``prepare_data.py`` (the mapping the model was trained with):
-
-* open eyes outside closures -> ``alert``
-* a fully-closed eye interval >= 0.8 s -> ``drowsy`` (expanded to the enclosing
-  blink event)
-* shorter blinks -> ignored (not scored)
-* yawn intervals -> ``yawning`` (highest priority)
-
-Outputs (written after every video, so a long run is resumable):
-
-* ``outputs/benchmark_per_video.csv``  - one row per video
-* ``outputs/benchmark_per_video.json`` - same metrics plus run metadata
-* ``outputs/benchmark_per_video_accuracy.png`` - the final graph
-
-Example::
-
-    python src/benchmark_videos.py
-    python src/benchmark_videos.py --resume
-"""
 
 from __future__ import annotations
 
@@ -57,9 +32,6 @@ from regions import (
 )
 from utils import describe_device, get_device
 
-# Ground-truth classes present in the DMD drowsiness annotations. The four-class
-# model may also answer "distracted"; that cannot match a DMD drowsiness label,
-# so such predictions are counted as errors (and reported separately).
 GT_NAMES = ("alert", "drowsy", "yawning")
 ALL_NAMES = ("alert", "distracted", "drowsy", "yawning")
 SPLIT_ORDER = ("train", "val", "test", "unknown")
@@ -75,7 +47,6 @@ SPLIT_COLORS = {
     "test": "#d1495b",
     "unknown": "#b0b0b0",
 }
-# Darker variants used for the group headers (the bar colours are too light for text).
 SPLIT_HEADER_COLORS = {
     "train": "#2f5f86",
     "val": "#a05a00",
@@ -152,21 +123,13 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-# --------------------------------------------------------------------------- #
-# Ground truth
-# --------------------------------------------------------------------------- #
 def build_ground_truth(annotation_path: Path, fps: float) -> np.ndarray:
-    """Frame-level labels exactly as ``prepare_data.iter_dmd`` builds them.
-
-    Returns an array of labels (0 alert, 1 drowsy, 2 yawning, -1 ignore) whose
-    index is the original video frame index.
-    """
     data = json.loads(annotation_path.read_text(encoding="utf-8"))["openlabel"]
     frame_end = int(data["frame_intervals"][0]["frame_end"])
     intervals = {action["type"]: action.get("frame_intervals", [])
                  for action in data["actions"].values()}
 
-    labels = np.full(frame_end + 1, -1, dtype=np.int8)  # -1 = ignore
+    labels = np.full(frame_end + 1, -1, dtype=np.int8)
 
     for interval in intervals.get("eyes_state/open", []):
         labels[max(0, interval["frame_start"]):min(frame_end, interval["frame_end"]) + 1] = 0
@@ -198,7 +161,6 @@ def build_ground_truth(annotation_path: Path, fps: float) -> np.ndarray:
 
 
 def load_split_map(manifest_path: Path) -> Dict[str, str]:
-    """group (e.g. ``dmd_gB_9``) -> split, from the dataset manifest."""
     if not manifest_path.is_file():
         print(f"WARNING: manifest not found ({manifest_path}); splits will be 'unknown'.")
         return {}
@@ -211,11 +173,7 @@ def load_split_map(manifest_path: Path) -> Dict[str, str]:
     return splits
 
 
-# --------------------------------------------------------------------------- #
-# Discovery
-# --------------------------------------------------------------------------- #
 def discover_videos(dmd_dir: Path, split_map: Dict[str, str]) -> List[Dict[str, object]]:
-    """Find each face video + annotation pair and label it with participant/split."""
     entries: List[Dict[str, object]] = []
     paths = sorted(dmd_dir.rglob("*_rgb_face.mp4"))
     if not paths:
@@ -244,7 +202,6 @@ def discover_videos(dmd_dir: Path, split_map: Dict[str, str]) -> List[Dict[str, 
             }
         )
 
-    # Disambiguate participants with several recording sessions.
     counts: Dict[str, int] = {}
     for entry in entries:
         participant = str(entry["participant"])
@@ -261,11 +218,7 @@ def discover_videos(dmd_dir: Path, split_map: Dict[str, str]) -> List[Dict[str, 
     return entries
 
 
-# --------------------------------------------------------------------------- #
-# Scoring
-# --------------------------------------------------------------------------- #
 def score(y_true: Sequence[str], y_pred: Sequence[str]) -> Dict[str, object]:
-    """Accuracy + per-class P/R/F1 + macro-F1 over the three DMD classes."""
     total = len(y_true)
     correct = sum(1 for truth, prediction in zip(y_true, y_pred) if truth == prediction)
     accuracy = correct / total if total else 0.0
@@ -333,9 +286,8 @@ def benchmark_video(
     distraction_weight: float = 0.5,
     distraction_threshold: float = 0.5,
 ) -> Dict[str, object]:
-    """Run the model over one video and return its per-video metrics."""
-    video_path: Path = entry["video"]  # type: ignore[assignment]
-    annotation_path: Path = entry["annotation"]  # type: ignore[assignment]
+    video_path: Path = entry["video"]
+    annotation_path: Path = entry["annotation"]
 
     frame_handle = None
     frame_writer = None
@@ -487,9 +439,6 @@ def benchmark_video(
                                 closed_started = None
                                 closed_seconds = 0.0
 
-                    # DMD distraction branch: eye + mouth late fusion.  This
-                    # replaces the StateFarm `distracted` class, which is out
-                    # of domain for DMD face crops.
                     if distraction_mouth_model is not None and distraction_mouth_transform is not None:
                         dist_mouth = None
                         if landmarks is not None:
@@ -545,11 +494,6 @@ def benchmark_video(
                             + (1.0 - distraction_weight) * distraction_mouth_prob
                         )
 
-                    # Multi-label late fusion: the state heads output
-                    # alert/drowsy/yawning; the DMD eye+mouth branch outputs a
-                    # separate distraction flag.  Forcing distraction into the
-                    # state label makes drowsiness sessions collapse because a
-                    # drowsy/yawn face can also look "distracted" to the branch.
                     if yawn_prob >= mouth_threshold:
                         state = "yawning"
                     elif closed_seconds >= drowsy_seconds:
@@ -639,12 +583,8 @@ def benchmark_video(
     }
 
 
-# --------------------------------------------------------------------------- #
-# Output
-# --------------------------------------------------------------------------- #
 def write_outputs(results: List[Dict[str, object]], output_dir: Path,
                   metadata: Dict[str, object], tag: str = "") -> Tuple[Path, Path, Path]:
-    """Persist CSV/JSON (cheap, called after every video) and the final graph."""
     output_dir.mkdir(parents=True, exist_ok=True)
     suffix = f"_{tag}" if tag else ""
     csv_path = output_dir / f"benchmark_per_video{suffix}.csv"
@@ -710,7 +650,6 @@ def write_outputs(results: List[Dict[str, object]], output_dir: Path,
 
 
 def aggregate(results: List[Dict[str, object]]) -> Dict[str, object]:
-    """Unweighted means per split and a frame-weighted overall accuracy."""
     summary: Dict[str, object] = {}
     for split in SPLIT_ORDER:
         rows = [row for row in results if row["split"] == split]
@@ -774,7 +713,6 @@ def plot_results(results: List[Dict[str, object]], output_path: Path,
     if not np.isnan(train_acc):
         ax.axhline(train_acc, color="#2f5f86", linestyle=":", linewidth=1.3, zorder=3)
 
-    # Split bands: vertical separators + headers.
     boundaries: List[int] = []
     for index in range(1, len(rows)):
         if rows[index]["split"] != rows[index - 1]["split"]:
@@ -851,9 +789,6 @@ def plot_results(results: List[Dict[str, object]], output_path: Path,
     plt.close(fig)
 
 
-# --------------------------------------------------------------------------- #
-# Main
-# --------------------------------------------------------------------------- #
 def main() -> None:
     args = parse_args()
     device = get_device(args.device)
@@ -1064,7 +999,6 @@ def main() -> None:
             )
             results.append(result)
 
-            # Checkpoint the CSV/JSON after every video so a long run is resumable.
             tmp_metadata = dict(metadata, updated_at=datetime.now().isoformat(timespec="seconds"))
             write_outputs(results, output_dir, tmp_metadata, tag=args.out_tag)
     finally:

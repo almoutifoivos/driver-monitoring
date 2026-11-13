@@ -1,21 +1,3 @@
-"""Train the MobileNetV4 classification head on driver facial states.
-
-Two modes:
-
-1. **End-to-end head training** (default) — frozen backbone, augmented images,
-   new head trained for ``--epochs``. Best on a GPU.
-2. **Cached frozen features** (``--cache-features``) — run the frozen backbone
-   once over the dataset, then train the head on the 1280-d features. This is
-   the practical option on CPU: extraction takes minutes, head training seconds.
-
-The class list is read from the dataset folders, so 3-class training works
-today and adding ``yawning`` later requires no code change.
-
-Run from ``deep-learning-model/``::
-
-    python src/train.py --cache-features
-    python src/train.py --epochs 50 --unfreeze-blocks 2
-"""
 
 from __future__ import annotations
 
@@ -106,7 +88,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def build_scheduler(optimizer: torch.optim.Optimizer, epochs: int, warmup_epochs: int):
-    """Linear warmup followed by cosine decay (per param group)."""
     warmup_epochs = max(0, min(warmup_epochs, epochs))
 
     def lr_lambda(epoch: int) -> float:
@@ -172,7 +153,6 @@ def make_optimizer(model, args) -> torch.optim.Optimizer:
 
 @torch.no_grad()
 def extract_features(model, loader, device, name: str):
-    """Run the frozen backbone once and return pooled features + labels."""
     model.eval()
     features, labels = [], []
     total = len(loader.dataset)
@@ -203,7 +183,6 @@ def evaluate_features(model, features, labels, criterion, device, class_names):
 
 def train_on_features(model, train_features, train_labels, val_features, val_labels, *,
                       criterion, optimizer, scheduler, device, args, class_names):
-    """Fast head-only training on precomputed features."""
     history: list[dict] = []
     best_f1 = -1.0
     best_report = None

@@ -1,20 +1,3 @@
-"""Re-split the already-built DMD gaze/distraction crops onto the 14/2 split.
-
-The original gaze/distraction dataset used ``gA_1``/``gC_13`` as test and
-``gE_29``/``gZ_37`` as validation, which is incompatible with the 4-class CNN's
-``gB_9``/``gE_29`` test split.  This script reuses the existing eye/mouth crops
-and only reassigns participants, so no video decoding or crop extraction is
-needed.
-
-Default:
-* test : gB_9, gE_29
-* val  : gA_5, gC_13, gZ_36
-* train: every other participant
-
-Usage::
-
-    python src/resplit_gaze_distraction.py --overwrite
-"""
 
 from __future__ import annotations
 

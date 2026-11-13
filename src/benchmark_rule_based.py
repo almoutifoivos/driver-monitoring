@@ -1,20 +1,3 @@
-"""Run the EAR/MAR rule-based pipeline on every DMD video and aggregate scores.
-
-The rule-based implementation lives in ``src/rule_based_eval.py`` (MediaPipe
-EAR/MAR/head-pose, ``--preset dmd`` thresholds, distraction disabled because the
-DMD drowsiness subset has no distraction labels). This wrapper runs it once per
-video, collects the JSON metrics it now writes, and produces the same per-video
-CSV/JSON used for the CNN benchmarks.
-
-Run with the MediaPipe environment::
-
-    venv\\Scripts\\python.exe src\\benchmark_rule_based.py
-
-Outputs (default):
-    deep-learning-model/outputs/rule_based_per_video.csv
-    deep-learning-model/outputs/rule_based_per_video.json
-    deep-learning-model/outputs/rule_based/<label>/... (per-video CSV/plot/JSON)
-"""
 
 from __future__ import annotations
 

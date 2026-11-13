@@ -1,28 +1,3 @@
-"""Build eye + mouth alert/distracted crops from the DMD gaze & distraction sets.
-
-Input: the uploaded archives in ``raw/dmd/gaze & distractions``.  Only the RGB
-**face** video and the gaze/distraction OpenLABEL JSON are used; hands, body and
-mosaic streams are never extracted or read.  Hands annotations are ignored by
-the label mapper in ``gaze_distraction.py``.
-
-Outputs::
-
-    data_gaze_distraction/eye/{train,val,test}/{alert,distracted}/*.jpg
-    data_gaze_distraction/mouth/{train,val,test}/{alert,distracted}/*.jpg
-    outputs/gaze_distraction_manifest.csv
-    outputs/gaze_distraction_summary.json
-
-The split is by participant.  Defaults put the glasses wearers in all three
-splits so the final test can include one:
-
-* test  : gA_1 (glasses), gC_13
-* val   : gE_29 (glasses), gZ_37
-* train : the remaining participants (includes gZ_36, glasses)
-
-Example::
-
-    python src/prepare_gaze_distraction.py --overwrite
-"""
 
 from __future__ import annotations
 
@@ -108,7 +83,6 @@ def cleanup_session_files(out_root: Path, session_id: str) -> None:
 
 
 def crops_for_frame(frame: np.ndarray, locator):
-    """Return eye crop, mouth crop and which geometry was used."""
     box = locator.largest_face(frame)
     if box is None:
         return None, None, "no_face"
@@ -185,7 +159,6 @@ def process_session(row: dict, video_path: Path, annotation_path: Path, *,
         split = row["split"]
         annotation_type = "distraction" if row.get("ann_distraction") else "gaze"
 
-        # Clean any partial output from a previous interrupted run.
         cleanup_session_files(out_root, session_id)
 
         eye_stage = staging / "eye"
@@ -249,7 +222,6 @@ def process_session(row: dict, video_path: Path, annotation_path: Path, *,
     finally:
         capture.release()
 
-    # Move staged crops into the ImageFolder tree.
     rows: list[dict] = []
     for item in saved:
         class_name = item.pop("class")
@@ -348,7 +320,6 @@ def main() -> None:
             for class_name in CLASS_NAMES:
                 (args.out / branch / split / class_name).mkdir(parents=True, exist_ok=True)
 
-    # Resume support: sessions already written to the manifest are skipped.
     existing_rows = read_manifest(args.manifest)
     done_path = args.manifest.with_name(args.manifest.stem + "_done.txt")
     done_sessions = set()
@@ -366,7 +337,6 @@ def main() -> None:
     for row in pending:
         grouped[row["archive"]].append(row)
 
-    # Keep MediaPipe quiet.
     os.environ.setdefault("GLOG_minloglevel", "2")
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     import mediapipe as mp
@@ -423,7 +393,7 @@ def main() -> None:
                               f"alert={statistics.get('alert_saved', 0)} "
                               f"distracted={statistics.get('distracted_saved', 0)} | "
                               f"geometry={statistics.get('geometry', {})}", flush=True)
-                    except Exception as error:  # noqa: BLE001 - keep the run going
+                    except Exception as error:
                         errors.append({"session": row["key"], "error": repr(error)})
                         print(f"    ERROR {row['key']}: {error}", flush=True)
                         cleanup_session_files(args.out, session_id)
@@ -436,7 +406,6 @@ def main() -> None:
         shutil.rmtree(tmp_root, ignore_errors=True)
 
     rows = read_manifest(args.manifest)
-    # De-duplicate if a previous run was interrupted between append and marker.
     unique: dict[tuple[str, int], dict] = {}
     for row in rows:
         unique[(row["session"], int(row["frame"]))] = row

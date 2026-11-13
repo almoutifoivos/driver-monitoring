@@ -1,14 +1,3 @@
-"""Annotated video demo for the trained MobileNetV4 driver-state model.
-
-Shows the four-class model (alert, distracted, drowsy, yawning) plus an optional
-auxiliary eyes-closed model: sustained closure (>= ``--drowsy-seconds``) overrides
-a non-yawning prediction with ``drowsy``. Yawning always keeps priority.
-
-Example::
-
-    python src/demo_video.py --video ../driver_including_yawning.mp4
-    python src/demo_video.py --video ../driver_including_yawning.mp4 --display
-"""
 
 from __future__ import annotations
 
@@ -40,7 +29,6 @@ WHITE = (245, 245, 245)
 GREY = (160, 160, 160)
 RED = (60, 60, 240)
 
-# MediaPipe eye landmarks used by the auxiliary eye-state crop.
 LEFT_EYE = (33, 160, 158, 133, 153, 144)
 RIGHT_EYE = (362, 385, 387, 263, 373, 380)
 
@@ -141,7 +129,6 @@ def draw_panel(
 
 
 def eye_crop(frame_bgr: np.ndarray, landmarks) -> Optional[np.ndarray]:
-    """Crop both eyes using the same geometry as the eye-state training data."""
     if not landmarks or len(landmarks) <= max(RIGHT_EYE):
         return None
     height, width = frame_bgr.shape[:2]
@@ -243,7 +230,7 @@ def main() -> None:
 
     locator = None if args.no_face_crop else FaceLocator(margin=margin)
     probability_buffer: deque = deque(maxlen=max(1, int(round(args.smooth_window * fps / max(1, args.stride)))))
-    history: deque = deque(maxlen=300)  # ~5s at 60 fps
+    history: deque = deque(maxlen=300)
     state_counts: Counter = Counter()
     processed = 0
     no_face = 0

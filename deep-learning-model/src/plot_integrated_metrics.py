@@ -1,19 +1,3 @@
-"""Metrics comparison figure for the integrated multi-head CNN and AI layer.
-
-Two panels, same visual language as the effective-detection chart:
-
-* Driver state: accuracy, macro-F1, alert/drowsy/yawning recall for
-  CNN (integrated), EAR/MAR, AI raw and AI + guardrail.
-* Distraction branch: accuracy, macro-F1, alert/distracted recall for the
-  eye, mouth and fused crop tests on the held-out gB_9 + gE_29 crops.
-
-The crop-level distraction panel is directly comparable across the three
-branch variants.  The video-level fused result is reported in the footnote.
-
-Run with the CV environment::
-
-    venv-dl\\Scripts\\python.exe deep-learning-model\\src\\plot_integrated_metrics.py
-"""
 
 from __future__ import annotations
 
@@ -28,15 +12,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 THESIS_ROOT = PROJECT_ROOT.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from benchmark_gaze_distraction import (  # noqa: E402
+from benchmark_gaze_distraction import (
     ManifestCrops,
     macro_f1,
     score_manifest,
 )
-from config import OUTPUT_DIR  # noqa: E402
-from data import build_transforms  # noqa: E402
-from model import load_checkpoint  # noqa: E402
-from utils import get_device  # noqa: E402
+from config import OUTPUT_DIR
+from data import build_transforms
+from model import load_checkpoint
+from utils import get_device
 
 STATE_JSON = THESIS_ROOT / "outputs" / "cockpit_decision_engine" / "state_benchmark_test.json"
 MANIFEST = PROJECT_ROOT / "outputs" / "gaze_distraction_integrated_manifest.csv"
@@ -156,7 +140,6 @@ def main() -> None:
     fig, (ax_state, ax_dist) = plt.subplots(1, 2, figsize=(18.5, 7.4))
     fig.subplots_adjust(left=0.055, right=0.985, top=0.82, bottom=0.18, wspace=0.18)
 
-    # State panel
     x = np.arange(len(state_metrics))
     width = 0.19
     for index, (label, key, color) in enumerate(state_series):
@@ -186,7 +169,6 @@ def main() -> None:
         ax_state.spines[spine].set_visible(False)
     ax_state.legend(loc="upper right", frameon=False, fontsize=8.2, ncol=2)
 
-    # Distraction panel
     xd = np.arange(len(distraction_metrics))
     width_d = 0.24
     for index, (label, values, color) in enumerate(distraction_series):

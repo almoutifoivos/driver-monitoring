@@ -1,13 +1,3 @@
-"""Run the original rule-based MediaPipe pipeline on a video and log its output.
-
-This is the same logic as ``src/main.py`` (EAR, MAR, head pose, PERCLOS, grace
-buffers), but headless: it writes a per-frame CSV and, when a DMD annotation file
-is supplied, the same ground-truth vs prediction diagnostic used for the CNN.
-
-Run from the thesis root::
-
-    venv\\Scripts\\python.exe src\\rule_based_eval.py
-"""
 
 from __future__ import annotations
 
@@ -121,7 +111,6 @@ def main() -> None:
     total = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
     print(f"Video: {args.video} | {fps:.2f} fps | {total} frames")
 
-    # State variables copied from src/main.py
     closed_start_time = None
     closed_duration = 0.0
     consecutive_open_frames = 0
@@ -181,10 +170,9 @@ def main() -> None:
 
                 try:
                     pitch, yaw, _roll, _rvec, _tvec, _cam, _dist = get_head_pose(face_landmarks, width, height)
-                except Exception:  # noqa: BLE001 - solvePnP can fail on odd landmarks
+                except Exception:
                     pitch = yaw = float("nan")
 
-                # Distraction state machine
                 if abs(yaw) > yaw_thr or abs(pitch) > pitch_thr:
                     consecutive_non_distracted_frames = 0
                     if distraction_start_time is None:
@@ -201,7 +189,6 @@ def main() -> None:
                         distraction_duration = current_time - distraction_start_time
                         is_distracted = (current_time - distraction_start_time) > distraction_threshold
 
-                # Yawning state machine
                 if mar_value > mar_thr:
                     consecutive_non_yawn_frames = 0
                     if yawn_start_time is None:
@@ -218,7 +205,6 @@ def main() -> None:
                         yawn_duration = current_time - yawn_start_time
                         is_yawning = (current_time - yawn_start_time) > yawn_threshold
 
-                # Eye-closure state machine
                 eyes_closed = left_ear < ear_thr and right_ear < ear_thr
                 if eyes_closed:
                     consecutive_open_frames = 0
@@ -250,7 +236,6 @@ def main() -> None:
                 consecutive_non_distracted_frames = DISTRACTION_GRACE_FRAMES
                 is_distracted = False
 
-            # PERCLOS over the last 10 s
             cutoff = current_time - perclos_window
             eye_history = [entry for entry in eye_history if entry[0] >= cutoff]
             closed_time = sum(duration for _, closed, duration in eye_history if closed)

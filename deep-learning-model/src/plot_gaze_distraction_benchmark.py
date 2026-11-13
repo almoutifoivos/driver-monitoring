@@ -1,14 +1,3 @@
-"""Per-video accuracy figure for the gaze/distraction late-fusion test.
-
-Mirrors the style of ``benchmark_per_video_dual_full_accuracy.png``:
-accuracy bars, macro-F1 diamonds, annotated values, mean lines, split header
-and the same typography.  Reads the JSON written by
-``benchmark_gaze_distraction.py``.
-
-Example::
-
-    python src/plot_gaze_distraction_benchmark.py
-"""
 
 from __future__ import annotations
 
@@ -59,7 +48,6 @@ def main() -> None:
     correct = np.array(
         [round(row["accuracy"] * row["frames_scored"]) for row in rows], dtype=float
     )
-    # Display percentages, while the JSON keeps the 0-1 scores and counts.
     accuracy = accuracy_fraction * 100.0
     macro_f1 = macro_f1_fraction * 100.0
     held_acc = float(np.mean(accuracy))

@@ -1,8 +1,3 @@
-"""Classification metrics implemented with NumPy only.
-
-Keeping this dependency-free means the training environment does not need
-scikit-learn; the numbers are identical to ``sklearn.metrics`` definitions.
-"""
 
 from __future__ import annotations
 
@@ -16,7 +11,6 @@ def confusion_matrix(
     y_pred: Sequence[int],
     num_classes: int,
 ) -> np.ndarray:
-    """Rows = ground truth, columns = prediction."""
     matrix = np.zeros((num_classes, num_classes), dtype=np.int64)
     for truth, prediction in zip(y_true, y_pred):
         matrix[int(truth), int(prediction)] += 1
@@ -28,7 +22,6 @@ def classification_report(
     y_pred: Sequence[int],
     class_names: Sequence[str],
 ) -> Dict[str, object]:
-    """Accuracy + per-class and macro averaged precision / recall / F1."""
     num_classes = len(class_names)
     matrix = confusion_matrix(y_true, y_pred, num_classes)
 
@@ -55,8 +48,6 @@ def classification_report(
 
     total = int(matrix.sum())
     accuracy = float(np.trace(matrix) / total) if total else 0.0
-    # Macro averages over present classes only, so an empty class folder does
-    # not drag the score down to zero.
     present = [row for row in per_class if row["support"] > 0]
     macro_precision = float(np.mean([row["precision"] for row in present])) if present else 0.0
     macro_recall = float(np.mean([row["recall"] for row in present])) if present else 0.0
@@ -74,12 +65,11 @@ def classification_report(
 
 
 def format_report(report: Dict[str, object]) -> str:
-    """Pretty console table for a ``classification_report`` result."""
     lines = []
     header = f"{'class':<16}{'precision':>10}{'recall':>10}{'f1':>10}{'support':>10}"
     lines.append(header)
     lines.append("-" * len(header))
-    for row in report["per_class"]:  # type: ignore[index]
+    for row in report["per_class"]:
         lines.append(
             f"{row['class']:<16}{row['precision']:>10.3f}{row['recall']:>10.3f}"
             f"{row['f1']:>10.3f}{row['support']:>10d}"
@@ -103,7 +93,6 @@ def plot_confusion_matrix(
     output_path,
     title: str = "Confusion matrix",
 ) -> None:
-    """Save a labelled confusion-matrix heatmap (matplotlib, Agg backend)."""
     import matplotlib
 
     matplotlib.use("Agg")

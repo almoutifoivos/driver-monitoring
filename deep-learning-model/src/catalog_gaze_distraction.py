@@ -1,15 +1,3 @@
-"""Catalogue the DMD gaze & distraction archives without extracting videos.
-
-Scans ``raw/dmd/gaze & distractions/*.tar.gz`` and writes one row per recording
-session with the available RGB face video, annotation files and driver metadata
-(in particular the ``glasses`` flag used to choose the final test videos).
-
-Outputs ``outputs/gaze_distraction_sessions.csv`` and a short console summary.
-
-Example::
-
-    python src/catalog_gaze_distraction.py
-"""
 
 from __future__ import annotations
 
@@ -37,7 +25,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def session_key(member_name: str) -> str:
-    """Return the path prefix shared by all files of one recording."""
     marker = "_rgb_"
     index = member_name.find(marker)
     if index < 0:
@@ -46,7 +33,7 @@ def session_key(member_name: str) -> str:
 
 
 def read_driver_metadata(tar: tarfile.TarFile, member: tarfile.TarInfo) -> dict:
-    with tar.extractfile(member) as handle:  # type: ignore[arg-type]
+    with tar.extractfile(member) as handle:
         data = json.load(handle)["openlabel"]
     for obj in data.get("objects", {}).values():
         if obj.get("type") != "driver":

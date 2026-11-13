@@ -1,13 +1,3 @@
-"""Face-region geometry shared by dataset preparation and inference.
-
-The dual-crop model classifies the mouth and eye regions independently so that
-glasses around the eyes cannot influence the yawn prediction (and vice versa).
-
-Landmarks are MediaPipe Face Mesh indices in normalized image coordinates.
-``eye_region`` / ``mouth_region`` return a square crop with a margin. When the
-landmarker fails (e.g. YuNet fallback on a turned head) the geometric helpers
-cut the corresponding band out of the detected face box instead.
-"""
 
 from __future__ import annotations
 
@@ -44,12 +34,6 @@ def _square_crop(frame: np.ndarray, points, pad: float) -> Optional[np.ndarray]:
 
 
 def eye_region(frame: np.ndarray, landmarks) -> Optional[np.ndarray]:
-    """Both eyes as one square crop.
-
-    The geometry matches ``prepare_eyes.py`` and ``demo_video.eye_crop``: the
-    eye model was trained on exactly this crop, so inference must use the same
-    side length (``max(width, 4*height, 64 px) * 1.25``).
-    """
     if not landmarks or len(landmarks) <= max(RIGHT_EYE):
         return None
     height, width = frame.shape[:2]
@@ -70,7 +54,6 @@ def eye_region(frame: np.ndarray, landmarks) -> Optional[np.ndarray]:
 
 
 def mouth_region(frame: np.ndarray, landmarks, pad: float = 0.55) -> Optional[np.ndarray]:
-    """Mouth (lips + chin + nose base) as one square crop."""
     if not landmarks or len(landmarks) <= max(MOUTH):
         return None
     height, width = frame.shape[:2]
@@ -79,7 +62,6 @@ def mouth_region(frame: np.ndarray, landmarks, pad: float = 0.55) -> Optional[np
 
 
 def eye_region_from_box(frame: np.ndarray, box: Box) -> np.ndarray:
-    """Fallback when landmarks are unavailable: upper band of the face box."""
     left, top, right, bottom = box
     width, height = right - left, bottom - top
     return frame[top + int(0.12 * height):top + int(0.56 * height),
@@ -87,7 +69,6 @@ def eye_region_from_box(frame: np.ndarray, box: Box) -> np.ndarray:
 
 
 def mouth_region_from_box(frame: np.ndarray, box: Box) -> np.ndarray:
-    """Fallback when landmarks are unavailable: lower band of the face box."""
     left, top, right, bottom = box
     width, height = right - left, bottom - top
     return frame[top + int(0.56 * height):top + int(0.98 * height),

@@ -1,36 +1,3 @@
-"""Shared label and extraction helpers for the DMD gaze & distraction build.
-
-Only the **RGB face** stream is used.  Hands, body and mosaic streams are
-deliberately ignored, and the ``hands_*`` / ``moving_hands`` / ``hand_on_gear``
-annotation families are not used for labels.
-
-Binary taxonomy
----------------
-``alert``
-    Safe driving / looking at the road (plus normal mirror checks in the
-    gaze-only recordings).
-``distracted``
-    A distracting driver action (phone call, texting, drinking, radio,
-    reaching, hair/makeup, talking to a passenger, talking) or an off-road
-    gaze zone.
-
-Distraction annotation mappings used by the builder:
-
-* ``driver_actions/safe_drive``, ``standstill_or_waiting``, ``change_gear``
-  and ``gaze_on_road/looking_road`` -> ``alert``;
-* the distracting ``driver_actions/*`` listed below,
-  ``talking/talking`` and ``gaze_on_road/not_looking_road`` -> ``distracted``;
-* ``driver_actions/unclassified`` is ignored unless another interval covers
-  the frame;
-* every ``hands_*``, ``moving_hands/*`` and ``hand_on_gear/*`` interval is
-  ignored.
-
-Gaze annotation mapping (gaze-only recordings):
-
-* front / front-right / mirrors -> ``alert``;
-* left / right / infotainment / steering-wheel -> ``distracted``;
-* ``gaze_zone/not_valid`` and ``blinks/blinking`` -> ignored.
-"""
 
 from __future__ import annotations
 
@@ -44,7 +11,7 @@ import numpy as np
 
 from config import PROJECT_ROOT
 
-CLASS_NAMES = ("alert", "distracted")  # alphabetical, matches ImageFolder
+CLASS_NAMES = ("alert", "distracted")
 
 SAFE_ACTIONS = {
     "driver_actions/safe_drive",
@@ -87,7 +54,6 @@ GAZE_IGNORE = {"gaze_zone/not_valid", "blinks/blinking"}
 
 
 def sanitize_session(key: str) -> str:
-    """Make a session key safe for filenames."""
     cleaned = re.sub(r"[^0-9A-Za-z]+", "_", key).strip("_")
     return cleaned[-80:]
 
@@ -101,7 +67,6 @@ def _intervals(data: dict) -> Dict[str, List[dict]]:
 
 
 def build_frame_labels(data: dict, frame_end: Optional[int] = None) -> np.ndarray:
-    """Return per-frame labels: -1 ignore, 0 alert, 1 distracted."""
     if frame_end is None:
         frame_end = int(data["frame_intervals"][0]["frame_end"])
     label = np.full(frame_end + 1, -1, dtype=np.int8)
@@ -123,7 +88,7 @@ def build_frame_labels(data: dict, frame_end: Optional[int] = None) -> np.ndarra
                 ignore[start:end + 1] = True
 
     label[alert] = 0
-    label[distracted] = 1  # distraction wins over a simultaneous safe interval
+    label[distracted] = 1
     label[ignore] = -1
     return label
 
@@ -145,7 +110,6 @@ def assign_split(participant: str, val_participants: Iterable[str],
 
 
 def extract_members(archive: Path, wanted: Sequence[str], out_dir: Path) -> Dict[str, Path]:
-    """Extract only the named members from one tar archive."""
     wanted_set = set(wanted)
     found: Dict[str, Path] = {}
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -154,7 +118,7 @@ def extract_members(archive: Path, wanted: Sequence[str], out_dir: Path) -> Dict
             if not member.isfile() or member.name not in wanted_set:
                 continue
             destination = out_dir / Path(member.name).name
-            with tar.extractfile(member) as source, destination.open("wb") as sink:  # type: ignore[arg-type]
+            with tar.extractfile(member) as source, destination.open("wb") as sink:
                 while True:
                     chunk = source.read(1024 * 1024)
                     if not chunk:
@@ -180,7 +144,6 @@ def annotation_member(row: dict) -> str:
 
 def select_test_sessions(rows: Sequence[dict], count: int = 3,
                          seed: int = 42) -> List[dict]:
-    """Pick ``count`` held-out test sessions, forcing one glasses wearer."""
     import random
 
     candidates = [
@@ -203,8 +166,6 @@ def select_test_sessions(rows: Sequence[dict], count: int = 3,
     if glasses:
         chosen.append(rng.choice(glasses))
 
-    # Prefer non-glasses videos for the remaining slots so the test contains
-    # exactly one glasses wearer when possible.
     if glasses and len(non_glasses) >= count - 1:
         remaining = [row for row in non_glasses if row not in chosen]
     else:

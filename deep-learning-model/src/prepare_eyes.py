@@ -1,22 +1,3 @@
-"""Build an eyes-open / eyes-closed dataset from DMD drowsiness annotations.
-
-The four-class model is kept as-is for yawning/distraction; this auxiliary model
-only answers "are the eyes closed right now?", which is the signal a sustained
-drowsiness detector needs.
-
-Labels per frame:
-
-* ``closed`` — inside an ``eyes_state/close`` interval (fully closed);
-* ``open``   — inside ``eyes_state/open`` and outside all blinks/closures;
-* everything else (transitions, undefined) is skipped.
-
-Crops are centred on the two eyes (from MediaPipe landmarks), so the model sees
-eyelids at high resolution instead of a whole face.
-
-Example::
-
-    python src/prepare_eyes.py --workers 4
-"""
 
 from __future__ import annotations
 
@@ -76,7 +57,7 @@ def parse_args() -> argparse.Namespace:
 def _frame_labels(data: dict, fps: float) -> np.ndarray:
     frame_end = int(data["frame_intervals"][0]["frame_end"])
     intervals = {a["type"]: a.get("frame_intervals", []) for a in data["actions"].values()}
-    label = np.full(frame_end + 1, -1, dtype=np.int8)  # -1 ignore, 0 open, 1 closed
+    label = np.full(frame_end + 1, -1, dtype=np.int8)
 
     for interval in intervals.get("eyes_state/open", []):
         label[interval["frame_start"]:interval["frame_end"] + 1] = 0
@@ -137,7 +118,7 @@ class _EyeProcessor:
         result: Dict[str, object] = {"status": "error", "class": item.class_name, "group": item.group}
         try:
             image = ImageOps.exif_transpose(Image.open(io.BytesIO(item.data))).convert("RGB")
-        except Exception:  # noqa: BLE001
+        except Exception:
             result["status"] = "decode_error"
             return result
 

@@ -1,13 +1,3 @@
-"""Face localisation shared by data preparation, training crops and inference.
-
-Detection cascade:
-
-1. **MediaPipe FaceLandmarker** (primary) — same detector as the rule-based
-   pipeline in ``../src``, gives precise landmarks for a tight square crop.
-2. **YuNet** (OpenCV DNN detector) — second chance for turned/occluded heads,
-   where the landmark model returns nothing. This matters a lot for the
-   StateFarm distraction images.
-"""
 
 from __future__ import annotations
 
@@ -29,7 +19,6 @@ def square_box(
     height: int,
     margin: float = 0.18,
 ) -> Optional[Tuple[int, int, int, int]]:
-    """Turn a tight face box into a clipped square crop with a margin."""
     side = max(x2 - x1, y2 - y1) * (1.0 + 2.0 * margin)
     cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
 
@@ -44,7 +33,6 @@ def square_box(
 
 
 class FaceLocator:
-    """MediaPipe landmarker with a YuNet fallback."""
 
     def __init__(
         self,
@@ -75,7 +63,7 @@ class FaceLocator:
             )
             self._landmarker = vision.FaceLandmarker.create_from_options(options)
             self._mp = mp
-        except Exception as error:  # noqa: BLE001 - YuNet may still work
+        except Exception as error:
             self._mediapipe_error = error
 
         yunet_path = Path(yunet_path)
@@ -113,7 +101,6 @@ class FaceLocator:
                 box = square_box(min(xs), min(ys), max(xs), max(ys), width, height, self.margin)
                 if box is not None:
                     return box
-                # Degenerate landmark box: fall through to YuNet.
                 self.last_landmarks = None
 
         if self._yunet is not None:
@@ -132,7 +119,6 @@ class FaceLocator:
         if faces is None or len(faces) == 0:
             return None
 
-        # Reject degenerate detections (seen on very tight face crops).
         faces = [face for face in faces if face[2] >= 16 and face[3] >= 16]
         if not faces:
             return None

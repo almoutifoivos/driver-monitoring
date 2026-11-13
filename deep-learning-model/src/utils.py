@@ -1,4 +1,3 @@
-"""Small shared helpers (device selection, seeding, formatting)."""
 
 from __future__ import annotations
 
@@ -10,23 +9,15 @@ import torch
 
 
 def seed_everything(seed: int = 42) -> None:
-    """Make training runs as reproducible as possible."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
-    # cuDNN is only relevant on NVIDIA GPUs but harmless elsewhere.
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
 
 def get_device(preferred: str = "auto") -> torch.device:
-    """Pick the best available device.
-
-    ``preferred`` can be ``auto``, ``cpu``, ``cuda``, ``cuda:1``, ``mps``...
-    Note: AMD GPUs on Windows have no CUDA/ROCm support in PyTorch, so they
-    fall back to CPU automatically.
-    """
     if preferred and preferred != "auto":
         return torch.device(preferred)
 
@@ -57,7 +48,6 @@ def format_duration(seconds: float) -> str:
 
 
 class Timer:
-    """Tiny context manager for timing blocks."""
 
     def __init__(self) -> None:
         self.elapsed = 0.0

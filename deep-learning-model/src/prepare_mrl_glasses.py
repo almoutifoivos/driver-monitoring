@@ -1,28 +1,3 @@
-"""Build an eyes-open/closed dataset from the MRL Eye Dataset glasses subset.
-
-The MRL filenames encode the metadata::
-
-    s0001_00922_0_1_0_2_0_01.png
-    subject  frame  gender glasses eye_state reflections lighting sensor
-
-* gender: 0 = man, 1 = woman
-* glasses: 0 = no, 1 = yes
-* eye_state: 0 = closed, 1 = open
-
-By default only ``glasses == 1`` images are used (``--include-no-glasses`` keeps
-everything), and the split is done **by subject** so no person appears in both
-train and validation. Images are hard-linked into the output ImageFolder layout
-so the 84k-image MRL folder is not duplicated on disk (copy fallback if the
-filesystem refuses links).
-
-Example::
-
-    python src/prepare_mrl_glasses.py
-    python src/train.py --train-dir data_mrl_glasses/train \
-        --val-dir data_mrl_glasses/val --cache-features --epochs 30 \
-        --class-weights --checkpoint-dir checkpoints/eyes_glasses \
-        --output-dir outputs/eyes_glasses
-"""
 
 from __future__ import annotations
 
@@ -39,7 +14,7 @@ from config import OUTPUT_DIR, PROJECT_ROOT
 
 DEFAULT_SOURCE = PROJECT_ROOT / "data_eyes" / "mrlEyes_2018_01"
 DEFAULT_OUT = PROJECT_ROOT / "data_mrl_glasses"
-CLASS_NAMES = ("closed", "open")  # alphabetical, matches ImageFolder order
+CLASS_NAMES = ("closed", "open")
 
 
 def parse_args() -> argparse.Namespace:
@@ -110,7 +85,7 @@ def main() -> None:
         if not args.include_no_glasses and meta["glasses"] != 1:
             continue
         meta["path"] = str(path)
-        meta["class"] = CLASS_NAMES[meta["state"]]  # 0 closed, 1 open
+        meta["class"] = CLASS_NAMES[meta["state"]]
         records.append(meta)
 
     if not records:

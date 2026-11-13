@@ -1,18 +1,3 @@
-"""Compare CNN, EAR/MAR and AI on the same DMD distraction sessions.
-
-This is the fair distraction benchmark requested for the thesis.  It uses the
-same held-out sessions (gB_9 + gE_29), the same sampled frames and the same
-DMD alert/distracted labels for all three methods.
-
-Methods:
-* CNN       - integrated DMD eye+mouth distraction branch (per-frame CSV)
-* EAR/MAR   - calibrated yaw/head-pose rule state machine (1 s duration, 10-frame grace)
-* AI shadow - qwen2.5:3b on the fused CNN + rule context; final guarded state
-
-Run with the agent environment (the rule pipeline is called through venv-dl)::
-
-    venv-agents\\Scripts\\python.exe deep-learning-model\\src\\evaluate_distraction_models.py
-"""
 
 from __future__ import annotations
 
@@ -33,7 +18,7 @@ THESIS_ROOT = PROJECT_ROOT.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(THESIS_ROOT))
 
-from gaze_distraction import (  # noqa: E402
+from gaze_distraction import (
     annotation_member,
     extract_members,
     load_catalog,
@@ -41,11 +26,11 @@ from gaze_distraction import (  # noqa: E402
     session_members,
 )
 
-from cockpit_decision_engine import config as cockpit_config  # noqa: E402
-from cockpit_decision_engine.llm import OllamaStructuredClient, StructuredLLMError  # noqa: E402
-from cockpit_decision_engine.nodes.risk_evaluator import RISK_SYSTEM  # noqa: E402
-from cockpit_decision_engine.policy import apply_risk_guardrails, evaluate_safety  # noqa: E402
-from cockpit_decision_engine.state import DMSMetrics, RiskAssessment, VehicleTelemetry  # noqa: E402
+from cockpit_decision_engine import config as cockpit_config
+from cockpit_decision_engine.llm import OllamaStructuredClient, StructuredLLMError
+from cockpit_decision_engine.nodes.risk_evaluator import RISK_SYSTEM
+from cockpit_decision_engine.policy import apply_risk_guardrails, evaluate_safety
+from cockpit_decision_engine.state import DMSMetrics, RiskAssessment, VehicleTelemetry
 
 CATALOG = PROJECT_ROOT / "outputs" / "gaze_distraction_sessions.csv"
 TEST_RESULTS = PROJECT_ROOT / "outputs" / "gaze_distraction_integrated" / "test_gB9_gE29" / "test_per_video.json"
@@ -112,7 +97,6 @@ def binary_metrics(y_true: list[int], y_pred: list[int]) -> dict:
 
 
 def rule_predictions(rows: list[dict], fps: float) -> list[int]:
-    """Calibrated yaw/head-pose distraction state machine."""
 
     yaw_values = [float_or_nan(row.get("yaw")) for row in rows[:300]]
     yaw_values = [value for value in yaw_values if value == value]

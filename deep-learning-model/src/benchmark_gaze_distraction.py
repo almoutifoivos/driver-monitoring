@@ -1,24 +1,3 @@
-"""Late-fusion distraction test for the DMD gaze & distraction model.
-
-Loads the two trained branches (eye + mouth), tunes the fusion weight on the
-validation participant crops, then runs a held-out distraction test on three
-RGB face videos.  One of the three videos is forced to be a glasses wearer.
-
-Fusion is a late (decision-level) weighted average of the two branch
-probabilities::
-
-    p_distracted = w * p_eye + (1 - w) * p_mouth
-
-``w`` and the decision threshold are selected on the validation crops by
-macro-F1.  At video level the probabilities are averaged over a short rolling
-window before thresholding.
-
-Example::
-
-    python src/benchmark_gaze_distraction.py \
-        --eye-checkpoint checkpoints/gaze_eye/best.pt \
-        --mouth-checkpoint checkpoints/gaze_mouth/best.pt
-"""
 
 from __future__ import annotations
 
@@ -221,7 +200,6 @@ def run_video(row: dict, video_path: Path, annotation_path: Path, *,
             success, frame = capture.read()
             if not success:
                 break
-            # read() consumes every frame; skip the rest of the stride quickly.
             for _ in range(stride - 1):
                 if not capture.grab():
                     break
@@ -334,7 +312,7 @@ def run_video(row: dict, video_path: Path, annotation_path: Path, *,
         fig.tight_layout()
         fig.savefig(plot_path, dpi=140)
         plt.close(fig)
-    except Exception as error:  # noqa: BLE001 - plots are optional
+    except Exception as error:
         print(f"    plot skipped: {error}")
 
     return {
@@ -383,7 +361,6 @@ def main() -> None:
     print(f"Eye checkpoint:   {args.eye_checkpoint} | classes: {eye_names}")
     print(f"Mouth checkpoint: {args.mouth_checkpoint} | classes: {mouth_names}")
 
-    # Tune late fusion on validation crops.
     with args.manifest.open(newline="", encoding="utf-8") as handle:
         manifest_rows = list(csv.DictReader(handle))
     val_rows = [row for row in manifest_rows if row["split"] == "val"]
@@ -413,7 +390,6 @@ def main() -> None:
     (args.output_dir / "fusion.json").write_text(
         json.dumps(fusion_info, indent=2), encoding="utf-8")
 
-    # Choose 3 held-out test videos, forcing one glasses wearer.
     catalog = load_catalog(args.catalog)
     val_participants = {item.strip() for item in args.val_participants.split(",") if item.strip()}
     test_participants = {item.strip() for item in args.test_participants.split(",") if item.strip()}
@@ -445,7 +421,6 @@ def main() -> None:
 
     results: List[Dict[str, object]] = []
     try:
-        # Extract only the selected face videos + annotations, one archive at a time.
         grouped: Dict[str, List[dict]] = {}
         for row in selected:
             grouped.setdefault(row["archive"], []).append(row)
@@ -485,7 +460,6 @@ def main() -> None:
     if not results:
         raise SystemExit("No videos were evaluated.")
 
-    # Aggregate across the selected videos.
     total_scored = sum(int(result["frames_scored"]) for result in results)
     weighted_accuracy = sum(result["accuracy"] * result["frames_scored"]
                             for result in results) / max(total_scored, 1)

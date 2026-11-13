@@ -1,13 +1,3 @@
-"""Train the two late-fusion branches (eye + mouth) for gaze/distraction.
-
-Runs the existing ``train.py`` twice with cached frozen-backbone features, then
-evaluates both checkpoints on the held-out test participant crops.
-
-Example::
-
-    python src/train_gaze_distraction.py
-    python src/train_gaze_distraction.py --epochs 30 --feature-views 1
-"""
 
 from __future__ import annotations
 

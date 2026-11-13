@@ -1,17 +1,9 @@
-"""MobileNetV4 transfer-learning model.
-
-The pretrained ImageNet backbone is used as a frozen feature extractor and the
-original 1000-class top layer is removed. A small classification head is added
-for the four driver states and is the only part trained by default.
-"""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
-# config must be imported before timm: it points HF_HOME / TORCH_HOME at the
-# project's weights/ folder, and huggingface_hub reads those env vars on import.
 from config import (
     BACKBONE_LR,
     CLASS_NAMES,
@@ -28,7 +20,6 @@ import torch.nn as nn
 
 
 class DriverStateClassifier(nn.Module):
-    """Frozen MobileNetV4 feature extractor + trainable linear head."""
 
     def __init__(
         self,
@@ -43,7 +34,6 @@ class DriverStateClassifier(nn.Module):
             nn.Dropout(p=dropout),
             nn.Linear(self.feature_dim, num_classes),
         )
-        # Small init keeps the pretrained features intact at the start.
         nn.init.trunc_normal_(self.head[1].weight, std=0.01)
         nn.init.zeros_(self.head[1].bias)
 
@@ -54,11 +44,6 @@ class DriverStateClassifier(nn.Module):
 
 @torch.no_grad()
 def _infer_feature_dim(backbone: nn.Module, size: int = IMG_SIZE) -> int:
-    """Run one dummy image through the backbone to read the pooled width.
-
-    ``backbone.num_features`` is the pre-head-conv width for MobileNetV4, so
-    probing the actual output is the only version-proof way to size the head.
-    """
     was_training = backbone.training
     backbone.eval()
     output = backbone(torch.zeros(1, 3, size, size))
@@ -74,11 +59,10 @@ def build_model(
     freeze_base: bool = True,
     **_unused,
 ) -> DriverStateClassifier:
-    """Create the classifier with a pretrained, top-less MobileNetV4 backbone."""
     backbone = timm.create_model(
         model_name,
         pretrained=pretrained,
-        num_classes=0,  # <- removes the original 1000-class classifier
+        num_classes=0,
     )
     model = DriverStateClassifier(backbone, num_classes=num_classes, dropout=dropout)
 
@@ -88,17 +72,12 @@ def build_model(
 
 
 def freeze_backbone(model: DriverStateClassifier) -> None:
-    """Freeze every base-layer parameter (feature extractor)."""
     for parameter in model.backbone.parameters():
         parameter.requires_grad = False
     model.backbone.eval()
 
 
 def unfreeze_last_blocks(model: DriverStateClassifier, num_blocks: int) -> List[int]:
-    """Optionally unfreeze the last ``num_blocks`` stages for Phase-2 tuning.
-
-    Returns the indices of the unfrozen stages.
-    """
     if num_blocks <= 0:
         return []
 
@@ -114,8 +93,6 @@ def unfreeze_last_blocks(model: DriverStateClassifier, num_blocks: int) -> List[
         for parameter in stage.parameters():
             parameter.requires_grad = True
 
-    # The post-pooling projection belongs to the "head" of the backbone, so it
-    # should be tuned together with the last stages.
     for name in ("conv_head", "norm_head", "act2"):
         module = getattr(model.backbone, name, None)
         if isinstance(module, nn.Module):
@@ -130,7 +107,6 @@ def build_param_groups(
     head_lr: float,
     backbone_lr: float = BACKBONE_LR,
 ) -> List[Dict[str, object]]:
-    """Differential learning rates: fast head, slow (optional) backbone."""
     head_params = [p for p in model.head.parameters() if p.requires_grad]
     backbone_params = [p for p in model.backbone.parameters() if p.requires_grad]
 
@@ -141,11 +117,6 @@ def build_param_groups(
 
 
 def keep_frozen_norm_layers_in_eval(model: DriverStateClassifier) -> None:
-    """Keep BatchNorm running stats frozen.
-
-    Calling ``model.train()`` would otherwise update the backbone's BatchNorm
-    statistics on our small dataset and destroy the pretrained features.
-    """
     for module in model.backbone.modules():
         if isinstance(module, nn.modules.batchnorm._BatchNorm):
             module.eval()
@@ -187,7 +158,6 @@ def save_checkpoint(
     metrics: Optional[Dict[str, object]] = None,
     unfreeze_blocks: int = 0,
 ) -> Path:
-    """Save everything needed to rebuild the model for inference."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -213,7 +183,6 @@ def load_checkpoint(
     path: Path,
     device: torch.device | str = "cpu",
 ) -> tuple[DriverStateClassifier, Dict[str, object]]:
-    """Rebuild a trained classifier (no ImageNet download needed)."""
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"Checkpoint not found: {path}. Train a model first.")
@@ -225,7 +194,7 @@ def load_checkpoint(
         model_name=checkpoint.get("model_name", MODEL_NAME),
         pretrained=False,
         dropout=float(checkpoint.get("dropout", DROPOUT)),
-        freeze_base=False,  # inference only, all weights are loaded
+        freeze_base=False,
     )
     model.load_state_dict(checkpoint["state_dict"])
     model.to(device)

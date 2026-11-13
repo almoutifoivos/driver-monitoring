@@ -1,9 +1,3 @@
-"""Evaluate a trained checkpoint on a labelled split.
-
-Example::
-
-    python src/evaluate.py --checkpoint checkpoints/best.pt --data-dir data/val
-"""
 
 from __future__ import annotations
 
