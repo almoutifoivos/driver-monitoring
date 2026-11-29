@@ -1,0 +1,5 @@
+method,latency_ms,throughput_per_s,peak_memory_mb,artifact_mb,cpu_ms_per_frame,setup_ms
+EAR/MAR,12.265,81.53,223.8,3.6,50.677,47.4
+CNN,66.4,15.06,647.8,44.68,428.906,1009.67
+LLM 3B,2828.66,0.354,2200.0,1929.9,,
+LLM 7B,3511.65,0.285,4755.4,4683.1,,

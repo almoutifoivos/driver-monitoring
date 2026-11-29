@@ -1,0 +1,646 @@
+{
+  "arm": "face",
+  "view": "face224",
+  "folds": {
+    "1": {
+      "test_drivers": [
+        "gF_23",
+        "gA_1"
+      ],
+      "inner_val_drivers": [
+        "gB_10",
+        "gC_14"
+      ],
+      "train_drivers": [
+        "gA_5",
+        "gB_6",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_28",
+        "gE_29",
+        "gZ_33",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "rows": {
+        "train": 30784,
+        "inner": 6553,
+        "test": 9278
+      },
+      "pos_weight": [
+        5.632107257843018,
+        10.835962295532227,
+        1.0
+      ],
+      "thresholds": {
+        "drowsy": 0.1,
+        "yawning": 0.84,
+        "distracted": 0.41
+      },
+      "threshold_details": {
+        "drowsy": {
+          "threshold": 0.1,
+          "inner_f1": 0.4333958724202627,
+          "support": 1403,
+          "positives": 294,
+          "tp": 231,
+          "fp": 541,
+          "fn": 63,
+          "tn": 568,
+          "precision": 0.29922279792746115,
+          "recall": 0.7857142857142857,
+          "f1": 0.4333958724202627,
+          "specificity": 0.5121731289449954,
+          "balanced_accuracy": 0.6489437073296406,
+          "accuracy": 0.5694939415538133,
+          "confusion_matrix": [
+            [
+              568,
+              541
+            ],
+            [
+              63,
+              231
+            ]
+          ]
+        },
+        "yawning": {
+          "threshold": 0.84,
+          "inner_f1": 0.6666666666666666,
+          "support": 1294,
+          "positives": 95,
+          "tp": 51,
+          "fp": 7,
+          "fn": 44,
+          "tn": 1192,
+          "precision": 0.8793103448275862,
+          "recall": 0.5368421052631579,
+          "f1": 0.6666666666666666,
+          "specificity": 0.994161801501251,
+          "balanced_accuracy": 0.7655019533822045,
+          "accuracy": 0.9605873261205564,
+          "confusion_matrix": [
+            [
+              1192,
+              7
+            ],
+            [
+              44,
+              51
+            ]
+          ]
+        },
+        "distracted": {
+          "threshold": 0.41,
+          "inner_f1": 0.8348637663706157,
+          "support": 5129,
+          "positives": 3185,
+          "tp": 2773,
+          "fp": 685,
+          "fn": 412,
+          "tn": 1259,
+          "precision": 0.8019086176980914,
+          "recall": 0.8706436420722135,
+          "f1": 0.8348637663706157,
+          "specificity": 0.647633744855967,
+          "balanced_accuracy": 0.7591386934640902,
+          "accuracy": 0.7861181516864886,
+          "confusion_matrix": [
+            [
+              1259,
+              685
+            ],
+            [
+              412,
+              2773
+            ]
+          ]
+        }
+      },
+      "training": {
+        "best_epoch": 6,
+        "best_inner_macro_ap": 0.6693508060958718,
+        "macro_ap": 0.6693508060958718,
+        "macro_f1_at_0.5": 0.4766656124815518,
+        "labels_with_positives": 3
+      },
+      "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\face\\fold_1.pt",
+      "history": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\results\\history_face_fold1.csv"
+    },
+    "2": {
+      "test_drivers": [
+        "gZ_33",
+        "gC_13",
+        "gC_14"
+      ],
+      "inner_val_drivers": [
+        "gE_29",
+        "gB_6"
+      ],
+      "train_drivers": [
+        "gA_1",
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gE_28",
+        "gF_23",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "rows": {
+        "train": 29106,
+        "inner": 5890,
+        "test": 11619
+      },
+      "pos_weight": [
+        4.755960941314697,
+        8.584810256958008,
+        1.0
+      ],
+      "thresholds": {
+        "drowsy": 0.06,
+        "yawning": 0.82,
+        "distracted": 0.77
+      },
+      "threshold_details": {
+        "drowsy": {
+          "threshold": 0.06,
+          "inner_f1": 0.4214046822742475,
+          "support": 780,
+          "positives": 134,
+          "tp": 126,
+          "fp": 338,
+          "fn": 8,
+          "tn": 308,
+          "precision": 0.27155172413793105,
+          "recall": 0.9402985074626866,
+          "f1": 0.4214046822742475,
+          "specificity": 0.47678018575851394,
+          "balanced_accuracy": 0.7085393466106003,
+          "accuracy": 0.5564102564102564,
+          "confusion_matrix": [
+            [
+              308,
+              338
+            ],
+            [
+              8,
+              126
+            ]
+          ]
+        },
+        "yawning": {
+          "threshold": 0.82,
+          "inner_f1": 0.7226890756302522,
+          "support": 742,
+          "positives": 70,
+          "tp": 43,
+          "fp": 6,
+          "fn": 27,
+          "tn": 666,
+          "precision": 0.8775510204081632,
+          "recall": 0.6142857142857143,
+          "f1": 0.7226890756302522,
+          "specificity": 0.9910714285714286,
+          "balanced_accuracy": 0.8026785714285715,
+          "accuracy": 0.9555256064690026,
+          "confusion_matrix": [
+            [
+              666,
+              6
+            ],
+            [
+              27,
+              43
+            ]
+          ]
+        },
+        "distracted": {
+          "threshold": 0.77,
+          "inner_f1": 0.7760459392945037,
+          "support": 5064,
+          "positives": 3045,
+          "tp": 2365,
+          "fp": 685,
+          "fn": 680,
+          "tn": 1334,
+          "precision": 0.7754098360655738,
+          "recall": 0.7766830870279147,
+          "f1": 0.7760459392945037,
+          "specificity": 0.6607231302625062,
+          "balanced_accuracy": 0.7187031086452105,
+          "accuracy": 0.7304502369668247,
+          "confusion_matrix": [
+            [
+              1334,
+              685
+            ],
+            [
+              680,
+              2365
+            ]
+          ]
+        }
+      },
+      "training": {
+        "best_epoch": 14,
+        "best_inner_macro_ap": 0.6359069795591162,
+        "macro_ap": 0.6359069795591162,
+        "macro_f1_at_0.5": 0.43563227160190143,
+        "labels_with_positives": 3
+      },
+      "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\face\\fold_2.pt",
+      "history": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\results\\history_face_fold2.csv"
+    },
+    "3": {
+      "test_drivers": [
+        "gB_10",
+        "gE_29",
+        "gB_7"
+      ],
+      "inner_val_drivers": [
+        "gZ_36",
+        "gA_5"
+      ],
+      "train_drivers": [
+        "gA_1",
+        "gB_6",
+        "gB_9",
+        "gC_13",
+        "gC_14",
+        "gE_28",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "rows": {
+        "train": 31508,
+        "inner": 5712,
+        "test": 9395
+      },
+      "pos_weight": [
+        6.773381233215332,
+        9.756097793579102,
+        1.0
+      ],
+      "thresholds": {
+        "drowsy": 0.81,
+        "yawning": 0.45,
+        "distracted": 0.41
+      },
+      "threshold_details": {
+        "drowsy": {
+          "threshold": 0.81,
+          "inner_f1": 0.3304347826086957,
+          "support": 694,
+          "positives": 95,
+          "tp": 19,
+          "fp": 1,
+          "fn": 76,
+          "tn": 598,
+          "precision": 0.95,
+          "recall": 0.2,
+          "f1": 0.3304347826086957,
+          "specificity": 0.998330550918197,
+          "balanced_accuracy": 0.5991652754590985,
+          "accuracy": 0.8890489913544669,
+          "confusion_matrix": [
+            [
+              598,
+              1
+            ],
+            [
+              76,
+              19
+            ]
+          ]
+        },
+        "yawning": {
+          "threshold": 0.45,
+          "inner_f1": 0.9,
+          "support": 679,
+          "positives": 49,
+          "tp": 45,
+          "fp": 6,
+          "fn": 4,
+          "tn": 624,
+          "precision": 0.8823529411764706,
+          "recall": 0.9183673469387755,
+          "f1": 0.9,
+          "specificity": 0.9904761904761905,
+          "balanced_accuracy": 0.954421768707483,
+          "accuracy": 0.9852724594992637,
+          "confusion_matrix": [
+            [
+              624,
+              6
+            ],
+            [
+              4,
+              45
+            ]
+          ]
+        },
+        "distracted": {
+          "threshold": 0.41,
+          "inner_f1": 0.8135919217823369,
+          "support": 4974,
+          "positives": 2955,
+          "tp": 2538,
+          "fp": 746,
+          "fn": 417,
+          "tn": 1273,
+          "precision": 0.7728380024360536,
+          "recall": 0.8588832487309644,
+          "f1": 0.8135919217823369,
+          "specificity": 0.6305101535413571,
+          "balanced_accuracy": 0.7446967011361607,
+          "accuracy": 0.766184157619622,
+          "confusion_matrix": [
+            [
+              1273,
+              746
+            ],
+            [
+              417,
+              2538
+            ]
+          ]
+        }
+      },
+      "training": {
+        "best_epoch": 16,
+        "best_inner_macro_ap": 0.7382143402631778,
+        "macro_ap": 0.7382143402631778,
+        "macro_f1_at_0.5": 0.6354959832802853,
+        "labels_with_positives": 3
+      },
+      "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\face\\fold_3.pt",
+      "history": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\results\\history_face_fold3.csv"
+    },
+    "4": {
+      "test_drivers": [
+        "gZ_36",
+        "gB_9",
+        "gE_28"
+      ],
+      "inner_val_drivers": [
+        "gA_1",
+        "gB_6"
+      ],
+      "train_drivers": [
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gC_13",
+        "gC_14",
+        "gE_29",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "rows": {
+        "train": 32872,
+        "inner": 5844,
+        "test": 7899
+      },
+      "pos_weight": [
+        4.734513282775879,
+        9.282937049865723,
+        1.0
+      ],
+      "thresholds": {
+        "drowsy": 0.37,
+        "yawning": 0.78,
+        "distracted": 0.78
+      },
+      "threshold_details": {
+        "drowsy": {
+          "threshold": 0.37,
+          "inner_f1": 0.7540983606557378,
+          "support": 813,
+          "positives": 68,
+          "tp": 46,
+          "fp": 8,
+          "fn": 22,
+          "tn": 737,
+          "precision": 0.8518518518518519,
+          "recall": 0.6764705882352942,
+          "f1": 0.7540983606557378,
+          "specificity": 0.9892617449664429,
+          "balanced_accuracy": 0.8328661666008685,
+          "accuracy": 0.9630996309963099,
+          "confusion_matrix": [
+            [
+              737,
+              8
+            ],
+            [
+              22,
+              46
+            ]
+          ]
+        },
+        "yawning": {
+          "threshold": 0.78,
+          "inner_f1": 0.8403361344537814,
+          "support": 767,
+          "positives": 68,
+          "tp": 50,
+          "fp": 1,
+          "fn": 18,
+          "tn": 698,
+          "precision": 0.9803921568627451,
+          "recall": 0.7352941176470589,
+          "f1": 0.8403361344537814,
+          "specificity": 0.9985693848354793,
+          "balanced_accuracy": 0.8669317512412691,
+          "accuracy": 0.9752281616688396,
+          "confusion_matrix": [
+            [
+              698,
+              1
+            ],
+            [
+              18,
+              50
+            ]
+          ]
+        },
+        "distracted": {
+          "threshold": 0.78,
+          "inner_f1": 0.8248235100968643,
+          "support": 4995,
+          "positives": 3036,
+          "tp": 2512,
+          "fp": 543,
+          "fn": 524,
+          "tn": 1416,
+          "precision": 0.8222585924713585,
+          "recall": 0.8274044795783926,
+          "f1": 0.8248235100968643,
+          "specificity": 0.7228177641653905,
+          "balanced_accuracy": 0.7751111218718916,
+          "accuracy": 0.7863863863863864,
+          "confusion_matrix": [
+            [
+              1416,
+              543
+            ],
+            [
+              524,
+              2512
+            ]
+          ]
+        }
+      },
+      "training": {
+        "best_epoch": 17,
+        "best_inner_macro_ap": 0.8645792695967041,
+        "macro_ap": 0.8645792695967041,
+        "macro_f1_at_0.5": 0.6892313349456206,
+        "labels_with_positives": 3
+      },
+      "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\face\\fold_4.pt",
+      "history": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\results\\history_face_fold4.csv"
+    },
+    "5": {
+      "test_drivers": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "inner_val_drivers": [
+        "gC_14",
+        "gF_23"
+      ],
+      "train_drivers": [
+        "gA_1",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_28",
+        "gE_29",
+        "gZ_33",
+        "gZ_36"
+      ],
+      "rows": {
+        "train": 28923,
+        "inner": 9268,
+        "test": 8424
+      },
+      "pos_weight": [
+        4.4663214683532715,
+        10.55132007598877,
+        1.0
+      ],
+      "thresholds": {
+        "drowsy": 0.57,
+        "yawning": 0.52,
+        "distracted": 0.4
+      },
+      "threshold_details": {
+        "drowsy": {
+          "threshold": 0.57,
+          "inner_f1": 0.4383561643835616,
+          "support": 1406,
+          "positives": 194,
+          "tp": 64,
+          "fp": 34,
+          "fn": 130,
+          "tn": 1178,
+          "precision": 0.6530612244897959,
+          "recall": 0.32989690721649484,
+          "f1": 0.4383561643835616,
+          "specificity": 0.971947194719472,
+          "balanced_accuracy": 0.6509220509679834,
+          "accuracy": 0.883357041251778,
+          "confusion_matrix": [
+            [
+              1178,
+              34
+            ],
+            [
+              130,
+              64
+            ]
+          ]
+        },
+        "yawning": {
+          "threshold": 0.52,
+          "inner_f1": 0.7986577181208053,
+          "support": 1243,
+          "positives": 149,
+          "tp": 119,
+          "fp": 30,
+          "fn": 30,
+          "tn": 1064,
+          "precision": 0.7986577181208053,
+          "recall": 0.7986577181208053,
+          "f1": 0.7986577181208053,
+          "specificity": 0.9725776965265083,
+          "balanced_accuracy": 0.8856177073236569,
+          "accuracy": 0.9517296862429606,
+          "confusion_matrix": [
+            [
+              1064,
+              30
+            ],
+            [
+              30,
+              119
+            ]
+          ]
+        },
+        "distracted": {
+          "threshold": 0.4,
+          "inner_f1": 0.8092077975943591,
+          "support": 7809,
+          "positives": 4598,
+          "tp": 3902,
+          "fp": 1144,
+          "fn": 696,
+          "tn": 2067,
+          "precision": 0.7732857709076496,
+          "recall": 0.8486298390604611,
+          "f1": 0.8092077975943591,
+          "specificity": 0.6437246963562753,
+          "balanced_accuracy": 0.7461772677083682,
+          "accuracy": 0.7643744397490075,
+          "confusion_matrix": [
+            [
+              2067,
+              1144
+            ],
+            [
+              696,
+              3902
+            ]
+          ]
+        }
+      },
+      "training": {
+        "best_epoch": 12,
+        "best_inner_macro_ap": 0.7208115756637058,
+        "macro_ap": 0.7208115756637058,
+        "macro_f1_at_0.5": 0.6514728976210483,
+        "labels_with_positives": 3
+      },
+      "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\face\\fold_5.pt",
+      "history": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\results\\history_face_fold5.csv"
+    }
+  },
+  "thresholds_mean": {
+    "drowsy": 0.382,
+    "yawning": 0.6819999999999999,
+    "distracted": 0.554
+  },
+  "thresholds_std": {
+    "drowsy": 0.28350661367946955,
+    "yawning": 0.16351146748775755,
+    "distracted": 0.18051038751274123
+  }
+}

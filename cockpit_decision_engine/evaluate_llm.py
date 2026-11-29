@@ -588,7 +588,6 @@ def main() -> None:
                 "train": "14 development videos",
                 "claim": "how much accuracy the input itself permits",
             },
-            "hard_override": "not applied to any arm; it is system behaviour, not classifier performance",
         },
         "samples": summary["samples"],
         "class_counts": summary["class_counts"],

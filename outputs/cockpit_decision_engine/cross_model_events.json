@@ -1,0 +1,68 @@
+{
+  "rows": [
+    {
+      "model": "LLM 3B",
+      "prompt": "semantics",
+      "latency_s": 2.83,
+      "throughput_per_s": 0.354,
+      "drowsy_detected": 21,
+      "drowsy_before_end": 5,
+      "drowsy_within_1s": 0,
+      "drowsy_median_s": 3.4,
+      "drowsy_recovery_rate": 0.0556,
+      "yawn_detected": 0,
+      "yawn_before_end": 0,
+      "yawn_within_1s": 0,
+      "yawn_median_s": null,
+      "yawn_recovery_rate": 0.0
+    },
+    {
+      "model": "LLM 3B",
+      "prompt": "minimal",
+      "latency_s": 1.75,
+      "throughput_per_s": 0.572,
+      "drowsy_detected": 0,
+      "drowsy_before_end": 0,
+      "drowsy_within_1s": 0,
+      "drowsy_median_s": null,
+      "drowsy_recovery_rate": 0.0,
+      "yawn_detected": 0,
+      "yawn_before_end": 0,
+      "yawn_within_1s": 0,
+      "yawn_median_s": null,
+      "yawn_recovery_rate": 0.0
+    },
+    {
+      "model": "LLM 7B",
+      "prompt": "semantics",
+      "latency_s": 3.51,
+      "throughput_per_s": 0.285,
+      "drowsy_detected": 11,
+      "drowsy_before_end": 1,
+      "drowsy_within_1s": 0,
+      "drowsy_median_s": 4.05,
+      "drowsy_recovery_rate": 0.0,
+      "yawn_detected": 0,
+      "yawn_before_end": 0,
+      "yawn_within_1s": 0,
+      "yawn_median_s": null,
+      "yawn_recovery_rate": 0.0
+    },
+    {
+      "model": "LLM 7B",
+      "prompt": "minimal",
+      "latency_s": 3.14,
+      "throughput_per_s": 0.318,
+      "drowsy_detected": 22,
+      "drowsy_before_end": 2,
+      "drowsy_within_1s": 0,
+      "drowsy_median_s": 3.611,
+      "drowsy_recovery_rate": 0.0,
+      "yawn_detected": 0,
+      "yawn_before_end": 0,
+      "yawn_within_1s": 0,
+      "yawn_median_s": null,
+      "yawn_recovery_rate": 0.0
+    }
+  ]
+}

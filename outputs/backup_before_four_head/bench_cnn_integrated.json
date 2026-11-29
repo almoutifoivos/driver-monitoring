@@ -1,0 +1,18 @@
+{
+  "method": "cnn_integrated",
+  "device": "cpu",
+  "stride": 3,
+  "frames_processed": 300,
+  "source_frames": 900,
+  "start_frame": 1800,
+  "setup_ms": 1848.71,
+  "wall_s": 25.45,
+  "fps": 11.788,
+  "latency_ms": 84.833,
+  "cpu_time_s": 156.312,
+  "cpu_ms_per_frame": 521.042,
+  "baseline_rss_mb": 350.7,
+  "peak_rss_mb": 671.3,
+  "artifact_mb": 54.86,
+  "notes": "Full five-head integrated pipeline: face state, eye state, mouth yawn, DMD distraction eye, DMD distraction mouth; CPU; video decode included in wall time; RSS sampled every 20 ms."
+}

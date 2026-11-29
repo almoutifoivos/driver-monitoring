@@ -55,9 +55,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--margin", type=float, default=None,
                         help="Face-crop margin override (default: value stored in the checkpoint).")
     parser.add_argument("--display", action="store_true", help="Show a live preview window.")
-    parser.add_argument("--eye-checkpoint", type=Path, default=Path("checkpoints/eyes/best.pt"),
+    parser.add_argument("--eye-checkpoint", type=Path, default=Path("checkpoints/eyes_clean/best.pt"),
                         help="Auxiliary eyes-open/closed model (skip if missing).")
-    parser.add_argument("--eye-threshold", type=float, default=0.60,
+    parser.add_argument("--eye-threshold", type=float, default=0.30,
                         help="Probability of 'closed' counted as an eye closure.")
     parser.add_argument("--drowsy-seconds", type=float, default=0.5,
                         help="Sustained closure that overrides the state with drowsy.")

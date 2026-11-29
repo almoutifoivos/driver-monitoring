@@ -1,0 +1,5 @@
+method,latency_ms,throughput_per_s,peak_memory_mb,artifact_mb,cpu_ms_per_frame,setup_ms
+EAR/MAR,12.265,81.53,223.8,3.6,50.677,47.4
+CNN-V2 full five-head,84.83,11.79,671.3,54.86,521.042,1848.71
+LLM 3B (measurement-only),2828.66,0.354,2200.0,1929.9,,
+LLM 7B (measurement-only),3511.65,0.285,4755.4,4683.1,,

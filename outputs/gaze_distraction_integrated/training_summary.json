@@ -1,0 +1,16 @@
+{
+  "eye": {
+    "checkpoint": "checkpoints\\integrated_gaze\\gaze_eye\\best.pt",
+    "best_epoch": null,
+    "best_val_accuracy": null,
+    "best_val_f1": null,
+    "test_report": {}
+  },
+  "mouth": {
+    "checkpoint": "checkpoints\\integrated_gaze\\gaze_mouth\\best.pt",
+    "best_epoch": null,
+    "best_val_accuracy": null,
+    "best_val_f1": null,
+    "test_report": {}
+  }
+}

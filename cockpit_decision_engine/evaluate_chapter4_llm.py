@@ -31,9 +31,9 @@ METHOD_KEYS = ("ear_mar", "ear_mar_opt", "cnn", "llm", "llm_7b")
 METHOD_LABELS = {
     "ear_mar": "EAR/MAR rule (global)",
     "ear_mar_opt": "EAR/MAR per-driver (oracle)",
-    "cnn": "CNN-V2 integrated",
-    "llm": "LLM 3B (measurement-only)",
-    "llm_7b": "LLM 7B (measurement-only)",
+    "cnn": "CNN",
+    "llm": "LLM 3B",
+    "llm_7b": "LLM 7B",
 }
 DISTRACTION_KEYS = ("ear_mar", "cnn", "llm", "llm_7b")
 LLM_COLORS = {"llm": "#2e8b57", "llm_7b": "#6a4c93"}
@@ -172,11 +172,9 @@ def llm_resources(llm_3b: dict, llm_7b: dict) -> dict:
     }
     resources["methods"].pop("ai_state", None)
     resources["methods"].pop("ai_decision", None)
-    resources["methods"]["override"] = resources["methods"].pop("ai_override")
     resources["notes"]["ai"] = (
         f"{latency_3b / 1000.0:.2f} s (3B) and {latency_7b / 1000.0:.2f} s (7B) "
-        "are one measurement-only state call. "
-        "The deterministic override is a separate, LLM-free path."
+        "are one measurement-only state call."
     )
     resources["notes"]["ai_memory_7b"] = (
         "Measured with Ollama /api/ps on the same machine while qwen2.5:7b was "
@@ -262,9 +260,9 @@ def write_tables(out_dir: Path, d1, d1_video, d2, d2_session, d3, d4,
         m = d2[key]
         rows.append({
             "method": {
-                "ear_mar": "EAR/MAR", "cnn": "CNN-V2",
-                "llm": "LLM 3B (measurement-only)",
-                "llm_7b": "LLM 7B (measurement-only)",
+                "ear_mar": "EAR/MAR", "cnn": "CNN",
+                "llm": "LLM 3B",
+                "llm_7b": "LLM 7B",
             }[key],
             "samples": m["samples"],
             "accuracy": m["accuracy"],
@@ -327,10 +325,9 @@ def write_tables(out_dir: Path, d1, d1_video, d2, d2_session, d3, d4,
     for key, m in resources["methods"].items():
         rows.append({
             "method": {
-                "ear_mar": "EAR/MAR", "cnn": "CNN-V2 integrated",
-                "llm": "LLM 3B (measurement-only)",
-                "llm_7b": "LLM 7B (measurement-only)",
-                "override": "Deterministic override (no LLM)",
+                "ear_mar": "EAR/MAR", "cnn": "CNN",
+                "llm": "LLM 3B",
+                "llm_7b": "LLM 7B",
             }[key],
             "latency_ms": m["latency_ms"],
             "throughput_per_s": m["throughput_per_s"],
@@ -345,7 +342,6 @@ def write_tables(out_dir: Path, d1, d1_video, d2, d2_session, d3, d4,
             "llm": "Arm A only: threshold-free 10 s window, rubric-free prompt, "
                    "for both qwen2.5:3b and qwen2.5:7b. Arms B/C are excluded "
                    "from chapter 4.",
-            "override": "not applied to any classification or event-level score",
         },
         "d1_drowsiness": d1,
         "d1_per_video": d1_video,
@@ -387,7 +383,7 @@ def plot_d1(d1: dict, per_video: dict, out_path: Path) -> None:
     series = [
         ("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
         ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
-        ("cnn", "CNN-V2", COLORS["cnn"]),
+        ("cnn", "CNN", COLORS["cnn"]),
         ("llm", "LLM 3B", LLM_COLORS["llm"]),
         ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
@@ -450,7 +446,7 @@ def plot_d1(d1: dict, per_video: dict, out_path: Path) -> None:
                for _, l, c in series]
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.012),
                ncol=len(series), frameon=False, fontsize=8.4)
-    fig.suptitle("D1  Drowsiness classification with the measurement-only LLMs (3B vs 7B)",
+    fig.suptitle("D1  Drowsiness classification with LLM 3B and LLM 7B",
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.945,
@@ -473,7 +469,7 @@ def plot_d2(d2: dict, per_session: dict, payload: dict, out_path: Path) -> None:
     ax_a, ax_b = axes
     series = [
         ("ear_mar", "EAR/MAR", COLORS["ear_mar"]),
-        ("cnn", "CNN-V2", COLORS["cnn"]),
+        ("cnn", "CNN", COLORS["cnn"]),
         ("llm", "LLM 3B", LLM_COLORS["llm"]),
         ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
@@ -517,7 +513,7 @@ def plot_d2(d2: dict, per_session: dict, payload: dict, out_path: Path) -> None:
                for _, l, c in series]
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.012),
                ncol=len(series), frameon=False, fontsize=8.8)
-    fig.suptitle("D2  Distraction detection with the measurement-only LLMs (3B vs 7B)",
+    fig.suptitle("D2  Distraction detection with LLM 3B and LLM 7B",
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.935,
@@ -541,7 +537,7 @@ def plot_d3(d3: dict, out_path: Path) -> None:
     series = [
         ("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
         ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
-        ("cnn", "CNN-V2", COLORS["cnn"]),
+        ("cnn", "CNN", COLORS["cnn"]),
         ("llm", "LLM 3B", LLM_COLORS["llm"]),
         ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
@@ -631,7 +627,7 @@ def plot_d4(d4: dict, out_path: Path) -> None:
     series = [
         ("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
         ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
-        ("cnn", "CNN-V2", COLORS["cnn"]),
+        ("cnn", "CNN", COLORS["cnn"]),
         ("llm", "LLM 3B", LLM_COLORS["llm"]),
         ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
     ]
@@ -689,7 +685,7 @@ def plot_d4(d4: dict, out_path: Path) -> None:
     ax_b.set_axisbelow(True)
     for spine in ("top", "right"):
         ax_b.spines[spine].set_visible(False)
-    fig.suptitle("D4  Recovery latency with the measurement-only LLMs (3B vs 7B)",
+    fig.suptitle("D4  Recovery latency with LLM 3B and LLM 7B",
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.935,
@@ -709,10 +705,9 @@ def plot_d5(resources: dict, out_path: Path) -> None:
     methods = resources["methods"]
     order = [
         ("ear_mar", "EAR/MAR\nrule", COLORS["ear_mar"]),
-        ("cnn", "CNN-V2\nintegrated", COLORS["cnn"]),
+        ("cnn", "CNN\nintegrated", COLORS["cnn"]),
         ("llm", "LLM 3B", LLM_COLORS["llm"]),
         ("llm_7b", "LLM 7B", LLM_COLORS["llm_7b"]),
-        ("override", "Override\n(no LLM)", COLORS["ai_override"]),
     ]
     fig, axes = plt.subplots(1, 4, figsize=(17.0, 5.6))
     ax_lat, ax_thr, ax_mem, ax_art = axes.ravel()
@@ -755,14 +750,14 @@ def plot_d5(resources: dict, out_path: Path) -> None:
     panel(ax_thr, [methods[k]["throughput_per_s"] for k, _, _ in order], labels, colors,
           "D5b  Throughput (log)", "Updates per second", throughput_fmt)
     mem_order = [("ear_mar", "EAR/MAR", COLORS["ear_mar"]),
-                 ("cnn", "CNN-V2", COLORS["cnn"]),
+                 ("cnn", "CNN", COLORS["cnn"]),
                  ("llm", "LLM 3B\n(GPU)", LLM_COLORS["llm"]),
                  ("llm_7b", "LLM 7B\n(GPU)", LLM_COLORS["llm_7b"])]
     panel(ax_mem, [methods[k]["peak_memory_mb"] for k, _, _ in mem_order],
           [l for _, l, _ in mem_order], [c for _, _, c in mem_order],
           "D5c  Peak memory", "Megabytes", lambda v: f"{v:,.0f} MB", log_scale=False)
     art_order = [("ear_mar", "EAR/MAR", COLORS["ear_mar"]),
-                 ("cnn", "CNN-V2", COLORS["cnn"]),
+                 ("cnn", "CNN", COLORS["cnn"]),
                  ("llm", "qwen2.5:3b", LLM_COLORS["llm"]),
                  ("llm_7b", "qwen2.5:7b", LLM_COLORS["llm_7b"])]
     panel(ax_art, [methods[k]["artifact_mb"] for k, _, _ in art_order],
@@ -774,8 +769,7 @@ def plot_d5(resources: dict, out_path: Path) -> None:
         0.5, 0.93,
         f"{methods['llm']['latency_ms'] / 1000.0:.2f} s (3B) and "
         f"{methods['llm_7b']['latency_ms'] / 1000.0:.2f} s (7B) are one "
-        "measurement-only state call; the override is a separate deterministic "
-        "path (0.048 ms). Memory is Ollama VRAM (3B 2.2 GB / 7B 4.8 GB).",
+        "measurement-only state call. Memory is Ollama VRAM (3B 2.2 GB / 7B 4.8 GB).",
         ha="center", va="top", fontsize=8.2, color="#444444",
     )
     fig.tight_layout(rect=(0.0, 0.02, 1.0, 0.88))

@@ -1,0 +1,21 @@
+{
+  "method": "cnn",
+  "device": "cpu",
+  "frames": 300,
+  "start_frame": 1800,
+  "setup_ms": 766.57,
+  "per_frame": {
+    "mean_ms": 37.619,
+    "median_ms": 36.55,
+    "p95_ms": 44.496,
+    "min_ms": 32.252,
+    "max_ms": 76.442
+  },
+  "fps": 13.46,
+  "wall_s": 22.288,
+  "cpu_time_s": 76.953,
+  "cpu_ms_per_frame": 256.51,
+  "peak_rss_mb": 589.1,
+  "model_size_mb": 23.2,
+  "notes": "FaceLocator + MobileNetV4 + eye checkpoint; CPU; video decode excluded."
+}

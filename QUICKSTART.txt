@@ -1,0 +1,75 @@
+DRIVER MONITORING - QUICKSTART
+============================================================================
+
+Τρία συστήματα:
+
+  1. EAR/MAR rule system .......... src/
+  2. CNN multi-crop (V2) .......... deep-learning-model/src/ (heads: eyes, mouth,
+                                    gaze_eye, gaze_mouth)
+  3. CNN whole-frame .............. deep-learning-model/src/wfml_*.py
+
+Τα βάρη και τα μοντέλα προσώπου περιλαμβάνονται. Δεν χρειάζεται εκπαίδευση
+για να τρέξεις σε βίντεο ή κάμερα.
+
+
+1. ΕΓΚΑΤΑΣΤΑΣΗ
+------------------------------------------------------------------------------
+Απαιτείται Python 3.14.
+
+    python -m venv .venv
+    .venv\Scripts\activate          (Windows)
+    source .venv/bin/activate       (Linux / macOS)
+    pip install -r requirements.txt
+
+ΣΗΜΑΝΤΙΚΟ: όλες οι εντολές εκτελούνται από τη ρίζα του repository, γιατί τα
+μοντέλα προσώπου (models/) και τα βάρη φορτώνονται με σχετικές διαδρομές.
+
+
+2. EAR/MAR RULE SYSTEM
+------------------------------------------------------------------------------
+    python src/main.py --video path\to\video.mp4
+    python src/main.py --video path\to\video.mp4 --preset dmd
+
+Παράγει ανά καρέ EAR, MAR, PERCLOS, yaw/pitch και την απόφαση κατάστασης.
+Μοντέλο προσώπου: models/face_landmarker.task.
+
+
+3. CNN (whole-frame + multi-crop heads)
+------------------------------------------------------------------------------
+    python deep-learning-model/src/wfml_realtime.py --video path\to\video.mp4
+
+Φορτώνει την κεφαλή whole-frame και τις τέσσερις κεφαλές του multi-crop
+(κατάσταση ματιών, χασμουρητό, διάσπαση ματιών, διάσπαση στόματος) και γράφει
+χρονισμούς στο deep-learning-model/experiments/whole_frame_multilabel/results/.
+
+Πρώτη εκτέλεση: το backbone (MobileNetV4) κατεβαίνει από το timm και
+αποθηκεύεται στο deep-learning-model/weights/. Χρειάζεται internet μία φορά.
+
+Μεμονωμένη εικόνα με 4-class checkpoint (δεν περιλαμβάνεται στο repo):
+
+    python deep-learning-model/src/predict.py `
+        --checkpoint <path\to\checkpoint.pt> --image path\to\face.jpg
+
+
+4. ΔΕΔΟΜΕΝΑ (δεν διανέμονται)
+------------------------------------------------------------------------------
+Το dataset (DMD raw video, ~115 GB) δεν περιλαμβάνεται. Για εκπαίδευση ή
+αξιολόγηση, τοποθέτησέ το στο:
+
+    deep-learning-model/raw/dmd/dmd/
+
+Οι διαδρομές ορίζονται στο deep-learning-model/src/wfml_config.py και
+deep-learning-model/src/config.py.
+
+Τα cached features και τα αποτελέσματα (features/, results/, *.csv) δεν
+περιλαμβάνονται και παράγονται εκ νέου από το pipeline.
+
+
+5. ΔΟΜΗ
+------------------------------------------------------------------------------
+    src/                                  EAR/MAR rules
+    deep-learning-model/src/              CNN (multi-crop + whole-frame)
+    deep-learning-model/checkpoints/      βάρη multi-crop heads
+    deep-learning-model/experiments/      folds.json, config.yaml, βάρη whole-frame
+    models/                               YuNet + MediaPipe face models
+    requirements.txt

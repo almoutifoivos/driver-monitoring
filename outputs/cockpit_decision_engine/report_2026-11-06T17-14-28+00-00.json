@@ -1,0 +1,358 @@
+{
+  "generated_at": "2026-11-06T17:14:28+00:00",
+  "model": "qwen2.5:3b",
+  "ollama": "reachable, model qwen2.5:3b available",
+  "summary": {
+    "scenario_count": 3,
+    "total_llm_calls": 4,
+    "total_parse_retries": 0,
+    "schema_failures": 0,
+    "override_bypasses": 1,
+    "total_latency_ms": 6245.55,
+    "all_passed": true,
+    "expectations": {
+      "real_A": true,
+      "real_B": true,
+      "real_C": true
+    }
+  },
+  "scenarios": [
+    {
+      "key": "real_A",
+      "name": "Scenario A - Nominal alert driving (real DMD video)",
+      "source": "real_video",
+      "provenance": {
+        "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+        "session": "gB_9",
+        "window_csv": "C:\\Users\\almou\\Desktop\\thesis\\cockpit_decision_engine\\data\\real\\gB9\\A.csv",
+        "window_start_s": 17.0,
+        "window_duration_s": 6.0,
+        "anchor_s": 20.027,
+        "frame": 596,
+        "yaw_baseline_deg": -16.77,
+        "telemetry_note": "speed/lane are scenario overlays; DMD has no CAN bus",
+        "cnn_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\best.pt",
+        "eye_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\eyes\\best.pt"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.5321,
+          "mar": 0.3172,
+          "perclos": 0.033,
+          "microsleep_duration_sec": 0.0,
+          "head_pose_yaw": -5.13,
+          "cnn_face_state": "alert",
+          "cnn_eye_closed_prob": 0.4833,
+          "cnn_mouth_yawn_prob": 0.0974,
+          "cnn_drowsy_prob": 0.0382,
+          "cnn_distracted_prob": 0.0036,
+          "geometry_distracted": false,
+          "raw_head_pose_yaw": -21.9,
+          "cnn_state_raw": "alert"
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 110.0,
+          "lane_departure_warning": false,
+          "time_of_day": "16:31 (late afternoon)"
+        },
+        "derived": {
+          "deterministic_band": "LOW",
+          "safety_flags": [],
+          "override_reason": ""
+        }
+      },
+      "output": {
+        "hard_safety_override": false,
+        "risk_assessment": {
+          "risk_level": "LOW",
+          "primary_cause": "NOMINAL",
+          "reasoning": "The driver is alert based on the CNN face and eye state, with a PERCLOS of 0.033 and no signs of yawning or microsleep. The vehicle speed and time of day are within normal operational parameters, and there are no safety flags or other concerning metrics."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "NONE",
+          "audio_warning": "NONE",
+          "ui_suppression_active": false,
+          "ambient_light_color": "CALM_BLUE",
+          "haptic_seat_vibration": false
+        },
+        "safety_flags": [],
+        "deterministic_band": "LOW"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "ok",
+          "latency_ms": 0.06,
+          "note": "deterministic band LOW; flags: none"
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "ok",
+          "latency_ms": 2010.307,
+          "note": "Ollama qwen2.5:3b: LOW/NOMINAL; retries=0"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "ok",
+          "latency_ms": 1462.062,
+          "note": "Ollama qwen2.5:3b: INFO_YELLOW/CHIME_LOW; retries=0; guardrail -> NONE/NONE"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "risk_evaluator",
+        "hmi_orchestrator",
+        "END"
+      ],
+      "timings": {
+        "aggregator_ms": 0.06,
+        "risk_evaluator_ms": 2010.307,
+        "hmi_orchestrator_ms": 1462.062,
+        "total_ms": 3472.429
+      },
+      "llm": {
+        "calls": 2,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "LOW"
+        ],
+        "hud": [
+          "NONE"
+        ],
+        "suppression": false,
+        "hard_override": false
+      },
+      "timeline": []
+    },
+    {
+      "key": "real_B",
+      "name": "Scenario B - Off-road distraction (real DMD video)",
+      "source": "real_video",
+      "provenance": {
+        "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+        "session": "gB_9",
+        "window_csv": "C:\\Users\\almou\\Desktop\\thesis\\cockpit_decision_engine\\data\\real\\gB9\\B.csv",
+        "window_start_s": 76.3,
+        "window_duration_s": 6.8,
+        "anchor_s": 79.503,
+        "frame": 2366,
+        "yaw_baseline_deg": -16.77,
+        "telemetry_note": "speed/lane are scenario overlays; DMD has no CAN bus",
+        "cnn_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\best.pt",
+        "eye_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\eyes\\best.pt"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.4876,
+          "mar": 0.3201,
+          "perclos": 0.3646,
+          "microsleep_duration_sec": 0.0,
+          "head_pose_yaw": 51.54,
+          "cnn_face_state": "distracted",
+          "cnn_eye_closed_prob": 0.8539,
+          "cnn_mouth_yawn_prob": 0.3884,
+          "cnn_drowsy_prob": 0.0927,
+          "cnn_distracted_prob": 0.0121,
+          "geometry_distracted": true,
+          "raw_head_pose_yaw": 34.77,
+          "cnn_state_raw": "alert"
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 90.0,
+          "lane_departure_warning": false,
+          "time_of_day": "16:31 (late afternoon)"
+        },
+        "derived": {
+          "deterministic_band": "HIGH",
+          "safety_flags": [],
+          "override_reason": ""
+        }
+      },
+      "output": {
+        "hard_safety_override": false,
+        "risk_assessment": {
+          "risk_level": "HIGH",
+          "primary_cause": "DISTRACTION",
+          "reasoning": "The driver has a PERCLOS value of 0.3646, which is within the medium risk range (0.15-0.29). Additionally, the calibrated head yaw is 51.54 degrees, which is within the medium risk range (20-44 degrees). These factors indicate early fatigue, warranting a medium risk level. | Safety guardrail: guardrail raised MEDIUM to HIGH (sensor band HIGH); cause corrected FATIGUE -> DISTRACTION."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "INFO_YELLOW",
+          "audio_warning": "CHIME_HIGH",
+          "ui_suppression_active": true,
+          "ambient_light_color": "AMBER",
+          "haptic_seat_vibration": true
+        },
+        "safety_flags": [],
+        "deterministic_band": "HIGH"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "ok",
+          "latency_ms": 0.046,
+          "note": "deterministic band HIGH; flags: none"
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "ok",
+          "latency_ms": 1550.99,
+          "note": "Ollama qwen2.5:3b: MEDIUM/FATIGUE; retries=0; guardrail -> HIGH/DISTRACTION"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "ok",
+          "latency_ms": 1222.013,
+          "note": "Ollama qwen2.5:3b: INFO_YELLOW/CHIME_LOW; retries=0; guardrail -> INFO_YELLOW/CHIME_HIGH"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "risk_evaluator",
+        "hmi_orchestrator",
+        "END"
+      ],
+      "timings": {
+        "aggregator_ms": 0.046,
+        "risk_evaluator_ms": 1550.99,
+        "hmi_orchestrator_ms": 1222.013,
+        "total_ms": 2773.049
+      },
+      "llm": {
+        "calls": 2,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "MEDIUM",
+          "HIGH"
+        ],
+        "hud": [
+          "INFO_YELLOW"
+        ],
+        "suppression": true,
+        "hard_override": false
+      },
+      "timeline": []
+    },
+    {
+      "key": "real_C",
+      "name": "Scenario C - Severe microsleep (real DMD video)",
+      "source": "real_video",
+      "provenance": {
+        "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+        "session": "gB_9",
+        "window_csv": "C:\\Users\\almou\\Desktop\\thesis\\cockpit_decision_engine\\data\\real\\gB9\\C.csv",
+        "window_start_s": 159.8,
+        "window_duration_s": 5.8,
+        "anchor_s": 163.777,
+        "frame": 4874,
+        "yaw_baseline_deg": -16.77,
+        "telemetry_note": "speed/lane are scenario overlays; DMD has no CAN bus",
+        "cnn_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\best.pt",
+        "eye_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\eyes\\best.pt"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.0409,
+          "mar": 0.3227,
+          "perclos": 0.8319,
+          "microsleep_duration_sec": 3.09,
+          "head_pose_yaw": -8.41,
+          "cnn_face_state": "drowsy",
+          "cnn_eye_closed_prob": 0.9659,
+          "cnn_mouth_yawn_prob": 0.2486,
+          "cnn_drowsy_prob": 0.5982,
+          "cnn_distracted_prob": 0.0053,
+          "geometry_distracted": false,
+          "raw_head_pose_yaw": -25.18,
+          "cnn_state_raw": "drowsy"
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 120.0,
+          "lane_departure_warning": true,
+          "time_of_day": "16:31 (late afternoon)"
+        },
+        "derived": {
+          "deterministic_band": "CRITICAL",
+          "safety_flags": [
+            "MICROSLEEP 3.09s >= 1.50s",
+            "PERCLOS 0.83 > 0.40",
+            "EYES_CLOSED 0.97 >= 0.70 + LANE_DEPARTURE"
+          ],
+          "override_reason": "MICROSLEEP 3.09s >= 1.50s; PERCLOS 0.83 > 0.40; EYES_CLOSED 0.97 >= 0.70 + LANE_DEPARTURE"
+        }
+      },
+      "output": {
+        "hard_safety_override": true,
+        "risk_assessment": {
+          "risk_level": "CRITICAL",
+          "primary_cause": "MICROSLEEP",
+          "reasoning": "Hard safety override triggered by deterministic thresholds: MICROSLEEP 3.09s >= 1.50s; PERCLOS 0.83 > 0.40; EYES_CLOSED 0.97 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "CRITICAL_FLASH",
+          "audio_warning": "CONTINUOUS_ALARM",
+          "ui_suppression_active": true,
+          "ambient_light_color": "BRIGHT_RED",
+          "haptic_seat_vibration": true
+        },
+        "safety_flags": [
+          "MICROSLEEP 3.09s >= 1.50s",
+          "PERCLOS 0.83 > 0.40",
+          "EYES_CLOSED 0.97 >= 0.70 + LANE_DEPARTURE"
+        ],
+        "deterministic_band": "CRITICAL"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "override",
+          "latency_ms": 0.072,
+          "note": "OVERRIDE: MICROSLEEP 3.09s >= 1.50s; PERCLOS 0.83 > 0.40; EYES_CLOSED 0.97 >= 0.70 + LANE_DEPARTURE. LLM risk + HMI nodes bypassed."
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "skipped",
+          "latency_ms": 0.0,
+          "note": "bypassed by hard_safety_override (no LLM call)"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "skipped",
+          "latency_ms": 0.0,
+          "note": "bypassed by hard_safety_override (no LLM call)"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "END (hard safety bypass)"
+      ],
+      "timings": {
+        "aggregator_ms": 0.072,
+        "risk_evaluator_ms": 0.0,
+        "hmi_orchestrator_ms": 0.0,
+        "total_ms": 0.072
+      },
+      "llm": {
+        "calls": 0,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "CRITICAL"
+        ],
+        "hud": [
+          "CRITICAL_FLASH"
+        ],
+        "suppression": true,
+        "hard_override": true
+      },
+      "timeline": []
+    }
+  ]
+}

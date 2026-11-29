@@ -19,7 +19,7 @@ METHOD_KEYS = ("ear_mar", "ear_mar_opt", "cnn", "ai_raw", "ai_guarded")
 METHOD_LABELS = {
     "ear_mar": "EAR/MAR rule (global)",
     "ear_mar_opt": "EAR/MAR per-driver (oracle)",
-    "cnn": "CNN-V2 integrated",
+    "cnn": "CNN four-head",
     "ai_raw": "AI raw (LLM only)",
     "ai_guarded": "AI guarded",
 }
@@ -747,8 +747,7 @@ def recovery_latency(
     return {"summary": result, "rows": detail_rows}
 def checkpoint_bytes() -> int:
     paths = [
-        config.DEEP_ROOT / "checkpoints" / "best.pt",
-        config.DEEP_ROOT / "checkpoints" / "eyes" / "best.pt",
+        config.DEEP_ROOT / "checkpoints" / "eyes_clean" / "best.pt",
         config.DEEP_ROOT / "checkpoints" / "mouth" / "best.pt",
         config.DEEP_ROOT / "checkpoints" / "integrated_gaze" / "gaze_eye" / "best.pt",
         config.DEEP_ROOT / "checkpoints" / "integrated_gaze" / "gaze_mouth" / "best.pt",
@@ -776,6 +775,7 @@ def ollama_manifest_bytes(tag: str = "3b") -> int:
         return 0
 def edge_resources() -> dict:
     cnn_bench = load_json(config.OUTPUT_DIR / "bench_cnn.json")
+    cnn_integrated = load_json(config.OUTPUT_DIR / "bench_cnn_integrated.json")
     rule_bench = load_json(config.OUTPUT_DIR / "bench_rule.json")
     comparison = load_json(config.OUTPUT_DIR / "method_comparison.json")
     state_bench = load_json(config.OUTPUT_DIR / "state_benchmark_test.json")
@@ -783,9 +783,8 @@ def edge_resources() -> dict:
     rule_mean_ms = float(rule_bench["per_frame"]["mean_ms"])
     ai_state_ms = float(state_bench["ai_latency_ms"]["mean"])
     ai_full_ms = float(comparison["ai_agent"]["normal_latency_ms"])
-    ai_override_ms = float(comparison["ai_agent"]["override_latency_ms"])
-    integrated_fps = 13.5
-    integrated_ms = 1000.0 / integrated_fps
+    integrated_fps = float(cnn_integrated["fps"])
+    integrated_ms = float(cnn_integrated["latency_ms"])
     integrated_artifact_mb = checkpoint_bytes() / 1_000_000.0
     ai_artifact_bytes = ollama_manifest_bytes()
     ai_artifact_mb = (
@@ -793,12 +792,13 @@ def edge_resources() -> dict:
     )
     return {
         "notes": {
-            "per_frame": "Video decode excluded; rule/CNN measured on the same 300 frames at 1280x720 CPU.",
-            "cnn_integrated": "13.5 processed frames/s at stride 3 is the existing integrated five-head export. "
-                              "Peak RSS 590.9 MB was measured on the state path and is reported as a lower bound.",
-            "ai": "1.46 s is one qwen2.5:3b state call; 2.15 s is the full two-call explanation path. "
-                  "The deterministic override is a separate, LLM-free path.",
+            "per_frame": "Video decode excluded for the rule/state path; each method measured on 300 processed frames at 1280x720 CPU.",
+            "cnn_integrated": f"Four-head eye+mouth pipeline measured on {cnn_integrated['frames_processed']} processed frames at stride 3 "
+                              f"({cnn_integrated['source_frames']} source frames, start {cnn_integrated['start_frame']}). "
+                              f"Peak RSS {cnn_integrated['peak_rss_mb']} MB sampled every 20 ms; wall time includes video decode.",
+            "ai": "1.46 s is one qwen2.5:3b state call; 2.15 s is the full two-call explanation path.",
             "ai_memory_source": AI_PEAK_MEMORY_SOURCE,
+            "ai_memory_7b": "Measured with Ollama /api/ps on the same machine while qwen2.5:7b was loaded: 4,755 MB in VRAM (100% GPU). The 3B value is the existing 2.2 GB GPU measurement. Artifact sizes are read from the local Ollama manifests.",
         },
         "methods": {
             "ear_mar": {
@@ -812,13 +812,13 @@ def edge_resources() -> dict:
             "cnn": {
                 "latency_ms": round(integrated_ms, 2),
                 "throughput_per_s": round(integrated_fps, 2),
-                "peak_memory_mb": float(cnn_bench["peak_rss_mb"]),
-                "peak_memory_is_lower_bound": True,
+                "peak_memory_mb": float(cnn_integrated["peak_rss_mb"]),
                 "artifact_mb": round(integrated_artifact_mb, 2),
-                "cpu_ms_per_frame": float(cnn_bench["cpu_ms_per_frame"]),
-                "setup_ms": float(cnn_bench["setup_ms"]),
+                "cpu_ms_per_frame": float(cnn_integrated["cpu_ms_per_frame"]),
+                "setup_ms": float(cnn_integrated["setup_ms"]),
                 "state_path_latency_ms": round(cnn_mean_ms, 3),
                 "state_path_throughput_per_s": round(1000.0 / cnn_mean_ms, 2),
+                "state_path_peak_memory_mb": float(cnn_bench["peak_rss_mb"]),
             },
             "ai_state": {
                 "latency_ms": round(ai_state_ms, 2),
@@ -833,14 +833,6 @@ def edge_resources() -> dict:
                 "throughput_per_s": round(1000.0 / ai_full_ms, 3),
                 "peak_memory_mb": AI_PEAK_MEMORY_MB,
                 "artifact_mb": round(ai_artifact_mb, 1),
-                "cpu_ms_per_frame": None,
-                "setup_ms": None,
-            },
-            "ai_override": {
-                "latency_ms": round(ai_override_ms, 3),
-                "throughput_per_s": round(1000.0 / ai_override_ms, 0),
-                "peak_memory_mb": None,
-                "artifact_mb": None,
                 "cpu_ms_per_frame": None,
                 "setup_ms": None,
             },
@@ -875,7 +867,6 @@ COLORS = {
     "ai_guarded": "#2e8b57",
     "ai_state": "#2e8b57",
     "ai_decision": "#14532d",
-    "ai_override": "#0b2e1a",
 }
 def plot_drowsiness(metrics: dict, per_video: dict, out_path: Path) -> None:
     import matplotlib
@@ -897,7 +888,7 @@ def plot_drowsiness(metrics: dict, per_video: dict, out_path: Path) -> None:
     width = 0.20
     series = [("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
               ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
-              ("cnn", "CNN-V2", COLORS["cnn"]),
+              ("cnn", "CNN", COLORS["cnn"]),
               ("ai_guarded", "AI guarded", COLORS["ai_guarded"])]
     for index, (key, label, color) in enumerate(series):
         values = []
@@ -996,7 +987,7 @@ def plot_drowsiness(metrics: dict, per_video: dict, out_path: Path) -> None:
     handles = [
         Patch(facecolor=COLORS["ear_mar"], edgecolor="white", label="EAR/MAR global"),
         Patch(facecolor=COLORS["ear_mar_opt"], edgecolor="white", label="EAR/MAR per-driver"),
-        Patch(facecolor=COLORS["cnn"], edgecolor="white", label="CNN-V2 integrated"),
+        Patch(facecolor=COLORS["cnn"], edgecolor="white", label="CNN four-head"),
         Patch(facecolor=COLORS["ai_guarded"], edgecolor="white", label="AI guarded"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor=COLORS["ai_raw"],
                markeredgecolor="white", markersize=6.5, label="AI raw (LLM only)"),
@@ -1042,7 +1033,7 @@ def plot_distraction(metrics: dict, per_session: dict, payload: dict, out_path: 
     x = np.arange(len(groups))
     width = 0.26
     series = [("ear_mar", "EAR/MAR", COLORS["ear_mar"]),
-              ("cnn", "CNN-V2", COLORS["cnn"]),
+              ("cnn", "CNN", COLORS["cnn"]),
               ("ai_shadow", "AI guarded", COLORS["ai_guarded"])]
     for index, (key, label, color) in enumerate(series):
         values = []
@@ -1101,7 +1092,7 @@ def plot_distraction(metrics: dict, per_session: dict, payload: dict, out_path: 
            "Accuracy", (0.0, 1.12))
     handles = [
         Patch(facecolor=COLORS["ear_mar"], edgecolor="white", label="EAR/MAR rule"),
-        Patch(facecolor=COLORS["cnn"], edgecolor="white", label="CNN-V2 integrated"),
+        Patch(facecolor=COLORS["cnn"], edgecolor="white", label="CNN four-head"),
         Patch(facecolor=COLORS["ai_guarded"], edgecolor="white", label="AI guarded"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor=COLORS["ai_raw"],
                markeredgecolor="white", markersize=6.5, label="AI raw (LLM only)"),
@@ -1134,7 +1125,7 @@ def plot_trigger_lag(metrics: dict, out_path: Path) -> None:
     ax_a, ax_b = axes
     methods = [("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
                ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
-               ("cnn", "CNN-V2", COLORS["cnn"]),
+               ("cnn", "CNN", COLORS["cnn"]),
                ("ai_state", "AI state (1 call)", COLORS["ai_state"]),
                ("ai_decision", "AI decision (2 calls)", COLORS["ai_decision"])]
     width = 0.15
@@ -1217,8 +1208,7 @@ def plot_trigger_lag(metrics: dict, out_path: Path) -> None:
         "Bars are medians over detected events; whiskers are Q1–Q3.\n"
         "Misses are excluded from the median but counted in D3b. EAR/MAR per-driver is the oracle "
         "per-video EAR/MAR calibration (upper bound).\n"
-        "AI state = one LLM state call; AI decision = full two-call explanation path. The deterministic "
-        "override (0.048 ms, no LLM) is the emergency HMI, not the AI decision path.",
+        "AI state = one LLM state call; AI decision = full explanation path.",
         ha="center", va="top", fontsize=8.0, color="#444444", linespacing=1.25,
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.885))
@@ -1234,7 +1224,7 @@ def plot_recovery(metrics: dict, out_path: Path) -> None:
     ax_a, ax_b = axes
     methods = [("ear_mar", "EAR/MAR global", COLORS["ear_mar"]),
                ("ear_mar_opt", "EAR/MAR per-driver", COLORS["ear_mar_opt"]),
-               ("cnn", "CNN-V2", COLORS["cnn"]),
+               ("cnn", "CNN", COLORS["cnn"]),
                ("ai_guarded", "AI guarded", COLORS["ai_guarded"])]
     width = 0.20
     x = np.arange(len(EVENT_KEYS))
@@ -1322,10 +1312,9 @@ def plot_resources(resources: dict, out_path: Path) -> None:
     methods = resources["methods"]
     order = [
         ("ear_mar", "EAR/MAR\nrule", COLORS["ear_mar"]),
-        ("cnn", "CNN-V2\nintegrated", COLORS["cnn"]),
+        ("cnn", "CNN\n4 heads", COLORS["cnn"]),
         ("ai_state", "AI state\n(1 call)", COLORS["ai_state"]),
         ("ai_decision", "AI decision\n(2 calls)", COLORS["ai_decision"]),
-        ("ai_override", "AI override\n(no LLM)", COLORS["ai_override"]),
     ]
     fig, axes = plt.subplots(2, 2, figsize=(16.6, 9.8))
     ax_lat, ax_thr, ax_mem, ax_art = axes.ravel()
@@ -1387,7 +1376,7 @@ def plot_resources(resources: dict, out_path: Path) -> None:
     )
     mem_order = [
         ("ear_mar", "EAR/MAR\nrule", COLORS["ear_mar"]),
-        ("cnn", "CNN-V2\n(lower bound)", COLORS["cnn"]),
+        ("cnn", "CNN\n4 heads", COLORS["cnn"]),
         ("ai_decision", "AI (GPU)\nresident", COLORS["ai_decision"]),
     ]
     panel(
@@ -1399,7 +1388,7 @@ def plot_resources(resources: dict, out_path: Path) -> None:
     )
     art_order = [
         ("ear_mar", "EAR/MAR\nrule", COLORS["ear_mar"]),
-        ("cnn", "CNN-V2\n5 heads", COLORS["cnn"]),
+        ("cnn", "CNN\n4 heads", COLORS["cnn"]),
         ("ai_decision", "qwen2.5:3b\nOllama", COLORS["ai_decision"]),
     ]
     panel(
@@ -1413,17 +1402,17 @@ def plot_resources(resources: dict, out_path: Path) -> None:
                  fontsize=15.0, fontweight="bold", y=0.985)
     fig.text(
         0.5, 0.948,
-        "Rule and CNN measured on CPU on the same 300 frames (video decode excluded). "
-        "CNN-V2 is the integrated five-head pipeline at stride 3; its memory bar is a lower bound\n"
-        "measured on the state path. AI runs on GPU through Ollama; 1.46 s is one state call, "
-        "2.15 s the full explanation path. The 0.048 ms override is a separate deterministic path.",
+        "Rule/state path measured on CPU over 300 frames (decode excluded); CNN four-head (eye+mouth) over "
+        "300 processed frames at stride 3 (decode included). CNN memory is the measured peak RSS\n"
+        "of the complete pipeline. AI runs on GPU through Ollama; 1.46 s is one state call, "
+        "2.15 s the full explanation path.",
         ha="center", va="top", fontsize=7.9, color="#444444", linespacing=1.25,
     )
     fig.text(
         0.5, 0.012,
-        "Read as: EAR/MAR is the only method comfortably inside an embedded CPU budget; CNN-V2 is real-time only with "
+        "Read as: EAR/MAR is the only method comfortably inside an embedded CPU budget; the four-head CNN is real-time only with "
         "temporal subsampling;\nthe 3B LLM does not fit a real-time control loop on this hardware and is appropriate as an "
-        "event-triggered explanation/orchestration layer,\nwith the deterministic override reserved for the emergency path.",
+        "event-triggered explanation/orchestration layer.",
         ha="center", va="bottom", fontsize=7.8, color="#555555", linespacing=1.25,
     )
     fig.tight_layout(rect=(0.0, 0.045, 1.0, 0.918))
@@ -1473,7 +1462,7 @@ def write_tables(out_dir: Path, payload: dict, d1: dict, d1_video: dict,
         m = d2[key]
         rows.append({
             "method": {
-                "ear_mar": "EAR/MAR", "cnn": "CNN-V2",
+                "ear_mar": "EAR/MAR", "cnn": "CNN",
                 "ai_shadow": "AI guarded", "ai_raw": "AI raw (LLM only)",
             }[key],
             "samples": m["samples"],
@@ -1496,7 +1485,7 @@ def write_tables(out_dir: Path, payload: dict, d1: dict, d1_video: dict,
                 "method": {
                     "ear_mar": "EAR/MAR global",
                     "ear_mar_opt": "EAR/MAR per-driver",
-                    "cnn": "CNN-V2",
+                    "cnn": "CNN",
                     "ai_state": "AI state (1 call)",
                     "ai_decision": "AI decision (2 calls)",
                 }[key],
@@ -1523,7 +1512,7 @@ def write_tables(out_dir: Path, payload: dict, d1: dict, d1_video: dict,
                 "method": {
                     "ear_mar": "EAR/MAR global",
                     "ear_mar_opt": "EAR/MAR per-driver",
-                    "cnn": "CNN-V2",
+                    "cnn": "CNN",
                     "ai_guarded": "AI guarded",
                 }[key],
                 "detected": m["detected"],
@@ -1547,9 +1536,8 @@ def write_tables(out_dir: Path, payload: dict, d1: dict, d1_video: dict,
     for key, m in resources["methods"].items():
         rows.append({
             "method": {
-                "ear_mar": "EAR/MAR", "cnn": "CNN-V2 integrated",
+                "ear_mar": "EAR/MAR", "cnn": "CNN four-head (eye+mouth)",
                 "ai_state": "AI state (1 call)", "ai_decision": "AI decision (2 calls)",
-                "ai_override": "AI deterministic override",
             }[key],
             "latency_ms": m["latency_ms"],
             "throughput_per_s": m["throughput_per_s"],
@@ -1573,7 +1561,7 @@ def write_tables(out_dir: Path, payload: dict, d1: dict, d1_video: dict,
             "distraction": "outputs/cockpit_decision_engine/distraction_model_comparison.json",
             "trigger_lag": "outputs/cockpit_decision_engine/detection_benchmark_test.json",
             "recovery": "derived from the existing per-frame state streams",
-            "resources": "bench_cnn.json, bench_rule.json, state_benchmark_test.json, method_comparison.json",
+            "resources": "bench_cnn_integrated.json, bench_cnn.json, bench_rule.json, state_benchmark_test.json, method_comparison.json",
         },
     }
     OUT_JSON.write_text(json.dumps(compact, indent=2), encoding="utf-8")

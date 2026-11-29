@@ -1,0 +1,25 @@
+# Driver monitoring - runtime dependencies (Python 3.14)
+#
+#   python -m venv .venv
+#   .venv\Scripts\activate
+#   pip install -r requirements.txt
+#
+# CPU wheels are used by default. For an NVIDIA GPU (Python <= 3.13):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+
+# --- deep learning (CNN multi-crop + CNN whole-frame) ---
+torch==2.15.0
+torchvision==0.29.2
+timm==1.0.31
+
+# --- computer vision / EAR-MAR rule system ---
+opencv-contrib-python==5.0.0.93
+mediapipe==1.0.1
+sounddevice==0.5.6
+
+# --- numeric / IO ---
+numpy>=2.0
+pillow>=12.0
+matplotlib==3.11.1
+pandas>=2.0
+pyarrow>=15.0

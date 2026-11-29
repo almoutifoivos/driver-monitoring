@@ -62,7 +62,7 @@ def bench_cnn(args: argparse.Namespace) -> dict:
     margin = float(checkpoint.get("crop_margin", CROP_MARGIN))
     _, transform = build_transforms(img_size=img_size)
     eye_model, eye_checkpoint = load_checkpoint(
-        DEEP_ROOT / "checkpoints" / "eyes" / "best.pt", device=device
+        DEEP_ROOT / "checkpoints" / "eyes_clean" / "best.pt", device=device
     )
     eye_names = list(eye_checkpoint["class_names"])
     eye_closed_index = eye_names.index("closed") if "closed" in eye_names else 0
@@ -125,7 +125,7 @@ def bench_cnn(args: argparse.Namespace) -> dict:
     locator.close()
     model_size_mb = (
         (DEEP_ROOT / "checkpoints" / "best.pt").stat().st_size
-        + (DEEP_ROOT / "checkpoints" / "eyes" / "best.pt").stat().st_size
+        + (DEEP_ROOT / "checkpoints" / "eyes_clean" / "best.pt").stat().st_size
         + FACE_LANDMARKER_PATH.stat().st_size
         + FACE_YUNET_PATH.stat().st_size
     ) / (1024 * 1024)

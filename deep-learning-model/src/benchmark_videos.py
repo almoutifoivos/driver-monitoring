@@ -91,15 +91,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--force", action="store_true",
                         help="Ignore an existing CSV and start from scratch.")
     parser.add_argument("--dual-crop", action="store_true",
-                        help="Fuse the 4-class face model with the eye and mouth branches.")
+                        help="Four-head eye+mouth path: eye state, mouth yawn, distraction eye/mouth; the face-state head is disabled.")
     parser.add_argument("--mouth-checkpoint", type=Path,
                         default=PROJECT_ROOT / "checkpoints" / "mouth" / "best.pt")
     parser.add_argument("--eye-checkpoint", type=Path,
-                        default=PROJECT_ROOT / "checkpoints" / "eyes" / "best.pt")
+                        default=PROJECT_ROOT / "checkpoints" / "eyes_clean" / "best.pt",
+                        help="Eye-state checkpoint trained on the participant-disjoint split.")
     parser.add_argument("--mouth-threshold", type=float, default=0.5,
                         help="Smoothed yawn probability that switches the state to yawning.")
-    parser.add_argument("--eye-threshold", type=float, default=0.6,
-                        help="Smoothed closed-eye probability that counts as a closure.")
+    parser.add_argument("--eye-threshold", type=float, default=0.3,
+                        help="Closed-eye probability that counts as a closure; selected on the validation participants for the clean eye checkpoint.")
     parser.add_argument("--drowsy-seconds", type=float, default=0.5,
                         help="Sustained closure (seconds) that switches the state to drowsy.")
     parser.add_argument("--distraction-eye-checkpoint", type=Path,
@@ -257,7 +258,7 @@ def score(y_true: Sequence[str], y_pred: Sequence[str]) -> Dict[str, object]:
 
 def benchmark_video(
     entry: Dict[str, object],
-    model: torch.nn.Module,
+    model: Optional[torch.nn.Module],
     class_names: Sequence[str],
     transform,
     locator: Optional[FaceLocator],
@@ -266,6 +267,7 @@ def benchmark_video(
     smooth_window: float,
     detect_size: int,
     max_frames: int,
+    start_frame: int = 0,
     dual_crop: bool = False,
     mouth_model: Optional[torch.nn.Module] = None,
     mouth_transform=None,
@@ -289,21 +291,27 @@ def benchmark_video(
     video_path: Path = entry["video"]
     annotation_path: Path = entry["annotation"]
 
+    use_face_head = model is not None
+    if not use_face_head and not dual_crop:
+        raise ValueError("A face-state model is required when dual_crop is disabled.")
+
     frame_handle = None
     frame_writer = None
     if frames_csv is not None:
         frames_csv.parent.mkdir(parents=True, exist_ok=True)
         frame_handle = frames_csv.open("w", newline="", encoding="utf-8")
-        frame_writer = csv.DictWriter(
-            frame_handle,
-            fieldnames=[
-                "frame", "time_s", "cnn_state", "base_state", "confidence",
+        fieldnames = ["frame", "time_s", "cnn_state"]
+        if use_face_head:
+            fieldnames += [
+                "base_state", "confidence",
                 "p_alert", "p_distracted", "p_drowsy", "p_yawning",
-                "p_mouth_yawn", "p_closed", "closed_s",
-                "p_distraction_eye", "p_distraction_mouth", "p_distraction",
-                "cnn_distracted",
-            ],
-        )
+            ]
+        fieldnames += [
+            "p_mouth_yawn", "p_closed", "closed_s",
+            "p_distraction_eye", "p_distraction_mouth", "p_distraction",
+            "cnn_distracted",
+        ]
+        frame_writer = csv.DictWriter(frame_handle, fieldnames=fieldnames)
         frame_writer.writeheader()
 
     capture = cv2.VideoCapture(str(video_path))
@@ -316,7 +324,9 @@ def benchmark_video(
     labels = build_ground_truth(annotation_path, fps)
     frame_end = len(labels) - 1
     if max_frames > 0:
-        frame_end = min(frame_end, max_frames - 1)
+        frame_end = min(frame_end, start_frame + max_frames - 1)
+    if start_frame > 0:
+        capture.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
 
     buffer_length = max(1, int(round(smooth_window * fps / max(1, stride))))
     buffer: List[np.ndarray] = []
@@ -343,7 +353,7 @@ def benchmark_video(
     start = time.perf_counter()
 
     try:
-        frame_index = 0
+        frame_index = start_frame
         while frame_index <= frame_end:
             success, frame = capture.read()
             if not success:
@@ -380,15 +390,20 @@ def benchmark_video(
                 distraction_prob = 0.0
                 no_face += 1
             else:
-                region = face_region(frame, box) if locator is not None else frame
-                tensor = transform(to_pil_rgb(region)).unsqueeze(0).to(device)
-                with torch.no_grad():
-                    probabilities = torch.softmax(model(tensor), dim=1)[0].cpu().numpy()
-                buffer.append(probabilities)
-                if len(buffer) > buffer_length:
-                    buffer.pop(0)
-                base_state = class_names[int(np.mean(buffer, axis=0).argmax())]
-                state = base_state
+                if use_face_head:
+                    region = face_region(frame, box) if locator is not None else frame
+                    tensor = transform(to_pil_rgb(region)).unsqueeze(0).to(device)
+                    with torch.no_grad():
+                        probabilities = torch.softmax(model(tensor), dim=1)[0].cpu().numpy()
+                    buffer.append(probabilities)
+                    if len(buffer) > buffer_length:
+                        buffer.pop(0)
+                    base_state = class_names[int(np.mean(buffer, axis=0).argmax())]
+                    state = base_state
+                else:
+                    probabilities = np.zeros(0, dtype=np.float32)
+                    base_state = None
+                    state = None
 
                 if dual_crop:
                     now = frame_index / fps
@@ -508,20 +523,25 @@ def benchmark_video(
                     )
 
             if frame_writer is not None:
-                prob_map = {
-                    name: float(probabilities[i])
-                    for i, name in enumerate(class_names)
-                }
-                frame_writer.writerow({
+                row = {
                     "frame": frame_index,
                     "time_s": round(frame_index / fps, 3),
                     "cnn_state": state,
-                    "base_state": base_state,
-                    "confidence": round(max(prob_map.values(), default=0.0), 4),
-                    "p_alert": round(prob_map.get("alert", 0.0), 4),
-                    "p_distracted": round(prob_map.get("distracted", 0.0), 4),
-                    "p_drowsy": round(prob_map.get("drowsy", 0.0), 4),
-                    "p_yawning": round(prob_map.get("yawning", 0.0), 4),
+                }
+                if use_face_head:
+                    prob_map = {
+                        name: float(probabilities[i])
+                        for i, name in enumerate(class_names)
+                    }
+                    row.update({
+                        "base_state": base_state,
+                        "confidence": round(max(prob_map.values(), default=0.0), 4),
+                        "p_alert": round(prob_map.get("alert", 0.0), 4),
+                        "p_distracted": round(prob_map.get("distracted", 0.0), 4),
+                        "p_drowsy": round(prob_map.get("drowsy", 0.0), 4),
+                        "p_yawning": round(prob_map.get("yawning", 0.0), 4),
+                    })
+                row.update({
                     "p_mouth_yawn": round(float(yawn_prob), 4),
                     "p_closed": round(float(closed_prob), 4) if closed_prob is not None else 0.0,
                     "closed_s": round(float(closed_seconds), 3),
@@ -532,6 +552,7 @@ def benchmark_video(
                         distraction_prob >= distraction_threshold
                     ),
                 })
+                frame_writer.writerow(row)
 
             prediction_counts[state] = prediction_counts.get(state, 0) + 1
             truth_index = int(labels[frame_index])
@@ -761,22 +782,23 @@ def plot_results(results: List[Dict[str, object]], output_path: Path,
                               label=f"train accuracy mean {train_acc:.3f}"))
 
     variant = str(metadata.get("variant", "face-only"))
-    title = ("Dual-crop (face + eye + mouth) per-video accuracy vs DMD ground truth"
-             if variant == "dual-crop"
+    integrated = bool(metadata.get("heads", 1)) and int(metadata.get("heads", 1)) > 1
+    title = ("Four-head (eye + mouth) per-video accuracy vs DMD ground truth"
+             if integrated
              else "CNN per-video accuracy vs DMD ground truth")
     fig.text(0.5, 0.955, title,
              ha="center", va="center", fontsize=16, fontweight="bold")
-    checkpoint_name = Path(str(metadata.get("checkpoint", "best.pt"))).name
+    checkpoint_name = Path(str(metadata.get("checkpoint") or "eye/mouth heads")).name
     mean_text = f"train accuracy mean {train_acc:.3f}"
     if not np.isnan(held_acc):
         mean_text += f" vs held-out {held_acc:.3f}"
     branch_text = ""
-    if variant == "dual-crop":
+    if integrated:
         branch_text = (f" · mouth thr {metadata.get('mouth_threshold')}, "
                        f"eye thr {metadata.get('eye_threshold')}")
     fig.text(
         0.5, 0.917,
-        f"MobileNetV4-ConvSmall + linear head ({checkpoint_name}) · "
+        f"MobileNetV4-ConvSmall linear heads ({checkpoint_name}) · "
         f"{metadata.get('smooth_window', 0.5)} s probability smoothing · "
         f"frame-level accuracy on scored frames (blinks ignored){branch_text} · {mean_text}",
         ha="center", va="center", fontsize=9.2, color="#444444",
@@ -794,14 +816,26 @@ def main() -> None:
     device = get_device(args.device)
     print(f"Device: {describe_device(device)}")
 
-    model, checkpoint = load_checkpoint(args.checkpoint, device=device)
-    class_names = list(checkpoint["class_names"])
-    img_size = int(checkpoint.get("img_size", IMG_SIZE))
-    margin = args.margin if args.margin is not None else float(
-        checkpoint.get("crop_margin", CROP_MARGIN)
-    )
-    _, transform = build_transforms(img_size=img_size)
-    print(f"Checkpoint: {args.checkpoint} | classes: {class_names} | margin: {margin}")
+    if args.dual_crop:
+        model = None
+        class_names = []
+        transform = None
+        checkpoint = {}
+        img_size = IMG_SIZE
+        margin = args.margin if args.margin is not None else CROP_MARGIN
+        print(
+            "Integrated mode: four heads (eye state, mouth yawn, distraction eye, "
+            "distraction mouth); face-state head disabled."
+        )
+    else:
+        model, checkpoint = load_checkpoint(args.checkpoint, device=device)
+        class_names = list(checkpoint["class_names"])
+        img_size = int(checkpoint.get("img_size", IMG_SIZE))
+        margin = args.margin if args.margin is not None else float(
+            checkpoint.get("crop_margin", CROP_MARGIN)
+        )
+        _, transform = build_transforms(img_size=img_size)
+        print(f"Checkpoint: {args.checkpoint} | classes: {class_names} | margin: {margin}")
 
     split_map = load_split_map(args.manifest)
     entries = discover_videos(args.dmd_dir, split_map)
@@ -908,15 +942,17 @@ def main() -> None:
                     f"threshold={distraction_threshold:.2f}"
                 )
             else:
-                print(
-                    "WARNING: integrated distraction checkpoints missing; "
-                    "falling back to the 4-class `distracted` class."
+                raise SystemExit(
+                    "The integrated four-head path requires both DMD distraction "
+                    "checkpoints; the old 4-class face fallback is no longer available."
                 )
 
     metadata: Dict[str, object] = {
-        "checkpoint": str(args.checkpoint),
+        "checkpoint": str(args.checkpoint) if not args.dual_crop else None,
         "model_name": checkpoint.get("model_name"),
-        "class_names": class_names,
+        "class_names": class_names if not args.dual_crop else [],
+        "heads": 4 if args.dual_crop else 1,
+        "face_head": not args.dual_crop,
         "img_size": img_size,
         "crop_margin": margin,
         "smooth_window": args.smooth_window,
@@ -927,7 +963,7 @@ def main() -> None:
         "started_at": datetime.now().isoformat(timespec="seconds"),
         "scoring": "DMD OpenLABEL mapping identical to prepare_data.iter_dmd; "
                    "blinks ignored; distracted predictions count as errors",
-        "variant": "dual-crop" if args.dual_crop else "face-only",
+        "variant": "eye-mouth-four-head" if args.dual_crop else "face-only",
         "mouth_checkpoint": str(args.mouth_checkpoint) if args.dual_crop else None,
         "eye_checkpoint": str(args.eye_checkpoint) if args.dual_crop else None,
         "mouth_threshold": args.mouth_threshold if args.dual_crop else None,
@@ -936,7 +972,7 @@ def main() -> None:
         "distraction_variant": (
             "dmd_eye_mouth_late_fusion"
             if distraction_eye_model is not None and distraction_mouth_model is not None
-            else "4class_fallback"
+            else None
         ),
         "distraction_eye_checkpoint": (
             str(args.distraction_eye_checkpoint)

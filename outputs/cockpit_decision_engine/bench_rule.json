@@ -1,0 +1,21 @@
+{
+  "method": "rule",
+  "device": "cpu",
+  "frames": 300,
+  "start_frame": 1800,
+  "setup_ms": 47.4,
+  "per_frame": {
+    "mean_ms": 12.265,
+    "median_ms": 11.984,
+    "p95_ms": 16.133,
+    "min_ms": 8.59,
+    "max_ms": 22.453
+  },
+  "fps": 18.38,
+  "wall_s": 16.318,
+  "cpu_time_s": 15.203,
+  "cpu_ms_per_frame": 50.677,
+  "peak_rss_mb": 223.8,
+  "model_size_mb": 3.6,
+  "notes": "MediaPipe FaceLandmarker + EAR/MAR/head pose; CPU; video decode excluded."
+}

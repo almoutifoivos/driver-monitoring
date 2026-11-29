@@ -1,0 +1,1093 @@
+{
+  "generated_at": "2026-11-06T17:21:21+00:00",
+  "model": "qwen2.5:3b",
+  "ollama": "reachable, model qwen2.5:3b available",
+  "summary": {
+    "scenario_count": 6,
+    "total_llm_calls": 8,
+    "total_parse_retries": 0,
+    "schema_failures": 0,
+    "override_bypasses": 2,
+    "total_latency_ms": 9981.498,
+    "all_passed": true,
+    "expectations": {
+      "A": true,
+      "B": true,
+      "C": true,
+      "real_A": true,
+      "real_B": true,
+      "real_C": true
+    }
+  },
+  "scenarios": [
+    {
+      "key": "A",
+      "name": "Scenario A - Nominal alert driving (synthetic contract)",
+      "source": "synthetic",
+      "provenance": {
+        "input": "synthetic_task_fixture"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.28,
+          "mar": 0.1,
+          "perclos": 0.05,
+          "microsleep_duration_sec": 0.0,
+          "head_pose_yaw": 0.0,
+          "cnn_face_state": "alert",
+          "cnn_eye_closed_prob": 0.05,
+          "cnn_mouth_yawn_prob": 0.03,
+          "cnn_drowsy_prob": 0.03,
+          "cnn_distracted_prob": 0.01,
+          "geometry_distracted": false,
+          "raw_head_pose_yaw": null,
+          "cnn_state_raw": null
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 110.0,
+          "lane_departure_warning": false,
+          "time_of_day": "14:30 (daytime)"
+        },
+        "derived": {
+          "deterministic_band": "LOW",
+          "safety_flags": [],
+          "override_reason": ""
+        }
+      },
+      "output": {
+        "hard_safety_override": false,
+        "risk_assessment": {
+          "risk_level": "LOW",
+          "primary_cause": "NOMINAL",
+          "reasoning": "All metrics indicate the driver is alert. PERCLOS is below 0.15, there are no signs of microsleep, and the CNN face and eye state are both classified as 'alert'."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "NONE",
+          "audio_warning": "NONE",
+          "ui_suppression_active": false,
+          "ambient_light_color": "CALM_BLUE",
+          "haptic_seat_vibration": false
+        },
+        "safety_flags": [],
+        "deterministic_band": "LOW"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "ok",
+          "latency_ms": 0.249,
+          "note": "deterministic band LOW; flags: none"
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "ok",
+          "latency_ms": 1154.425,
+          "note": "Ollama qwen2.5:3b: LOW/NOMINAL; retries=0"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "ok",
+          "latency_ms": 1073.81,
+          "note": "Ollama qwen2.5:3b: INFO_YELLOW/CHIME_LOW; retries=0; guardrail -> NONE/NONE"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "risk_evaluator",
+        "hmi_orchestrator",
+        "END"
+      ],
+      "timings": {
+        "aggregator_ms": 0.249,
+        "risk_evaluator_ms": 1154.425,
+        "hmi_orchestrator_ms": 1073.81,
+        "total_ms": 2228.484
+      },
+      "llm": {
+        "calls": 2,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "LOW"
+        ],
+        "hud": [
+          "NONE"
+        ],
+        "audio": [
+          "NONE"
+        ],
+        "suppression": false,
+        "hard_override": false
+      },
+      "timeline": []
+    },
+    {
+      "key": "B",
+      "name": "Scenario B - Off-road distraction (synthetic contract)",
+      "source": "synthetic",
+      "provenance": {
+        "input": "synthetic_task_fixture"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.3,
+          "mar": 0.2,
+          "perclos": 0.12,
+          "microsleep_duration_sec": 0.0,
+          "head_pose_yaw": 35.0,
+          "cnn_face_state": "distracted",
+          "cnn_eye_closed_prob": 0.1,
+          "cnn_mouth_yawn_prob": 0.1,
+          "cnn_drowsy_prob": 0.1,
+          "cnn_distracted_prob": 0.82,
+          "geometry_distracted": true,
+          "raw_head_pose_yaw": null,
+          "cnn_state_raw": null
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 90.0,
+          "lane_departure_warning": false,
+          "time_of_day": "15:15 (afternoon)"
+        },
+        "derived": {
+          "deterministic_band": "MEDIUM",
+          "safety_flags": [],
+          "override_reason": ""
+        }
+      },
+      "output": {
+        "hard_safety_override": false,
+        "risk_assessment": {
+          "risk_level": "MEDIUM",
+          "primary_cause": "DISTRACTION",
+          "reasoning": "The driver's PERCLOS is below the threshold for fatigue (0.12 < 0.15), there is no evidence of sustained yawning or microsleep, and the head pose yaw is within the normal range (35.0 < 45). The CNN face state is 'distracted', but the CNN eye closed probability and mouth yaw probability are both below 0.1, indicating no significant signs of distraction or fatigue. The vehicle speed and safety flags are within normal operational parameters. | Safety guardrail: guardrail raised LOW to MEDIUM (sensor band MEDIUM); cause corrected NOMINAL -> DISTRACTION."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "INFO_YELLOW",
+          "audio_warning": "CHIME_LOW",
+          "ui_suppression_active": true,
+          "ambient_light_color": "AMBER",
+          "haptic_seat_vibration": false
+        },
+        "safety_flags": [],
+        "deterministic_band": "MEDIUM"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "ok",
+          "latency_ms": 0.034,
+          "note": "deterministic band MEDIUM; flags: none"
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "ok",
+          "latency_ms": 1808.463,
+          "note": "Ollama qwen2.5:3b: LOW/NOMINAL; retries=0; guardrail -> MEDIUM/DISTRACTION"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "ok",
+          "latency_ms": 1195.358,
+          "note": "Ollama qwen2.5:3b: INFO_YELLOW/CHIME_LOW; retries=0; guardrail -> INFO_YELLOW/CHIME_LOW"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "risk_evaluator",
+        "hmi_orchestrator",
+        "END"
+      ],
+      "timings": {
+        "aggregator_ms": 0.034,
+        "risk_evaluator_ms": 1808.463,
+        "hmi_orchestrator_ms": 1195.358,
+        "total_ms": 3003.855
+      },
+      "llm": {
+        "calls": 2,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "MEDIUM",
+          "HIGH"
+        ],
+        "hud": [
+          "INFO_YELLOW"
+        ],
+        "suppression": true,
+        "hard_override": false
+      },
+      "timeline": []
+    },
+    {
+      "key": "C",
+      "name": "Scenario C - Severe microsleep (synthetic contract)",
+      "source": "synthetic",
+      "provenance": {
+        "input": "synthetic_task_fixture"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.08,
+          "mar": 0.15,
+          "perclos": 0.48,
+          "microsleep_duration_sec": 2.1,
+          "head_pose_yaw": 5.0,
+          "cnn_face_state": "drowsy",
+          "cnn_eye_closed_prob": 0.95,
+          "cnn_mouth_yawn_prob": 0.05,
+          "cnn_drowsy_prob": 0.92,
+          "cnn_distracted_prob": 0.0,
+          "geometry_distracted": false,
+          "raw_head_pose_yaw": null,
+          "cnn_state_raw": null
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 120.0,
+          "lane_departure_warning": true,
+          "time_of_day": "02:30 (night)"
+        },
+        "derived": {
+          "deterministic_band": "CRITICAL",
+          "safety_flags": [
+            "MICROSLEEP 2.10s >= 1.50s",
+            "PERCLOS 0.48 > 0.40",
+            "EYES_CLOSED 0.95 >= 0.70 + LANE_DEPARTURE"
+          ],
+          "override_reason": "MICROSLEEP 2.10s >= 1.50s; PERCLOS 0.48 > 0.40; EYES_CLOSED 0.95 >= 0.70 + LANE_DEPARTURE"
+        }
+      },
+      "output": {
+        "hard_safety_override": true,
+        "risk_assessment": {
+          "risk_level": "CRITICAL",
+          "primary_cause": "MICROSLEEP",
+          "reasoning": "Hard safety override triggered by deterministic thresholds: MICROSLEEP 2.10s >= 1.50s; PERCLOS 0.48 > 0.40; EYES_CLOSED 0.95 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "CRITICAL_FLASH",
+          "audio_warning": "CONTINUOUS_ALARM",
+          "ui_suppression_active": true,
+          "ambient_light_color": "BRIGHT_RED",
+          "haptic_seat_vibration": true
+        },
+        "safety_flags": [
+          "MICROSLEEP 2.10s >= 1.50s",
+          "PERCLOS 0.48 > 0.40",
+          "EYES_CLOSED 0.95 >= 0.70 + LANE_DEPARTURE"
+        ],
+        "deterministic_band": "CRITICAL"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "override",
+          "latency_ms": 0.055,
+          "note": "OVERRIDE: MICROSLEEP 2.10s >= 1.50s; PERCLOS 0.48 > 0.40; EYES_CLOSED 0.95 >= 0.70 + LANE_DEPARTURE. LLM risk + HMI nodes bypassed."
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "skipped",
+          "latency_ms": 0.0,
+          "note": "bypassed by hard_safety_override (no LLM call)"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "skipped",
+          "latency_ms": 0.0,
+          "note": "bypassed by hard_safety_override (no LLM call)"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "END (hard safety bypass)"
+      ],
+      "timings": {
+        "aggregator_ms": 0.055,
+        "risk_evaluator_ms": 0.0,
+        "hmi_orchestrator_ms": 0.0,
+        "total_ms": 0.055
+      },
+      "llm": {
+        "calls": 0,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "CRITICAL"
+        ],
+        "hud": [
+          "CRITICAL_FLASH"
+        ],
+        "audio": [
+          "CONTINUOUS_ALARM"
+        ],
+        "suppression": true,
+        "hard_override": true
+      },
+      "timeline": []
+    },
+    {
+      "key": "real_A",
+      "name": "Scenario A - Nominal alert driving (real DMD video)",
+      "source": "real_video",
+      "provenance": {
+        "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+        "session": "gB_9",
+        "window_csv": "C:\\Users\\almou\\Desktop\\thesis\\cockpit_decision_engine\\data\\real\\gB9\\A.csv",
+        "window_start_s": 17.0,
+        "window_duration_s": 6.0,
+        "anchor_s": 20.027,
+        "frame": 596,
+        "yaw_baseline_deg": -16.77,
+        "telemetry_note": "speed/lane are scenario overlays; DMD has no CAN bus",
+        "cnn_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\best.pt",
+        "eye_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\eyes\\best.pt"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.5316,
+          "mar": 0.3281,
+          "perclos": 0.0268,
+          "microsleep_duration_sec": 0.0,
+          "head_pose_yaw": -4.92,
+          "cnn_face_state": "alert",
+          "cnn_eye_closed_prob": 0.363,
+          "cnn_mouth_yawn_prob": 0.1012,
+          "cnn_drowsy_prob": 0.045,
+          "cnn_distracted_prob": 0.0041,
+          "geometry_distracted": false,
+          "raw_head_pose_yaw": -21.69,
+          "cnn_state_raw": "alert"
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 110.0,
+          "lane_departure_warning": false,
+          "time_of_day": "16:31 (late afternoon)"
+        },
+        "derived": {
+          "deterministic_band": "LOW",
+          "safety_flags": [],
+          "override_reason": ""
+        }
+      },
+      "output": {
+        "hard_safety_override": false,
+        "risk_assessment": {
+          "risk_level": "LOW",
+          "primary_cause": "NOMINAL",
+          "reasoning": "The driver is in a 'alert' state as indicated by the CNN face and eye state, with no significant fatigue or distraction signals. The vehicle speed and safety flags are within normal ranges for the time of day."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "NONE",
+          "audio_warning": "NONE",
+          "ui_suppression_active": false,
+          "ambient_light_color": "CALM_BLUE",
+          "haptic_seat_vibration": false
+        },
+        "safety_flags": [],
+        "deterministic_band": "LOW"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "ok",
+          "latency_ms": 0.034,
+          "note": "deterministic band LOW; flags: none"
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "ok",
+          "latency_ms": 1171.664,
+          "note": "Ollama qwen2.5:3b: LOW/NOMINAL; retries=0"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "ok",
+          "latency_ms": 1044.257,
+          "note": "Ollama qwen2.5:3b: INFO_YELLOW/CHIME_LOW; retries=0; guardrail -> NONE/NONE"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "risk_evaluator",
+        "hmi_orchestrator",
+        "END"
+      ],
+      "timings": {
+        "aggregator_ms": 0.034,
+        "risk_evaluator_ms": 1171.664,
+        "hmi_orchestrator_ms": 1044.257,
+        "total_ms": 2215.955
+      },
+      "llm": {
+        "calls": 2,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "LOW"
+        ],
+        "hud": [
+          "NONE"
+        ],
+        "suppression": false,
+        "hard_override": false
+      },
+      "timeline": [
+        {
+          "time_s": 17.507,
+          "frame": 521,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is in a 'alert' state as indicated by the CNN face and eye state, with no significant fatigue or distraction signals. The vehicle speed and safety flags are within normal ranges for the time of day."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2281.891,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 18.515,
+          "frame": 551,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is in a 'alert' state as indicated by the CNN face and eye state, with no significant fatigue or distraction signals. The vehicle speed and time of day are within normal operational parameters, and there are no safety flags or other concerning metrics."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2280.189,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 19.489,
+          "frame": 580,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is in a state of alert as indicated by the CNN face state and eye closed probability. There are no signs of fatigue or distraction, and the vehicle is operating within normal parameters for the time of day."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2221.721,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 20.027,
+          "frame": 596,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is in a 'alert' state as indicated by the CNN face and eye state, with no significant fatigue or distraction signals. The vehicle speed and safety flags are within normal ranges for the time of day."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2222.288,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 20.497,
+          "frame": 610,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is in an alert state as indicated by the CNN face state and eye closed probability. No fatigue or distraction signals are present, and the vehicle is operating within normal parameters for the time of day."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2199.36,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 21.505,
+          "frame": 640,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is in an alert state as indicated by the CNN face state and eye closed probability. No fatigue or distraction signals are present, and the vehicle is operating within normal parameters."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2105.243,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 22.513,
+          "frame": 670,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is alert based on the CNN face state, eye closed probability, and mouth yaw probability. There are no signs of fatigue or distraction. The calibrated head yaw is within the nominal range and the microsleep duration is zero. The vehicle speed and time of day are within normal operational parameters."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2426.622,
+          "llm_calls": 2
+        }
+      ]
+    },
+    {
+      "key": "real_B",
+      "name": "Scenario B - Off-road distraction (real DMD video)",
+      "source": "real_video",
+      "provenance": {
+        "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+        "session": "gB_9",
+        "window_csv": "C:\\Users\\almou\\Desktop\\thesis\\cockpit_decision_engine\\data\\real\\gB9\\B.csv",
+        "window_start_s": 76.3,
+        "window_duration_s": 6.8,
+        "anchor_s": 79.503,
+        "frame": 2366,
+        "yaw_baseline_deg": -16.77,
+        "telemetry_note": "speed/lane are scenario overlays; DMD has no CAN bus",
+        "cnn_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\best.pt",
+        "eye_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\eyes\\best.pt"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.481,
+          "mar": 0.3233,
+          "perclos": 0.2282,
+          "microsleep_duration_sec": 0.03,
+          "head_pose_yaw": 51.79,
+          "cnn_face_state": "distracted",
+          "cnn_eye_closed_prob": 0.8847,
+          "cnn_mouth_yawn_prob": 0.4317,
+          "cnn_drowsy_prob": 0.0862,
+          "cnn_distracted_prob": 0.014,
+          "geometry_distracted": true,
+          "raw_head_pose_yaw": 35.02,
+          "cnn_state_raw": "alert"
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 90.0,
+          "lane_departure_warning": false,
+          "time_of_day": "16:31 (late afternoon)"
+        },
+        "derived": {
+          "deterministic_band": "HIGH",
+          "safety_flags": [],
+          "override_reason": ""
+        }
+      },
+      "output": {
+        "hard_safety_override": false,
+        "risk_assessment": {
+          "risk_level": "HIGH",
+          "primary_cause": "DISTRACTION",
+          "reasoning": "The driver's PERCLOS is below the threshold for strong fatigue (0.30), there are no signs of microsleep, and the CNN face state is 'alert'. The driver is in a late afternoon driving environment with a moderate speed, which is generally considered safe. No safety flags are present. | Safety guardrail: guardrail raised LOW to HIGH (sensor band HIGH); cause corrected NOMINAL -> DISTRACTION."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "INFO_YELLOW",
+          "audio_warning": "CHIME_HIGH",
+          "ui_suppression_active": true,
+          "ambient_light_color": "AMBER",
+          "haptic_seat_vibration": true
+        },
+        "safety_flags": [],
+        "deterministic_band": "HIGH"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "ok",
+          "latency_ms": 0.032,
+          "note": "deterministic band HIGH; flags: none"
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "ok",
+          "latency_ms": 1394.22,
+          "note": "Ollama qwen2.5:3b: LOW/NOMINAL; retries=0; guardrail -> HIGH/DISTRACTION"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "ok",
+          "latency_ms": 1138.85,
+          "note": "Ollama qwen2.5:3b: INFO_YELLOW/CHIME_LOW; retries=0; guardrail -> INFO_YELLOW/CHIME_HIGH"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "risk_evaluator",
+        "hmi_orchestrator",
+        "END"
+      ],
+      "timings": {
+        "aggregator_ms": 0.032,
+        "risk_evaluator_ms": 1394.22,
+        "hmi_orchestrator_ms": 1138.85,
+        "total_ms": 2533.102
+      },
+      "llm": {
+        "calls": 2,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "MEDIUM",
+          "HIGH"
+        ],
+        "hud": [
+          "INFO_YELLOW"
+        ],
+        "suppression": true,
+        "hard_override": false
+      },
+      "timeline": [
+        {
+          "time_s": 76.815,
+          "frame": 2286,
+          "risk_assessment": {
+            "risk_level": "MEDIUM",
+            "primary_cause": "FATIGUE",
+            "reasoning": "The driver exhibits elevated PERCLOS (0.1846) and a sustained yawning (cnn_mouth_yawn_prob 0.4607), which aligns with the MEDIUM risk criteria for fatigue."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "INFO_YELLOW",
+            "audio_warning": "CHIME_LOW",
+            "ui_suppression_active": true,
+            "ambient_light_color": "AMBER",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2353.53,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 77.823,
+          "frame": 2316,
+          "risk_assessment": {
+            "risk_level": "MEDIUM",
+            "primary_cause": "FATIGUE",
+            "reasoning": "The driver exhibits elevated PERCLOS (0.2349) and a sustained yawning (cnn_mouth_yawn_prob 0.4141), which aligns with the MEDIUM risk guidance for early fatigue."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "INFO_YELLOW",
+            "audio_warning": "CHIME_LOW",
+            "ui_suppression_active": true,
+            "ambient_light_color": "AMBER",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2313.24,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 78.797,
+          "frame": 2345,
+          "risk_assessment": {
+            "risk_level": "MEDIUM",
+            "primary_cause": "FATIGUE",
+            "reasoning": "PERCLOS value is 0.2248, which falls within the medium risk range (0.15-0.29). There is also a sustained yawning detected (cnn_mouth_yawn_prob 0.3587), contributing to the medium risk level."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "INFO_YELLOW",
+            "audio_warning": "CHIME_LOW",
+            "ui_suppression_active": true,
+            "ambient_light_color": "AMBER",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2495.325,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 79.503,
+          "frame": 2366,
+          "risk_assessment": {
+            "risk_level": "HIGH",
+            "primary_cause": "DISTRACTION",
+            "reasoning": "The driver's PERCLOS is below the threshold for strong fatigue (0.30), there are no signs of microsleep, and the CNN face state is 'alert'. The driver is in a late afternoon driving environment with a moderate speed, which is generally considered safe. No safety flags are present. | Safety guardrail: guardrail raised LOW to HIGH (sensor band HIGH); cause corrected NOMINAL -> DISTRACTION."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "INFO_YELLOW",
+            "audio_warning": "CHIME_HIGH",
+            "ui_suppression_active": true,
+            "ambient_light_color": "AMBER",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2513.62,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 79.805,
+          "frame": 2375,
+          "risk_assessment": {
+            "risk_level": "HIGH",
+            "primary_cause": "DISTRACTION",
+            "reasoning": "The driver has a PERCLOS value of 0.2248, which is below the threshold for strong fatigue (PERCLOS >= 0.30), but the head pose yaw of 47.71 degrees is within the range for early fatigue (20-44 degrees). Additionally, the driver has a sustained eye closure duration of 0.34 seconds, which is within the range for early fatigue (0.2-0.8 seconds). The CNN face state is 'distracted', and the CNN mouth yaw probability is 0.4129, indicating potential distraction. | Safety guardrail: guardrail raised MEDIUM to HIGH (sensor band HIGH); cause corrected FATIGUE -> DISTRACTION."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "INFO_YELLOW",
+            "audio_warning": "CHIME_HIGH",
+            "ui_suppression_active": true,
+            "ambient_light_color": "AMBER",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 3316.247,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 80.813,
+          "frame": 2405,
+          "risk_assessment": {
+            "risk_level": "MEDIUM",
+            "primary_cause": "FATIGUE",
+            "reasoning": "The driver is classified as alert based on the CNN face and eye state, and there are no signs of fatigue or distraction. The vehicle speed and safety flags are within normal limits for the time of day. | Safety guardrail: guardrail raised LOW to MEDIUM (sensor band MEDIUM); cause corrected NOMINAL -> FATIGUE."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "INFO_YELLOW",
+            "audio_warning": "CHIME_LOW",
+            "ui_suppression_active": true,
+            "ambient_light_color": "AMBER",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2271.547,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 81.821,
+          "frame": 2435,
+          "risk_assessment": {
+            "risk_level": "MEDIUM",
+            "primary_cause": "FATIGUE",
+            "reasoning": "The driver exhibits elevated PERCLOS (0.2584) and a sustained yawning (cnn_mouth_yawn_prob 0.393), which aligns with the MEDIUM risk guidance for early fatigue."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "INFO_YELLOW",
+            "audio_warning": "CHIME_LOW",
+            "ui_suppression_active": true,
+            "ambient_light_color": "AMBER",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2301.815,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 82.796,
+          "frame": 2464,
+          "risk_assessment": {
+            "risk_level": "HIGH",
+            "primary_cause": "MICROSLEEP",
+            "reasoning": "The driver exhibits elevated PERCLOS (0.3557) and a head yaw of -7.16 degrees, which falls within the MEDIUM risk criteria for fatigue (PERCLOS 0.15-0.29) and head yaw 20-44 deg. Additionally, the driver has a sustained eye closure duration of 1.28 seconds, which is indicative of microsleep, though this is not the primary cause as it is not within the MEDIUM risk range for microsleep. | Safety guardrail: guardrail raised MEDIUM to HIGH (sensor band HIGH); cause corrected FATIGUE -> MICROSLEEP."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "WARNING_RED",
+            "audio_warning": "CHIME_HIGH",
+            "ui_suppression_active": true,
+            "ambient_light_color": "RED",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 3094.766,
+          "llm_calls": 2
+        }
+      ]
+    },
+    {
+      "key": "real_C",
+      "name": "Scenario C - Severe microsleep (real DMD video)",
+      "source": "real_video",
+      "provenance": {
+        "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+        "session": "gB_9",
+        "window_csv": "C:\\Users\\almou\\Desktop\\thesis\\cockpit_decision_engine\\data\\real\\gB9\\C.csv",
+        "window_start_s": 159.8,
+        "window_duration_s": 5.8,
+        "anchor_s": 163.777,
+        "frame": 4874,
+        "yaw_baseline_deg": -16.77,
+        "telemetry_note": "speed/lane are scenario overlays; DMD has no CAN bus",
+        "cnn_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\best.pt",
+        "eye_checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\eyes\\best.pt"
+      },
+      "input": {
+        "dms": {
+          "ear": 0.0453,
+          "mar": 0.3355,
+          "perclos": 0.3289,
+          "microsleep_duration_sec": 3.09,
+          "head_pose_yaw": -8.61,
+          "cnn_face_state": "drowsy",
+          "cnn_eye_closed_prob": 0.9604,
+          "cnn_mouth_yawn_prob": 0.2596,
+          "cnn_drowsy_prob": 0.5645,
+          "cnn_distracted_prob": 0.0056,
+          "geometry_distracted": false,
+          "raw_head_pose_yaw": -25.38,
+          "cnn_state_raw": "drowsy"
+        },
+        "telemetry": {
+          "vehicle_speed_kmh": 120.0,
+          "lane_departure_warning": true,
+          "time_of_day": "16:31 (late afternoon)"
+        },
+        "derived": {
+          "deterministic_band": "CRITICAL",
+          "safety_flags": [
+            "MICROSLEEP 3.09s >= 1.50s",
+            "EYES_CLOSED 0.96 >= 0.70 + LANE_DEPARTURE"
+          ],
+          "override_reason": "MICROSLEEP 3.09s >= 1.50s; EYES_CLOSED 0.96 >= 0.70 + LANE_DEPARTURE"
+        }
+      },
+      "output": {
+        "hard_safety_override": true,
+        "risk_assessment": {
+          "risk_level": "CRITICAL",
+          "primary_cause": "MICROSLEEP",
+          "reasoning": "Hard safety override triggered by deterministic thresholds: MICROSLEEP 3.09s >= 1.50s; EYES_CLOSED 0.96 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+        },
+        "hmi_actions": {
+          "hud_visual_alert": "CRITICAL_FLASH",
+          "audio_warning": "CONTINUOUS_ALARM",
+          "ui_suppression_active": true,
+          "ambient_light_color": "BRIGHT_RED",
+          "haptic_seat_vibration": true
+        },
+        "safety_flags": [
+          "MICROSLEEP 3.09s >= 1.50s",
+          "EYES_CLOSED 0.96 >= 0.70 + LANE_DEPARTURE"
+        ],
+        "deterministic_band": "CRITICAL"
+      },
+      "trace": [
+        {
+          "node": "aggregator",
+          "status": "override",
+          "latency_ms": 0.047,
+          "note": "OVERRIDE: MICROSLEEP 3.09s >= 1.50s; EYES_CLOSED 0.96 >= 0.70 + LANE_DEPARTURE. LLM risk + HMI nodes bypassed."
+        },
+        {
+          "node": "risk_evaluator",
+          "status": "skipped",
+          "latency_ms": 0.0,
+          "note": "bypassed by hard_safety_override (no LLM call)"
+        },
+        {
+          "node": "hmi_orchestrator",
+          "status": "skipped",
+          "latency_ms": 0.0,
+          "note": "bypassed by hard_safety_override (no LLM call)"
+        }
+      ],
+      "graph_path": [
+        "aggregator",
+        "END (hard safety bypass)"
+      ],
+      "timings": {
+        "aggregator_ms": 0.047,
+        "risk_evaluator_ms": 0.0,
+        "hmi_orchestrator_ms": 0.0,
+        "total_ms": 0.047
+      },
+      "llm": {
+        "calls": 0,
+        "retries": 0,
+        "failures": 0
+      },
+      "expected": {
+        "risk": [
+          "CRITICAL"
+        ],
+        "hud": [
+          "CRITICAL_FLASH"
+        ],
+        "suppression": true,
+        "hard_override": true
+      },
+      "timeline": [
+        {
+          "time_s": 160.316,
+          "frame": 4771,
+          "risk_assessment": {
+            "risk_level": "LOW",
+            "primary_cause": "NOMINAL",
+            "reasoning": "The driver is alert based on the low PERCLOS (0.0436) and the absence of other fatigue or distraction signals. The vehicle speed and safety flags are within normal ranges for the time of day."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "NONE",
+            "audio_warning": "NONE",
+            "ui_suppression_active": false,
+            "ambient_light_color": "CALM_BLUE",
+            "haptic_seat_vibration": false
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2292.795,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 161.324,
+          "frame": 4801,
+          "risk_assessment": {
+            "risk_level": "CRITICAL",
+            "primary_cause": "MICROSLEEP",
+            "reasoning": "Hard safety override triggered by deterministic thresholds: EYES_CLOSED 0.98 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "CRITICAL_FLASH",
+            "audio_warning": "CONTINUOUS_ALARM",
+            "ui_suppression_active": true,
+            "ambient_light_color": "BRIGHT_RED",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": true,
+          "total_latency_ms": 0.064,
+          "llm_calls": 0
+        },
+        {
+          "time_s": 162.298,
+          "frame": 4830,
+          "risk_assessment": {
+            "risk_level": "CRITICAL",
+            "primary_cause": "MICROSLEEP",
+            "reasoning": "Hard safety override triggered by deterministic thresholds: MICROSLEEP 1.61s >= 1.50s; EYES_CLOSED 0.97 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "CRITICAL_FLASH",
+            "audio_warning": "CONTINUOUS_ALARM",
+            "ui_suppression_active": true,
+            "ambient_light_color": "BRIGHT_RED",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": true,
+          "total_latency_ms": 0.044,
+          "llm_calls": 0
+        },
+        {
+          "time_s": 163.306,
+          "frame": 4860,
+          "risk_assessment": {
+            "risk_level": "CRITICAL",
+            "primary_cause": "MICROSLEEP",
+            "reasoning": "Hard safety override triggered by deterministic thresholds: MICROSLEEP 2.62s >= 1.50s; EYES_CLOSED 0.99 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "CRITICAL_FLASH",
+            "audio_warning": "CONTINUOUS_ALARM",
+            "ui_suppression_active": true,
+            "ambient_light_color": "BRIGHT_RED",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": true,
+          "total_latency_ms": 0.039,
+          "llm_calls": 0
+        },
+        {
+          "time_s": 163.777,
+          "frame": 4874,
+          "risk_assessment": {
+            "risk_level": "CRITICAL",
+            "primary_cause": "MICROSLEEP",
+            "reasoning": "Hard safety override triggered by deterministic thresholds: MICROSLEEP 3.09s >= 1.50s; EYES_CLOSED 0.96 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "CRITICAL_FLASH",
+            "audio_warning": "CONTINUOUS_ALARM",
+            "ui_suppression_active": true,
+            "ambient_light_color": "BRIGHT_RED",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": true,
+          "total_latency_ms": 0.041,
+          "llm_calls": 0
+        },
+        {
+          "time_s": 164.315,
+          "frame": 4890,
+          "risk_assessment": {
+            "risk_level": "HIGH",
+            "primary_cause": "FATIGUE",
+            "reasoning": "The driver is classified as alert based on the CNN face and eye state, and there are no signs of fatigue or distraction. The vehicle speed and safety flags are within normal limits for the time of day. | Safety guardrail: guardrail raised LOW to HIGH (sensor band HIGH); cause corrected NOMINAL -> FATIGUE."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "WARNING_RED",
+            "audio_warning": "CHIME_HIGH",
+            "ui_suppression_active": true,
+            "ambient_light_color": "RED",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": false,
+          "total_latency_ms": 2282.204,
+          "llm_calls": 2
+        },
+        {
+          "time_s": 165.323,
+          "frame": 4920,
+          "risk_assessment": {
+            "risk_level": "CRITICAL",
+            "primary_cause": "MICROSLEEP",
+            "reasoning": "Hard safety override triggered by deterministic thresholds: EYES_CLOSED 0.99 >= 0.70 + LANE_DEPARTURE. The LLM risk and HMI agents were bypassed."
+          },
+          "hmi_actions": {
+            "hud_visual_alert": "CRITICAL_FLASH",
+            "audio_warning": "CONTINUOUS_ALARM",
+            "ui_suppression_active": true,
+            "ambient_light_color": "BRIGHT_RED",
+            "haptic_seat_vibration": true
+          },
+          "hard_safety_override": true,
+          "total_latency_ms": 0.059,
+          "llm_calls": 0
+        }
+      ]
+    }
+  ]
+}

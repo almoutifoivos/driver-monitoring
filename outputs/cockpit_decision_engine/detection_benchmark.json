@@ -1,0 +1,693 @@
+{
+  "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+  "frames": 5292,
+  "fps": 29.76,
+  "events": {
+    "DROWSY": [
+      {
+        "onset_s": 46.169,
+        "end_s": 47.715,
+        "duration_s": 1.546
+      },
+      {
+        "onset_s": 49.429,
+        "end_s": 51.243,
+        "duration_s": 1.815
+      },
+      {
+        "onset_s": 81.485,
+        "end_s": 83.703,
+        "duration_s": 2.218
+      },
+      {
+        "onset_s": 99.126,
+        "end_s": 101.478,
+        "duration_s": 2.352
+      },
+      {
+        "onset_s": 147.581,
+        "end_s": 149.731,
+        "duration_s": 2.151
+      },
+      {
+        "onset_s": 160.719,
+        "end_s": 163.978,
+        "duration_s": 3.259
+      },
+      {
+        "onset_s": 170.833,
+        "end_s": 172.614,
+        "duration_s": 1.781
+      },
+      {
+        "onset_s": 174.227,
+        "end_s": 176.176,
+        "duration_s": 1.949
+      }
+    ],
+    "YAWNING": [
+      {
+        "onset_s": 51.277,
+        "end_s": 54.671,
+        "duration_s": 3.394
+      },
+      {
+        "onset_s": 64.785,
+        "end_s": 69.052,
+        "duration_s": 4.267
+      },
+      {
+        "onset_s": 116.599,
+        "end_s": 120.497,
+        "duration_s": 3.898
+      },
+      {
+        "onset_s": 131.989,
+        "end_s": 136.526,
+        "duration_s": 4.536
+      }
+    ],
+    "DISTRACTED": [
+      {
+        "onset_s": 5.376,
+        "end_s": 6.452,
+        "duration_s": 1.075
+      },
+      {
+        "onset_s": 79.267,
+        "end_s": 80.242,
+        "duration_s": 0.974
+      },
+      {
+        "onset_s": 117.708,
+        "end_s": 118.75,
+        "duration_s": 1.042
+      }
+    ]
+  },
+  "summary": {
+    "DROWSY": {
+      "CNN": {
+        "events": 8,
+        "detected": 7,
+        "detection_rate": 0.875,
+        "median_delay_s": 0.581,
+        "mean_delay_s": 0.705
+      },
+      "EAR/MAR": {
+        "events": 8,
+        "detected": 8,
+        "detection_rate": 1.0,
+        "median_delay_s": 0.516,
+        "mean_delay_s": 0.546
+      },
+      "AI agent": {
+        "events": 8,
+        "detected": 7,
+        "detection_rate": 0.875,
+        "median_delay_s": 2.296,
+        "mean_delay_s": 2.445
+      }
+    },
+    "YAWNING": {
+      "CNN": {
+        "events": 4,
+        "detected": 4,
+        "detection_rate": 1.0,
+        "median_delay_s": 0.362,
+        "mean_delay_s": 0.329
+      },
+      "EAR/MAR": {
+        "events": 4,
+        "detected": 4,
+        "detection_rate": 1.0,
+        "median_delay_s": 0.533,
+        "mean_delay_s": 0.525
+      },
+      "AI agent": {
+        "events": 4,
+        "detected": 4,
+        "detection_rate": 1.0,
+        "median_delay_s": 2.532,
+        "mean_delay_s": 2.447
+      }
+    },
+    "DISTRACTED": {
+      "CNN": {
+        "events": 3,
+        "detected": 0,
+        "detection_rate": 0.0,
+        "median_delay_s": null,
+        "mean_delay_s": null
+      },
+      "EAR/MAR": {
+        "events": 3,
+        "detected": 2,
+        "detection_rate": 0.667,
+        "median_delay_s": 0.012,
+        "mean_delay_s": 0.012
+      },
+      "AI agent": {
+        "events": 3,
+        "detected": 2,
+        "detection_rate": 0.667,
+        "median_delay_s": 2.145,
+        "mean_delay_s": 2.145
+      }
+    }
+  },
+  "rows": [
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 46.169,
+      "event_end_s": 47.715,
+      "duration_s": 1.546,
+      "detected": true,
+      "detection_time_s": 46.808,
+      "delay_s": 0.681,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 46.169,
+      "event_end_s": 47.715,
+      "duration_s": 1.546,
+      "detected": true,
+      "detection_time_s": 46.741,
+      "delay_s": 0.584,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 46.169,
+      "event_end_s": 47.715,
+      "duration_s": 1.546,
+      "detected": true,
+      "detection_time_s": 47.379,
+      "delay_s": 2.834,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 49.429,
+      "event_end_s": 51.243,
+      "duration_s": 1.815,
+      "detected": false,
+      "detection_time_s": null,
+      "delay_s": null,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 49.429,
+      "event_end_s": 51.243,
+      "duration_s": 1.815,
+      "detected": true,
+      "detection_time_s": 50.0,
+      "delay_s": 0.584,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 49.429,
+      "event_end_s": 51.243,
+      "duration_s": 1.815,
+      "detected": true,
+      "detection_time_s": 50.403,
+      "delay_s": 2.599,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 81.485,
+      "event_end_s": 83.703,
+      "duration_s": 2.218,
+      "detected": true,
+      "detection_time_s": 82.023,
+      "delay_s": 0.581,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 81.485,
+      "event_end_s": 83.703,
+      "duration_s": 2.218,
+      "detected": true,
+      "detection_time_s": 81.855,
+      "delay_s": 0.382,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 81.485,
+      "event_end_s": 83.703,
+      "duration_s": 2.218,
+      "detected": true,
+      "detection_time_s": 82.661,
+      "delay_s": 2.8,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 99.126,
+      "event_end_s": 101.478,
+      "duration_s": 2.352,
+      "detected": true,
+      "detection_time_s": 99.563,
+      "delay_s": 0.48,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 99.126,
+      "event_end_s": 101.478,
+      "duration_s": 2.352,
+      "detected": true,
+      "detection_time_s": 99.664,
+      "delay_s": 0.55,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 99.126,
+      "event_end_s": 101.478,
+      "duration_s": 2.352,
+      "detected": true,
+      "detection_time_s": 99.798,
+      "delay_s": 2.296,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 147.581,
+      "event_end_s": 149.731,
+      "duration_s": 2.151,
+      "detected": true,
+      "detection_time_s": 148.185,
+      "delay_s": 0.648,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 147.581,
+      "event_end_s": 149.731,
+      "duration_s": 2.151,
+      "detected": true,
+      "detection_time_s": 148.454,
+      "delay_s": 0.886,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 147.581,
+      "event_end_s": 149.731,
+      "duration_s": 2.151,
+      "detected": true,
+      "detection_time_s": 148.185,
+      "delay_s": 2.229,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 160.719,
+      "event_end_s": 163.978,
+      "duration_s": 3.259,
+      "detected": true,
+      "detection_time_s": 161.19,
+      "delay_s": 0.513,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 160.719,
+      "event_end_s": 163.978,
+      "duration_s": 3.259,
+      "detected": true,
+      "detection_time_s": 161.156,
+      "delay_s": 0.449,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 160.719,
+      "event_end_s": 163.978,
+      "duration_s": 3.259,
+      "detected": true,
+      "detection_time_s": 161.29,
+      "delay_s": 2.195,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 170.833,
+      "event_end_s": 172.614,
+      "duration_s": 1.781,
+      "detected": true,
+      "detection_time_s": 171.237,
+      "delay_s": 0.446,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 170.833,
+      "event_end_s": 172.614,
+      "duration_s": 1.781,
+      "detected": true,
+      "detection_time_s": 171.27,
+      "delay_s": 0.449,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 170.833,
+      "event_end_s": 172.614,
+      "duration_s": 1.781,
+      "detected": true,
+      "detection_time_s": 171.371,
+      "delay_s": 2.162,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "CNN",
+      "onset_s": 174.227,
+      "event_end_s": 176.176,
+      "duration_s": 1.949,
+      "detected": true,
+      "detection_time_s": 175.773,
+      "delay_s": 1.589,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "EAR/MAR",
+      "onset_s": 174.227,
+      "event_end_s": 176.176,
+      "duration_s": 1.949,
+      "detected": true,
+      "detection_time_s": 174.698,
+      "delay_s": 0.483,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DROWSY",
+      "method": "AI agent",
+      "onset_s": 174.227,
+      "event_end_s": 176.176,
+      "duration_s": 1.949,
+      "detected": false,
+      "detection_time_s": null,
+      "delay_s": null,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "CNN",
+      "onset_s": 51.277,
+      "event_end_s": 54.671,
+      "duration_s": 3.394,
+      "detected": true,
+      "detection_time_s": 51.277,
+      "delay_s": 0.043,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "EAR/MAR",
+      "onset_s": 51.277,
+      "event_end_s": 54.671,
+      "duration_s": 3.394,
+      "detected": true,
+      "detection_time_s": 51.815,
+      "delay_s": 0.55,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "AI agent",
+      "onset_s": 51.277,
+      "event_end_s": 54.671,
+      "duration_s": 3.394,
+      "detected": true,
+      "detection_time_s": 52.419,
+      "delay_s": 2.767,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "CNN",
+      "onset_s": 64.785,
+      "event_end_s": 69.052,
+      "duration_s": 4.267,
+      "detected": true,
+      "detection_time_s": 65.188,
+      "delay_s": 0.446,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "EAR/MAR",
+      "onset_s": 64.785,
+      "event_end_s": 69.052,
+      "duration_s": 4.267,
+      "detected": true,
+      "detection_time_s": 65.356,
+      "delay_s": 0.584,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "AI agent",
+      "onset_s": 64.785,
+      "event_end_s": 69.052,
+      "duration_s": 4.267,
+      "detected": true,
+      "detection_time_s": 65.524,
+      "delay_s": 2.363,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "CNN",
+      "onset_s": 116.599,
+      "event_end_s": 120.497,
+      "duration_s": 3.898,
+      "detected": true,
+      "detection_time_s": 116.835,
+      "delay_s": 0.278,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "EAR/MAR",
+      "onset_s": 116.599,
+      "event_end_s": 120.497,
+      "duration_s": 3.898,
+      "detected": true,
+      "detection_time_s": 117.036,
+      "delay_s": 0.449,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "AI agent",
+      "onset_s": 116.599,
+      "event_end_s": 120.497,
+      "duration_s": 3.898,
+      "detected": true,
+      "detection_time_s": 116.935,
+      "delay_s": 1.96,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "CNN",
+      "onset_s": 131.989,
+      "event_end_s": 136.526,
+      "duration_s": 4.536,
+      "detected": true,
+      "detection_time_s": 132.493,
+      "delay_s": 0.547,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "EAR/MAR",
+      "onset_s": 131.989,
+      "event_end_s": 136.526,
+      "duration_s": 4.536,
+      "detected": true,
+      "detection_time_s": 132.493,
+      "delay_s": 0.516,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "YAWNING",
+      "method": "AI agent",
+      "onset_s": 131.989,
+      "event_end_s": 136.526,
+      "duration_s": 4.536,
+      "detected": true,
+      "detection_time_s": 133.065,
+      "delay_s": 2.7,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "CNN",
+      "onset_s": 5.376,
+      "event_end_s": 6.452,
+      "duration_s": 1.075,
+      "detected": false,
+      "detection_time_s": null,
+      "delay_s": null,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "EAR/MAR",
+      "onset_s": 5.376,
+      "event_end_s": 6.452,
+      "duration_s": 1.075,
+      "detected": false,
+      "detection_time_s": null,
+      "delay_s": null,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "AI agent",
+      "onset_s": 5.376,
+      "event_end_s": 6.452,
+      "duration_s": 1.075,
+      "detected": true,
+      "detection_time_s": 6.048,
+      "delay_s": 2.296,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "CNN",
+      "onset_s": 79.267,
+      "event_end_s": 80.242,
+      "duration_s": 0.974,
+      "detected": false,
+      "detection_time_s": null,
+      "delay_s": null,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "EAR/MAR",
+      "onset_s": 79.267,
+      "event_end_s": 80.242,
+      "duration_s": 0.974,
+      "detected": true,
+      "detection_time_s": 79.267,
+      "delay_s": 0.012,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "AI agent",
+      "onset_s": 79.267,
+      "event_end_s": 80.242,
+      "duration_s": 0.974,
+      "detected": true,
+      "detection_time_s": 79.637,
+      "delay_s": 1.994,
+      "inference_latency_s": 1.6244
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "CNN",
+      "onset_s": 117.708,
+      "event_end_s": 118.75,
+      "duration_s": 1.042,
+      "detected": false,
+      "detection_time_s": null,
+      "delay_s": null,
+      "inference_latency_s": 0.0429
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "EAR/MAR",
+      "onset_s": 117.708,
+      "event_end_s": 118.75,
+      "duration_s": 1.042,
+      "detected": true,
+      "detection_time_s": 117.708,
+      "delay_s": 0.012,
+      "inference_latency_s": 0.0123
+    },
+    {
+      "event_type": "DISTRACTED",
+      "method": "AI agent",
+      "onset_s": 117.708,
+      "event_end_s": 118.75,
+      "duration_s": 1.042,
+      "detected": false,
+      "detection_time_s": null,
+      "delay_s": null,
+      "inference_latency_s": 1.6244
+    }
+  ],
+  "speed": {
+    "cnn": {
+      "per_frame_ms": 42.908,
+      "p95_ms": 64.622,
+      "throughput_fps": 23.31,
+      "setup_ms": 1041.1,
+      "peak_rss_mb": 590.9,
+      "model_size_mb": 23.2,
+      "cpu_ms_per_frame": 242.24,
+      "device": "cpu"
+    },
+    "ear_mar": {
+      "per_frame_ms": 12.265,
+      "p95_ms": 16.133,
+      "throughput_fps": 81.53,
+      "setup_ms": 47.4,
+      "peak_rss_mb": 223.8,
+      "model_size_mb": 3.6,
+      "cpu_ms_per_frame": 50.677,
+      "device": "cpu"
+    },
+    "ai": {
+      "state_decision_ms": 1624.43,
+      "full_decision_ms": 2770.11,
+      "override_ms": 0.057,
+      "state_decisions_per_s": 0.616,
+      "full_decisions_per_s": 0.361,
+      "override_decisions_per_s": 17543.9,
+      "model_size_mb": 1900.0,
+      "gpu_memory_mb": 2200.0,
+      "device": "GPU (ollama ps: 100% GPU)"
+    }
+  },
+  "environment": {
+    "cpu": "local CPU benchmark",
+    "note": "CNN/rule measured on 300 frames from gB_9; AI measured on 129 one-second state decisions and the full cockpit run."
+  }
+}

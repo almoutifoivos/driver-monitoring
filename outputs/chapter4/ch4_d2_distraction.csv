@@ -1,0 +1,5 @@
+method,samples,accuracy,macro_f1,balanced_accuracy,false_alarm_rate,alert_precision,alert_recall,distracted_precision,distracted_recall
+EAR/MAR,328,0.5091,0.5091,0.5239,0.3897,0.4346,0.6103,0.6131,0.4375
+CNN,328,0.6555,0.6386,0.6371,0.4706,0.595,0.5294,0.6908,0.7448
+LLM 3B,328,0.5854,0.3692,0.5,1.0,0.0,0.0,0.5854,1.0
+LLM 7B,328,0.5884,0.4777,0.5251,0.8456,0.5122,0.1544,0.5993,0.8958

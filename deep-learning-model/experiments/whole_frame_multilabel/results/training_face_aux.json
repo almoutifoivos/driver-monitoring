@@ -1,0 +1,711 @@
+{
+  "arm": "face_aux",
+  "view": "face224",
+  "folds": {
+    "1": {
+      "test_drivers": [
+        "gF_23",
+        "gA_1"
+      ],
+      "inner_val_drivers": [
+        "gB_10",
+        "gC_14"
+      ],
+      "train_drivers": [
+        "gA_5",
+        "gB_6",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_28",
+        "gE_29",
+        "gZ_33",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "thresholds": {
+        "drowsy": 0.37,
+        "yawning": 0.65,
+        "distracted": 0.37
+      },
+      "inner_f1": {
+        "eye": 0.5,
+        "mouth": 0.47500000000000003,
+        "distraction": 0.835270416860375
+      },
+      "heads": {
+        "eye": {
+          "best_epoch": 8,
+          "best_inner_macro_f1": 0.6833316348583296,
+          "accuracy": 0.8415007656967841,
+          "macro_f1": 0.6833316348583296,
+          "macro_precision": 0.687898425499232,
+          "macro_recall": 0.6791663043030489,
+          "per_class": [
+            {
+              "class": "open",
+              "precision": 0.9026785714285714,
+              "recall": 0.9116321009918846,
+              "f1": 0.9071332436069987,
+              "support": 1109
+            },
+            {
+              "class": "closed",
+              "precision": 0.4731182795698925,
+              "recall": 0.4467005076142132,
+              "f1": 0.4595300261096606,
+              "support": 197
+            }
+          ],
+          "support": 1306,
+          "confusion_matrix": [
+            [
+              1011,
+              98
+            ],
+            [
+              109,
+              88
+            ]
+          ]
+        },
+        "mouth": {
+          "best_epoch": 1,
+          "best_inner_macro_f1": 0.4781585187404911,
+          "accuracy": 0.5819165378670789,
+          "macro_f1": 0.4781585187404911,
+          "macro_precision": 0.565531216505895,
+          "macro_recall": 0.7404723234274175,
+          "per_class": [
+            {
+              "class": "no_yawn",
+              "precision": 0.9895833333333334,
+              "recall": 0.554628857381151,
+              "f1": 0.7108498129342598,
+              "support": 1199
+            },
+            {
+              "class": "yawn",
+              "precision": 0.1414790996784566,
+              "recall": 0.9263157894736842,
+              "f1": 0.24546722454672246,
+              "support": 95
+            }
+          ],
+          "support": 1294,
+          "confusion_matrix": [
+            [
+              665,
+              534
+            ],
+            [
+              7,
+              88
+            ]
+          ]
+        },
+        "distraction": {
+          "best_epoch": 2,
+          "best_inner_macro_f1": 0.7814937834452236,
+          "accuracy": 0.7857282121271203,
+          "macro_f1": 0.7814937834452236,
+          "macro_precision": 0.781691854252748,
+          "macro_recall": 0.7988108158743079,
+          "per_class": [
+            {
+              "class": "alert",
+              "precision": 0.6709834075273169,
+              "recall": 0.852880658436214,
+              "f1": 0.7510758776896943,
+              "support": 1944
+            },
+            {
+              "class": "distracted",
+              "precision": 0.8924003009781791,
+              "recall": 0.7447409733124019,
+              "f1": 0.811911689200753,
+              "support": 3185
+            }
+          ],
+          "support": 5129,
+          "confusion_matrix": [
+            [
+              1658,
+              286
+            ],
+            [
+              813,
+              2372
+            ]
+          ]
+        }
+      }
+    },
+    "2": {
+      "test_drivers": [
+        "gZ_33",
+        "gC_13",
+        "gC_14"
+      ],
+      "inner_val_drivers": [
+        "gE_29",
+        "gB_6"
+      ],
+      "train_drivers": [
+        "gA_1",
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gE_28",
+        "gF_23",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "thresholds": {
+        "drowsy": 0.51,
+        "yawning": 0.87,
+        "distracted": 0.55
+      },
+      "inner_f1": {
+        "eye": 0.5019607843137255,
+        "mouth": 0.8034188034188035,
+        "distraction": 0.7740522325189554
+      },
+      "heads": {
+        "eye": {
+          "best_epoch": 7,
+          "best_inner_macro_f1": 0.5839938897197101,
+          "accuracy": 0.6496644295302013,
+          "macro_f1": 0.5839938897197101,
+          "macro_precision": 0.6279566003616637,
+          "macro_recall": 0.7766050598867936,
+          "per_class": [
+            {
+              "class": "open",
+              "precision": 0.9873417721518988,
+              "recall": 0.6037151702786377,
+              "f1": 0.7492795389048991,
+              "support": 646
+            },
+            {
+              "class": "closed",
+              "precision": 0.26857142857142857,
+              "recall": 0.9494949494949495,
+              "f1": 0.41870824053452116,
+              "support": 99
+            }
+          ],
+          "support": 745,
+          "confusion_matrix": [
+            [
+              390,
+              256
+            ],
+            [
+              5,
+              94
+            ]
+          ]
+        },
+        "mouth": {
+          "best_epoch": 17,
+          "best_inner_macro_f1": 0.5466446984519273,
+          "accuracy": 0.6401617250673854,
+          "macro_f1": 0.5466446984519273,
+          "macro_precision": 0.6017565733983644,
+          "macro_recall": 0.7949404761904761,
+          "per_class": [
+            {
+              "class": "no_yawn",
+              "precision": 0.9975429975429976,
+              "recall": 0.6041666666666666,
+              "f1": 0.752548656163114,
+              "support": 672
+            },
+            {
+              "class": "yawn",
+              "precision": 0.20597014925373133,
+              "recall": 0.9857142857142858,
+              "f1": 0.34074074074074073,
+              "support": 70
+            }
+          ],
+          "support": 742,
+          "confusion_matrix": [
+            [
+              406,
+              266
+            ],
+            [
+              1,
+              69
+            ]
+          ]
+        },
+        "distraction": {
+          "best_epoch": 4,
+          "best_inner_macro_f1": 0.706683718379582,
+          "accuracy": 0.7213665086887836,
+          "macro_f1": 0.706683718379582,
+          "macro_precision": 0.7090981617568974,
+          "macro_recall": 0.7049749058818076,
+          "per_class": [
+            {
+              "class": "alert",
+              "precision": 0.6589958158995816,
+              "recall": 0.6240713224368499,
+              "f1": 0.6410582548969727,
+              "support": 2019
+            },
+            {
+              "class": "distracted",
+              "precision": 0.7592005076142132,
+              "recall": 0.7858784893267652,
+              "f1": 0.7723091818621914,
+              "support": 3045
+            }
+          ],
+          "support": 5064,
+          "confusion_matrix": [
+            [
+              1260,
+              759
+            ],
+            [
+              652,
+              2393
+            ]
+          ]
+        }
+      }
+    },
+    "3": {
+      "test_drivers": [
+        "gB_10",
+        "gE_29",
+        "gB_7"
+      ],
+      "inner_val_drivers": [
+        "gZ_36",
+        "gA_5"
+      ],
+      "train_drivers": [
+        "gA_1",
+        "gB_6",
+        "gB_9",
+        "gC_13",
+        "gC_14",
+        "gE_28",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "thresholds": {
+        "drowsy": 0.83,
+        "yawning": 0.64,
+        "distracted": 0.4
+      },
+      "inner_f1": {
+        "eye": 0.33333333333333337,
+        "mouth": 0.8541666666666667,
+        "distraction": 0.8244224422442245
+      },
+      "heads": {
+        "eye": {
+          "best_epoch": 14,
+          "best_inner_macro_f1": 0.5009057971014492,
+          "accuracy": 0.6011994002998501,
+          "macro_f1": 0.5009057971014492,
+          "macro_precision": 0.5618392370572207,
+          "macro_recall": 0.6671535893155258,
+          "per_class": [
+            {
+              "class": "open",
+              "precision": 0.9536784741144414,
+              "recall": 0.5843071786310517,
+              "f1": 0.7246376811594203,
+              "support": 599
+            },
+            {
+              "class": "closed",
+              "precision": 0.17,
+              "recall": 0.75,
+              "f1": 0.27717391304347827,
+              "support": 68
+            }
+          ],
+          "support": 667,
+          "confusion_matrix": [
+            [
+              350,
+              249
+            ],
+            [
+              17,
+              51
+            ]
+          ]
+        },
+        "mouth": {
+          "best_epoch": 8,
+          "best_inner_macro_f1": 0.7027676529445397,
+          "accuracy": 0.8556701030927835,
+          "macro_f1": 0.7027676529445397,
+          "macro_precision": 0.6624699926938733,
+          "macro_recall": 0.9034013605442177,
+          "per_class": [
+            {
+              "class": "no_yawn",
+              "precision": 0.996268656716418,
+              "recall": 0.8476190476190476,
+              "f1": 0.9159519725557461,
+              "support": 630
+            },
+            {
+              "class": "yawn",
+              "precision": 0.32867132867132864,
+              "recall": 0.9591836734693877,
+              "f1": 0.4895833333333332,
+              "support": 49
+            }
+          ],
+          "support": 679,
+          "confusion_matrix": [
+            [
+              534,
+              96
+            ],
+            [
+              2,
+              47
+            ]
+          ]
+        },
+        "distraction": {
+          "best_epoch": 3,
+          "best_inner_macro_f1": 0.7819217529631126,
+          "accuracy": 0.78367511057499,
+          "macro_f1": 0.7819217529631126,
+          "macro_precision": 0.7845296890625796,
+          "macro_recall": 0.7949520167545374,
+          "per_class": [
+            {
+              "class": "alert",
+              "precision": 0.6879234754882423,
+              "recall": 0.854878652798415,
+              "f1": 0.7623674911660776,
+              "support": 2019
+            },
+            {
+              "class": "distracted",
+              "precision": 0.8811359026369169,
+              "recall": 0.7350253807106599,
+              "f1": 0.8014760147601475,
+              "support": 2955
+            }
+          ],
+          "support": 4974,
+          "confusion_matrix": [
+            [
+              1726,
+              293
+            ],
+            [
+              783,
+              2172
+            ]
+          ]
+        }
+      }
+    },
+    "4": {
+      "test_drivers": [
+        "gZ_36",
+        "gB_9",
+        "gE_28"
+      ],
+      "inner_val_drivers": [
+        "gA_1",
+        "gB_6"
+      ],
+      "train_drivers": [
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gC_13",
+        "gC_14",
+        "gE_29",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "thresholds": {
+        "drowsy": 0.61,
+        "yawning": 0.82,
+        "distracted": 0.49
+      },
+      "inner_f1": {
+        "eye": 0.8031496062992127,
+        "mouth": 0.8032786885245901,
+        "distraction": 0.8356142328127515
+      },
+      "heads": {
+        "eye": {
+          "best_epoch": 17,
+          "best_inner_macro_f1": 0.7617457269289949,
+          "accuracy": 0.9061326658322904,
+          "macro_f1": 0.7617457269289949,
+          "macro_precision": 0.7050981382594891,
+          "macro_recall": 0.9239000745712155,
+          "per_class": [
+            {
+              "class": "open",
+              "precision": 0.9955621301775148,
+              "recall": 0.9033557046979865,
+              "f1": 0.9472202674173117,
+              "support": 745
+            },
+            {
+              "class": "closed",
+              "precision": 0.4146341463414634,
+              "recall": 0.9444444444444444,
+              "f1": 0.576271186440678,
+              "support": 54
+            }
+          ],
+          "support": 799,
+          "confusion_matrix": [
+            [
+              673,
+              72
+            ],
+            [
+              3,
+              51
+            ]
+          ]
+        },
+        "mouth": {
+          "best_epoch": 15,
+          "best_inner_macro_f1": 0.5302140755015761,
+          "accuracy": 0.6258148631029987,
+          "macro_f1": 0.5302140755015761,
+          "macro_precision": 0.5936931203897579,
+          "macro_recall": 0.7880690902970631,
+          "per_class": [
+            {
+              "class": "no_yawn",
+              "precision": 0.9975845410628019,
+              "recall": 0.5908440629470673,
+              "f1": 0.7421383647798742,
+              "support": 699
+            },
+            {
+              "class": "yawn",
+              "precision": 0.18980169971671387,
+              "recall": 0.9852941176470589,
+              "f1": 0.3182897862232779,
+              "support": 68
+            }
+          ],
+          "support": 767,
+          "confusion_matrix": [
+            [
+              413,
+              286
+            ],
+            [
+              1,
+              67
+            ]
+          ]
+        },
+        "distraction": {
+          "best_epoch": 12,
+          "best_inner_macro_f1": 0.7745174677236157,
+          "accuracy": 0.7863863863863864,
+          "macro_f1": 0.7745174677236157,
+          "macro_precision": 0.7765240395675178,
+          "macro_recall": 0.7728475748899879,
+          "per_class": [
+            {
+              "class": "alert",
+              "precision": 0.735978835978836,
+              "recall": 0.7100561510974988,
+              "f1": 0.722785138997142,
+              "support": 1959
+            },
+            {
+              "class": "distracted",
+              "precision": 0.8170692431561997,
+              "recall": 0.8356389986824769,
+              "f1": 0.8262497964500894,
+              "support": 3036
+            }
+          ],
+          "support": 4995,
+          "confusion_matrix": [
+            [
+              1391,
+              568
+            ],
+            [
+              499,
+              2537
+            ]
+          ]
+        }
+      }
+    },
+    "5": {
+      "test_drivers": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "inner_val_drivers": [
+        "gC_14",
+        "gF_23"
+      ],
+      "train_drivers": [
+        "gA_1",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_28",
+        "gE_29",
+        "gZ_33",
+        "gZ_36"
+      ],
+      "thresholds": {
+        "drowsy": 0.69,
+        "yawning": 0.56,
+        "distracted": 0.37
+      },
+      "inner_f1": {
+        "eye": 0.43243243243243246,
+        "mouth": 0.7849829351535835,
+        "distraction": 0.8081581944300653
+      },
+      "heads": {
+        "eye": {
+          "best_epoch": 14,
+          "best_inner_macro_f1": 0.6067301673958267,
+          "accuracy": 0.7979274611398963,
+          "macro_f1": 0.6067301673958267,
+          "macro_precision": 0.5930859629287011,
+          "macro_recall": 0.6612709832134293,
+          "per_class": [
+            {
+              "class": "open",
+              "precision": 0.9343200740055504,
+              "recall": 0.8333333333333334,
+              "f1": 0.8809419973833407,
+              "support": 1212
+            },
+            {
+              "class": "closed",
+              "precision": 0.2518518518518518,
+              "recall": 0.4892086330935252,
+              "f1": 0.33251833740831294,
+              "support": 139
+            }
+          ],
+          "support": 1351,
+          "confusion_matrix": [
+            [
+              1010,
+              202
+            ],
+            [
+              71,
+              68
+            ]
+          ]
+        },
+        "mouth": {
+          "best_epoch": 12,
+          "best_inner_macro_f1": 0.8424900554251651,
+          "accuracy": 0.9259855189058729,
+          "macro_f1": 0.8424900554251651,
+          "macro_precision": 0.8130628595524232,
+          "macro_recall": 0.8825871440315081,
+          "per_class": [
+            {
+              "class": "no_yawn",
+              "precision": 0.9753320683111955,
+              "recall": 0.9396709323583181,
+              "f1": 0.957169459962756,
+              "support": 1094
+            },
+            {
+              "class": "yawn",
+              "precision": 0.6507936507936508,
+              "recall": 0.825503355704698,
+              "f1": 0.727810650887574,
+              "support": 149
+            }
+          ],
+          "support": 1243,
+          "confusion_matrix": [
+            [
+              1028,
+              66
+            ],
+            [
+              26,
+              123
+            ]
+          ]
+        },
+        "distraction": {
+          "best_epoch": 12,
+          "best_inner_macro_f1": 0.7495198261149119,
+          "accuracy": 0.7516967601485466,
+          "macro_f1": 0.7495198261149119,
+          "macro_precision": 0.7509316495155777,
+          "macro_recall": 0.7590855041167885,
+          "per_class": [
+            {
+              "class": "alert",
+              "precision": 0.6643410852713179,
+              "recall": 0.8006851448146994,
+              "f1": 0.726168620251377,
+              "support": 3211
+            },
+            {
+              "class": "distracted",
+              "precision": 0.8375222137598375,
+              "recall": 0.7174858634188778,
+              "f1": 0.7728710319784466,
+              "support": 4598
+            }
+          ],
+          "support": 7809,
+          "confusion_matrix": [
+            [
+              2571,
+              640
+            ],
+            [
+              1299,
+              3299
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "thresholds_mean": {
+    "drowsy": 0.602,
+    "yawning": 0.708,
+    "distracted": 0.43600000000000005
+  },
+  "thresholds_std": {
+    "drowsy": 0.15625619987699685,
+    "yawning": 0.11720068259186886,
+    "distracted": 0.07200000000000001
+  }
+}

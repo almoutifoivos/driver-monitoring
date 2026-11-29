@@ -258,7 +258,7 @@ def plot(payload: dict, out_path: Path) -> None:
         "Effective = output time (decision + inference latency) is no later than the annotated event end. "
         "Only independent DMD OpenLABEL events are scored; the rule-yaw distraction proxy is not a cross-method metric.\n"
         "Distraction is evaluated separately on DMD gaze/distraction labels: the integrated CNN branch is 0.646/0.540.\n"
-        "AI shadow = LLM state + 2-call explanation path, not the emergency HMI; the deterministic override is 0.048 ms.",
+        "AI shadow = LLM state + explanation path.",
         ha="left", va="bottom", fontsize=6.2, color="#555555", linespacing=1.2,
     )
     fig.tight_layout(rect=(0, 0.09, 1, 1))
@@ -315,9 +315,8 @@ def main() -> None:
                 "OpenLABEL DROWSY and YAWNING events are scored here. The rule-yaw "
                 "distraction proxy is deliberately excluded because it is method-specific "
                 "and not a common benchmark; distraction is evaluated separately on DMD "
-                "gaze/distraction labels. The 'AI shadow' key is the LLM state + two-call "
-                "explanation path, not the emergency HMI; the deterministic override is "
-                "separate.",
+                "gaze/distraction labels. The 'AI shadow' key is the LLM state + "
+                "explanation path.",
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
     json_path = args.out_dir / "detection_benchmark_test.json"

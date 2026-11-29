@@ -1,0 +1,11 @@
+event_type,method,events,detected,detection_rate,effective_before_end,effective_rate,within_deadline,within_deadline_rate,median_s,mean_s,q1_s,q3_s,p90_s
+DROWSY,EAR/MAR rule (global),22,10,0.4545,10,0.4545,7,0.3182,0.483,0.829,0.365,0.928,2.079
+DROWSY,EAR/MAR per-driver (oracle),22,22,1.0,22,1.0,20,0.9091,0.382,0.519,0.348,0.55,0.809
+DROWSY,CNN,22,22,1.0,22,1.0,18,0.8182,0.592,0.604,0.164,0.642,1.076
+DROWSY,LLM 3B,22,21,0.9545,5,0.2273,0,0.0,3.4,3.615,3.131,3.803,4.408
+DROWSY,LLM 7B,22,11,0.5,1,0.0455,0,0.0,4.05,4.181,3.697,4.268,4.722
+YAWNING,EAR/MAR rule (global),8,8,1.0,8,1.0,8,1.0,0.365,0.365,0.34,0.415,0.425
+YAWNING,EAR/MAR per-driver (oracle),8,8,1.0,8,1.0,8,1.0,0.415,0.411,0.374,0.449,0.459
+YAWNING,CNN,8,8,1.0,8,1.0,8,1.0,0.374,0.386,0.374,0.407,0.437
+YAWNING,LLM 3B,8,0,0.0,0,0.0,0,0.0,,,,,
+YAWNING,LLM 7B,8,0,0.0,0,0.0,0,0.0,,,,,

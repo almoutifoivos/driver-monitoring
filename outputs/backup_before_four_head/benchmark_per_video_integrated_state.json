@@ -1,0 +1,128 @@
+{
+  "metadata": {
+    "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\best.pt",
+    "model_name": "mobilenetv4_conv_small.e2400_r224_in1k",
+    "class_names": [
+      "alert",
+      "distracted",
+      "drowsy",
+      "yawning"
+    ],
+    "img_size": 224,
+    "crop_margin": 0.35,
+    "smooth_window": 0.5,
+    "stride": 3,
+    "variant": "dual-crop",
+    "distraction_variant": "dmd_eye_mouth_late_fusion",
+    "distraction_weight_eye": 0.55,
+    "distraction_threshold": 0.45
+  },
+  "videos": [
+    {
+      "key": "gB/9/s5/gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+      "label": "gB_9",
+      "participant": "gB_9",
+      "split": "test",
+      "date": "",
+      "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+      "annotation": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_ann_drowsiness.json",
+      "frames_processed": 1764,
+      "frames_scored": 1316,
+      "frames_ignored": 448,
+      "no_face_frames": 0,
+      "duration_s": 0,
+      "accuracy": 0.9065349544072948,
+      "macro_f1": 0.844356297052243,
+      "correct_frames": 1193,
+      "gt_counts": {
+        "alert": 985,
+        "drowsy": 170,
+        "yawning": 161
+      },
+      "prediction_counts": {
+        "yawning": 209,
+        "alert": 1416,
+        "drowsy": 139
+      },
+      "mouth_yawn_frames": 209,
+      "eye_closed_frames": 139,
+      "distraction_frames": 1743,
+      "per_class": [
+        {
+          "class": "alert",
+          "precision": 0.9260355029585798,
+          "recall": 0.9532994923857868,
+          "f1": 0.9394697348674337,
+          "support": 985
+        },
+        {
+          "class": "drowsy",
+          "precision": 0.9719626168224299,
+          "recall": 0.611764705882353,
+          "f1": 0.7509025270758122,
+          "support": 170
+        },
+        {
+          "class": "yawning",
+          "precision": 0.7692307692307693,
+          "recall": 0.9316770186335404,
+          "f1": 0.8426966292134831,
+          "support": 161
+        }
+      ]
+    },
+    {
+      "key": "gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_face.mp4",
+      "label": "gE_29",
+      "participant": "gE_29",
+      "split": "test",
+      "date": "",
+      "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gE\\29\\s5\\gE_29_s5_2019-03-15T13;51;09+01;00_rgb_face.mp4",
+      "annotation": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gE\\29\\s5\\gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness.json",
+      "frames_processed": 1788,
+      "frames_scored": 1399,
+      "frames_ignored": 389,
+      "no_face_frames": 1,
+      "duration_s": 0,
+      "accuracy": 0.8827734095782702,
+      "macro_f1": 0.8820325423010941,
+      "correct_frames": 1235,
+      "gt_counts": {
+        "alert": 703,
+        "drowsy": 420,
+        "yawning": 276
+      },
+      "prediction_counts": {
+        "alert": 1180,
+        "yawning": 266,
+        "drowsy": 342
+      },
+      "mouth_yawn_frames": 266,
+      "eye_closed_frames": 342,
+      "distraction_frames": 232,
+      "per_class": [
+        {
+          "class": "alert",
+          "precision": 0.822754491017964,
+          "recall": 0.9772403982930299,
+          "f1": 0.893368010403121,
+          "support": 703
+        },
+        {
+          "class": "drowsy",
+          "precision": 0.9901639344262295,
+          "recall": 0.719047619047619,
+          "f1": 0.8331034482758621,
+          "support": 420
+        },
+        {
+          "class": "yawning",
+          "precision": 0.9498069498069498,
+          "recall": 0.8913043478260869,
+          "f1": 0.9196261682242991,
+          "support": 276
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+model,prompt,latency_s,throughput_per_s,drowsy_detected,drowsy_before_end,drowsy_within_1s,drowsy_median_s,drowsy_recovery_rate,yawn_detected,yawn_before_end,yawn_within_1s,yawn_median_s,yawn_recovery_rate
+LLM 3B,semantics,2.83,0.354,21,5,0,3.4,0.0556,0,0,0,,0.0
+LLM 3B,minimal,1.75,0.572,0,0,0,,0.0,0,0,0,,0.0
+LLM 7B,semantics,3.51,0.285,11,1,0,4.05,0.0,0,0,0,,0.0
+LLM 7B,minimal,3.14,0.318,22,2,0,3.611,0.0,0,0,0,,0.0

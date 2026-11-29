@@ -1,0 +1,3 @@
+target,ear,mar,yawn_duration_s,microsleep_duration_s,perclos,sample_accuracy,sample_macro_f1,full_video_accuracy,full_video_macro_f1
+gB9,0.2,0.65,0.2,0.2,0.5,0.8915,0.7893,0.8959,0.7971
+gE29,0.3,0.6,0.2,0.2,0.5,0.7958,0.7595,0.7637,0.7195

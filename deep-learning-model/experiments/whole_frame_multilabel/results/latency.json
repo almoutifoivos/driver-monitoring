@@ -1,0 +1,56 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "torch": "2.15.0+cpu",
+    "torch_threads": 6,
+    "device": "cpu",
+    "device_description": "CPU",
+    "samples": 60
+  },
+  "wfml": {
+    "stride1": {
+      "preprocess_ms_p50": 9.174949998850934,
+      "backbone_ms_p50": 14.802150006289594,
+      "head_ms_p50": 0.054500007536262274,
+      "total_ms_p50": 23.99955000146292,
+      "total_ms_p95": 25.970469976891764,
+      "processed_fps": 39.051702305368096,
+      "video_fps": 39.051702305368096
+    },
+    "stride3": {
+      "preprocess_ms_p50": 7.836299992050044,
+      "backbone_ms_p50": 14.446700006374158,
+      "head_ms_p50": 0.04954999894835055,
+      "total_ms_p50": 22.2100999817485,
+      "total_ms_p95": 24.154165026266128,
+      "processed_fps": 44.799987112108596,
+      "video_fps": 44.7999871121086
+    },
+    "input_size": 448,
+    "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\wfml_final\\best.pt"
+  },
+  "v2": {
+    "stride1": {
+      "preprocess_ms_p50": 15.752900013467297,
+      "backbone_ms_p50": 16.461100021842867,
+      "heads_ms_p50": 0.10139998630620539,
+      "total_ms_p50": 32.519100001081824,
+      "total_ms_p95": 36.17151997750625,
+      "processed_fps": 30.6115021109347,
+      "video_fps": 31.1303411297641
+    },
+    "stride3": {
+      "preprocess_ms_p50": 15.081649995408952,
+      "backbone_ms_p50": 16.536600000108592,
+      "heads_ms_p50": 0.10030000703409314,
+      "total_ms_p50": 32.34804997919127,
+      "total_ms_p95": 39.28693499910881,
+      "processed_fps": 28.94451091745105,
+      "video_fps": 28.944510917451048
+    },
+    "input_size": 224,
+    "checkpoint_dir": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\v2\\fold_1",
+    "notes": "Two backbone passes (eye and mouth) plus four heads. The current demo may run four full models; that is roughly 2x the backbone cost."
+  }
+}
