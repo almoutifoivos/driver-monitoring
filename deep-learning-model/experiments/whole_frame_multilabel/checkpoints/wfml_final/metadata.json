@@ -1,0 +1,33 @@
+{
+  "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\wfml_final\\best.pt",
+  "view": "whole448",
+  "rows": 46468,
+  "drivers": [
+    "gA_1",
+    "gA_5",
+    "gB_10",
+    "gB_6",
+    "gB_7",
+    "gB_9",
+    "gC_13",
+    "gC_14",
+    "gE_28",
+    "gE_29",
+    "gF_23",
+    "gZ_33",
+    "gZ_36",
+    "gZ_37"
+  ],
+  "epochs": 8,
+  "thresholds": {
+    "drowsy": 0.4,
+    "yawning": 0.658,
+    "distracted": 0.40199999999999997
+  },
+  "pos_weight": [
+    5.213493347167969,
+    9.765111923217773,
+    1.0
+  ],
+  "note": "Final deployment fit. The reported estimate is driver-level 5-fold CV."
+}

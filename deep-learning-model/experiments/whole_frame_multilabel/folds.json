@@ -1,0 +1,431 @@
+{
+  "seed": 42,
+  "n_folds": 5,
+  "drivers": [
+    "gA_1",
+    "gA_5",
+    "gB_10",
+    "gB_6",
+    "gB_7",
+    "gB_9",
+    "gC_13",
+    "gC_14",
+    "gE_28",
+    "gE_29",
+    "gF_23",
+    "gZ_33",
+    "gZ_36",
+    "gZ_37"
+  ],
+  "folds": {
+    "1": {
+      "test_drivers": [
+        "gF_23",
+        "gA_1"
+      ],
+      "inner_val_drivers": [
+        "gB_10",
+        "gC_14"
+      ]
+    },
+    "2": {
+      "test_drivers": [
+        "gZ_33",
+        "gC_13",
+        "gC_14"
+      ],
+      "inner_val_drivers": [
+        "gE_29",
+        "gB_6"
+      ]
+    },
+    "3": {
+      "test_drivers": [
+        "gB_10",
+        "gE_29",
+        "gB_7"
+      ],
+      "inner_val_drivers": [
+        "gZ_36",
+        "gA_5"
+      ]
+    },
+    "4": {
+      "test_drivers": [
+        "gZ_36",
+        "gB_9",
+        "gE_28"
+      ],
+      "inner_val_drivers": [
+        "gA_1",
+        "gB_6"
+      ]
+    },
+    "5": {
+      "test_drivers": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "inner_val_drivers": [
+        "gC_14",
+        "gF_23"
+      ]
+    }
+  },
+  "driver_to_fold": {
+    "gF_23": 1,
+    "gA_1": 1,
+    "gZ_33": 2,
+    "gC_13": 2,
+    "gC_14": 2,
+    "gB_10": 3,
+    "gE_29": 3,
+    "gB_7": 3,
+    "gZ_36": 4,
+    "gB_9": 4,
+    "gE_28": 4,
+    "gA_5": 5,
+    "gB_6": 5,
+    "gZ_37": 5
+  },
+  "driver_metadata": {
+    "gA_1": {
+      "glasses": true,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 627,
+      "yawn_frames_native": 769
+    },
+    "gA_5": {
+      "glasses": false,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 405,
+      "yawn_frames_native": 504
+    },
+    "gB_10": {
+      "glasses": false,
+      "sessions": 5,
+      "distraction_sessions": 4,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 2,
+      "drowsy_frames_native": 2238,
+      "yawn_frames_native": 1668
+    },
+    "gB_6": {
+      "glasses": false,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 48,
+      "yawn_frames_native": 605
+    },
+    "gB_7": {
+      "glasses": false,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 757,
+      "yawn_frames_native": 968
+    },
+    "gB_9": {
+      "glasses": false,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 532,
+      "yawn_frames_native": 483
+    },
+    "gC_13": {
+      "glasses": false,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 54,
+      "yawn_frames_native": 646
+    },
+    "gC_14": {
+      "glasses": false,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 670,
+      "yawn_frames_native": 523
+    },
+    "gE_28": {
+      "glasses": false,
+      "sessions": 3,
+      "distraction_sessions": 2,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 0,
+      "drowsy_frames_native": 0,
+      "yawn_frames_native": 0
+    },
+    "gE_29": {
+      "glasses": true,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 1289,
+      "yawn_frames_native": 833
+    },
+    "gF_23": {
+      "glasses": false,
+      "sessions": 9,
+      "distraction_sessions": 7,
+      "gaze_sessions": 2,
+      "drowsiness_recordings": 2,
+      "drowsy_frames_native": 1260,
+      "yawn_frames_native": 2761
+    },
+    "gZ_33": {
+      "glasses": true,
+      "sessions": 8,
+      "distraction_sessions": 6,
+      "gaze_sessions": 2,
+      "drowsiness_recordings": 2,
+      "drowsy_frames_native": 1629,
+      "yawn_frames_native": 1433
+    },
+    "gZ_36": {
+      "glasses": true,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 537,
+      "yawn_frames_native": 591
+    },
+    "gZ_37": {
+      "glasses": false,
+      "sessions": 4,
+      "distraction_sessions": 3,
+      "gaze_sessions": 1,
+      "drowsiness_recordings": 1,
+      "drowsy_frames_native": 715,
+      "yawn_frames_native": 643
+    }
+  },
+  "validation": {
+    "1": {
+      "test_drivers": [
+        "gF_23",
+        "gA_1"
+      ],
+      "inner_val_drivers": [
+        "gB_10",
+        "gC_14"
+      ],
+      "test_drivers_with_drowsiness": [
+        "gF_23",
+        "gA_1"
+      ],
+      "test_drivers_with_yawn_frames": [
+        "gF_23",
+        "gA_1"
+      ],
+      "test_drivers_with_distraction": [
+        "gF_23",
+        "gA_1"
+      ],
+      "inner_drivers_with_drowsiness": [
+        "gB_10",
+        "gC_14"
+      ],
+      "inner_drivers_with_yawn_frames": [
+        "gB_10",
+        "gC_14"
+      ],
+      "inner_drivers_with_distraction": [
+        "gB_10",
+        "gC_14"
+      ],
+      "sessions": 13,
+      "glasses_test_drivers": [
+        "gA_1"
+      ]
+    },
+    "2": {
+      "test_drivers": [
+        "gZ_33",
+        "gC_13",
+        "gC_14"
+      ],
+      "inner_val_drivers": [
+        "gE_29",
+        "gB_6"
+      ],
+      "test_drivers_with_drowsiness": [
+        "gZ_33",
+        "gC_13",
+        "gC_14"
+      ],
+      "test_drivers_with_yawn_frames": [
+        "gZ_33",
+        "gC_13",
+        "gC_14"
+      ],
+      "test_drivers_with_distraction": [
+        "gZ_33",
+        "gC_13",
+        "gC_14"
+      ],
+      "inner_drivers_with_drowsiness": [
+        "gE_29",
+        "gB_6"
+      ],
+      "inner_drivers_with_yawn_frames": [
+        "gE_29",
+        "gB_6"
+      ],
+      "inner_drivers_with_distraction": [
+        "gE_29",
+        "gB_6"
+      ],
+      "sessions": 16,
+      "glasses_test_drivers": [
+        "gZ_33"
+      ]
+    },
+    "3": {
+      "test_drivers": [
+        "gB_10",
+        "gE_29",
+        "gB_7"
+      ],
+      "inner_val_drivers": [
+        "gZ_36",
+        "gA_5"
+      ],
+      "test_drivers_with_drowsiness": [
+        "gB_10",
+        "gE_29",
+        "gB_7"
+      ],
+      "test_drivers_with_yawn_frames": [
+        "gB_10",
+        "gE_29",
+        "gB_7"
+      ],
+      "test_drivers_with_distraction": [
+        "gB_10",
+        "gE_29",
+        "gB_7"
+      ],
+      "inner_drivers_with_drowsiness": [
+        "gZ_36",
+        "gA_5"
+      ],
+      "inner_drivers_with_yawn_frames": [
+        "gZ_36",
+        "gA_5"
+      ],
+      "inner_drivers_with_distraction": [
+        "gZ_36",
+        "gA_5"
+      ],
+      "sessions": 13,
+      "glasses_test_drivers": [
+        "gE_29"
+      ]
+    },
+    "4": {
+      "test_drivers": [
+        "gZ_36",
+        "gB_9",
+        "gE_28"
+      ],
+      "inner_val_drivers": [
+        "gA_1",
+        "gB_6"
+      ],
+      "test_drivers_with_drowsiness": [
+        "gZ_36",
+        "gB_9"
+      ],
+      "test_drivers_with_yawn_frames": [
+        "gZ_36",
+        "gB_9"
+      ],
+      "test_drivers_with_distraction": [
+        "gZ_36",
+        "gB_9",
+        "gE_28"
+      ],
+      "inner_drivers_with_drowsiness": [
+        "gA_1",
+        "gB_6"
+      ],
+      "inner_drivers_with_yawn_frames": [
+        "gA_1",
+        "gB_6"
+      ],
+      "inner_drivers_with_distraction": [
+        "gA_1",
+        "gB_6"
+      ],
+      "sessions": 11,
+      "glasses_test_drivers": [
+        "gZ_36"
+      ]
+    },
+    "5": {
+      "test_drivers": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "inner_val_drivers": [
+        "gC_14",
+        "gF_23"
+      ],
+      "test_drivers_with_drowsiness": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "test_drivers_with_yawn_frames": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "test_drivers_with_distraction": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "inner_drivers_with_drowsiness": [
+        "gC_14",
+        "gF_23"
+      ],
+      "inner_drivers_with_yawn_frames": [
+        "gC_14",
+        "gF_23"
+      ],
+      "inner_drivers_with_distraction": [
+        "gC_14",
+        "gF_23"
+      ],
+      "sessions": 12,
+      "glasses_test_drivers": []
+    }
+  },
+  "notes": [
+    "Driver-level split: all sessions and frames of a driver stay in one fold.",
+    "Multiple recordings per driver stay together.",
+    "Glasses is driver-level (any session with glasses=true).",
+    "gE_28 has no drowsiness recording; drowsy/yawn metrics do not apply to it.",
+    "Inner validation drivers are held out from the outer training set only."
+  ]
+}

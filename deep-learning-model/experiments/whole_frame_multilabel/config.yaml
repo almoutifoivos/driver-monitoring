@@ -1,0 +1,107 @@
+# WF-ML experiment configuration (recorded before training).
+experiment: whole_frame_multilabel
+scope: DMD only (16 drowsiness recordings + 65 gaze/distraction sessions)
+
+data:
+  drowsiness_recordings: 16
+  gaze_distraction_sessions: 65
+  drivers: 14
+  sampling_fps: 3.0
+  native_fps: 29.76
+  stored_frame_short_side: 720
+  primary_comparison: frames where V2 found a face and produced eye+mouth crops
+  secondary_analysis: all labelled frames
+
+labels:
+  drowsy: eyes closed >= 0.8 s, expanded to the enclosing blink
+  yawning: annotated yawn intervals, MAR >= 0.30 in the primary run
+  distracted: existing build_frame_labels logic
+  masks: task masks (state/distraction) plus per-label validity masks
+  yawn_secondary: m_yawning_loose (annotation-only, no MAR filter)
+
+folds:
+  type: driver-level grouped 5-fold
+  n_folds: 5
+  test_drivers_per_fold: 2-3
+  inner_validation: 2 held-out drivers per outer fold
+  fold_file: folds.json
+  multiple_recordings_per_driver_stay_together: true
+
+views:
+  primary:
+    name: whole448
+    input: full rgb_face frame
+    preprocessing: aspect-preserving letterbox
+    size: 448
+    face_detector: none
+  ablations:
+    - name: driver448
+      input: central 720x720 driver square
+      size: 448
+    - name: face224
+      input: face crop (margin 0.35)
+      size: 224
+  baseline:
+    name: v2
+    input: eye + mouth crops
+    size: 224
+    heads: eye_state, mouth_yawn, distraction_eye, distraction_mouth
+    fusion: late fusion of the distraction heads
+
+model:
+  backbone: mobilenetv4_conv_small.e2400_r224_in1k
+  pretraining: ImageNet-1k
+  phase1: frozen backbone + linear head
+  head: dropout 0.2 + linear 3 logits
+  outputs: p_drowsy, p_yawning, p_distracted
+  alert: derived (none of the three above threshold)
+
+loss:
+  primary: masked BCE-with-logits
+  pos_weight: negatives / positives on the training fold only
+  pos_weight_clip: [1, 20]
+  focal_loss: false
+  oversampling: false
+
+training:
+  optimizer: AdamW
+  head_lr: 1.0e-3
+  backbone_lr: 1.0e-4
+  weight_decay: 1.0e-4
+  schedule: cosine
+  warmup_epochs: 1
+  epochs: 30
+  batch_size: 128 (cached linear probe; spec default 32)
+  early_stopping: inner-validation mean average precision
+  patience: 8
+  gradient_clip: 5.0
+  seeds: 1 for the frozen probe
+
+thresholds:
+  tuned_on: inner-validation drivers only
+  objective: per-label F1
+  grid: 0.01 ... 0.99
+  temporal_smoothing: 0.5 s moving average
+  primary_vs_policy: raw multi-label and derived state reported separately
+
+evaluation:
+  frame_level: [precision, recall, f1, AP, AUROC, confusion matrix, support]
+  overall: [macro_f1, micro_f1, balanced_accuracy, hamming_loss]
+  derived_state: 3-class alert/drowsy/yawning
+  distraction: [accuracy, balanced_accuracy, mcc, cohen_kappa, fpr, majority_baseline]
+  per_driver: true
+  event_level: [drowsy_detected, before_end, within_1s, median_lag, yawn_detected, recovery]
+  aggregation: every fold, mean +/- std, pooled out-of-fold, paired delta vs V2
+  latency: CPU p50/p95, stride 1 and 3
+
+artifacts:
+  root: experiments/whole_frame_multilabel
+  folds: folds.json
+  manifest: manifest.csv
+  summary: dataset_summary.json
+  predictions: results/predictions_*.csv
+  metrics: results/metrics.json
+  paired: results/paired_summary.csv
+  events: results/event_metrics.json
+  latency: results/latency.json
+  checkpoints: checkpoints/
