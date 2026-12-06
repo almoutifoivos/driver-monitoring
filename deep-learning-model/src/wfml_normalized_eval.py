@@ -537,6 +537,12 @@ def main() -> None:
         "Values are mean ± sample SD (n−1) across drivers.",
         "Raw is the primary protocol. The normalised SD is not comparable: per-session z-scoring",
         "forces mean 0 / SD 1, so the across-driver SD falls by construction.",
+        "",
+        "**Transductive (not deployable):** the normalised condition uses the score mean/SD of the",
+        "whole session, including future frames. It is a sensitivity analysis and an upper bound,",
+        "not a real-time result. The causal variants are in `results/drowsiness_realtime/` and",
+        "`experiments/distraction_decision_test/`.",
+        "",
         "Always-alert baseline: 0.767 ± 0.065 (folds), 0.772 ± 0.083 (drivers).",
         "",
     ]
