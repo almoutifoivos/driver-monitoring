@@ -1,7 +1,11 @@
-"""Streaming drowsiness prediction with the V2 multi-crop CNN.
+"""Streaming driver-state prediction with the unified multi-crop CNN.
 
-This applies the primary real-time protocol from ``drowsiness_realtime_eval.py``
-to a video or image:
+This runs both branches through one shared frozen backbone per sampled frame:
+face, eye and mouth crops are embedded once and reused by the V2 drowsiness
+heads and the final gated distraction head.
+
+Drowsiness applies the primary real-time protocol from
+``drowsiness_realtime_eval.py``:
 
 1. face -> eye/mouth crop -> frozen V2 ``eye_state`` / ``mouth_yawn`` heads;
 2. trailing moving average over the last ``window_frames`` samples;
@@ -10,12 +14,16 @@ to a video or image:
 4. per-label thresholds from the same config;
 5. optional dwell rule (N consecutive samples of the same non-alert state).
 
+Distraction uses the F6 gated face/eye/mouth fusion with the same trailing
+moving average and the checkpoint threshold.
+
 Video frames are processed every ``stride`` frames so the effective sample rate
-is close to the 3 fps the checkpoints were trained on.
+matches the selected profile (3 fps baseline or 10 fps).
 
 Example
 -------
     python drowsiness_realtime_predict.py --video clip.mp4 --fold 4
+    python drowsiness_realtime_predict.py --profile 10fps --video clip.mp4 --fold 4
 """
 
 from __future__ import annotations
@@ -24,24 +32,41 @@ import argparse
 import csv
 import json
 import math
+import os
+import sys
 from collections import deque
 from pathlib import Path
 
+# Apply --profile before wfml_config is imported.
+def _preselect_profile() -> None:
+    for index, argument in enumerate(sys.argv):
+        if argument == "--profile" and index + 1 < len(sys.argv):
+            os.environ["WFML_SAMPLING_PROFILE"] = sys.argv[index + 1]
+        elif argument.startswith("--profile="):
+            os.environ["WFML_SAMPLING_PROFILE"] = argument.split("=", 1)[1]
+
+
+_preselect_profile()
+
 import cv2
 import numpy as np
-import timm
 import torch
 
 from face import FaceLocator
 from regions import eye_region, mouth_region
+from unified_driver_model import UnifiedDriverModel
 from utils import describe_device, get_device
-from wfml_config import CHECKPOINT_DIR, MODEL_NAME, PROJECT_ROOT, SAMPLE_FPS
+from wfml_config import (
+    PROFILE_SUFFIX,
+    PROJECT_ROOT,
+    SAMPLING_PROFILE,
+    SAMPLE_FPS,
+)
 from wfml_data import to_tensor
-from wfml_model import load_binary_head_checkpoint
 
 DEFAULT_CONFIG = (
     PROJECT_ROOT / "experiments" / "whole_frame_multilabel"
-    / "results" / "drowsiness_realtime" / "deploy_config.json"
+    / "results" / f"drowsiness_realtime{PROFILE_SUFFIX}" / "deploy_config.json"
 )
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 
@@ -98,6 +123,8 @@ class Dwell:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", type=str, default=SAMPLING_PROFILE,
+                        choices=("3fps", "10fps"))
     parser.add_argument("--video", type=Path, default=None)
     parser.add_argument("--image", type=Path, default=None)
     parser.add_argument("--fold", type=int, default=1)
@@ -127,35 +154,43 @@ def load_config(path: Path, fold: int) -> dict:
     return config
 
 
-def load_models(fold: int, device: torch.device):
-    folder = CHECKPOINT_DIR / "v2" / f"fold_{fold}"
-    eye_head, _ = load_binary_head_checkpoint(folder / "eye_state.pt", device)
-    mouth_head, _ = load_binary_head_checkpoint(folder / "mouth_yawn.pt", device)
-    backbone = timm.create_model(MODEL_NAME, pretrained=True, num_classes=0).to(device)
-    backbone.eval()
-    return backbone, eye_head, mouth_head
+def load_models(fold: int, device: torch.device, *, config_path: Path | None = None,
+                drowsiness_config: dict | None = None) -> UnifiedDriverModel:
+    return UnifiedDriverModel.load(
+        fold, device,
+        config_path=config_path,
+        drowsiness_config=drowsiness_config,
+    )
 
 
-def probabilities(backbone, eye_head, mouth_head, frame: np.ndarray,
-                  locator: FaceLocator, device: torch.device) -> tuple[float, float]:
-    locator.largest_face(frame)
+def _crop_tensor(crop: np.ndarray, device: torch.device) -> torch.Tensor:
+    image = cv2.resize(crop, (224, 224), interpolation=cv2.INTER_AREA)
+    rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    return to_tensor(rgb).unsqueeze(0).to(device)
+
+
+def probabilities(model: UnifiedDriverModel, frame: np.ndarray,
+                  locator: FaceLocator,
+                  device: torch.device) -> tuple[float, float, float]:
+    box = locator.largest_face(frame)
     landmarks = locator.last_landmarks
-    if landmarks is None:
-        return float("nan"), float("nan")
+    if box is None or landmarks is None:
+        return float("nan"), float("nan"), float("nan")
     eye = eye_region(frame, landmarks)
     mouth = mouth_region(frame, landmarks)
-    if eye is None or mouth is None:
-        return float("nan"), float("nan")
-    tensors = []
-    for crop in (eye, mouth):
-        image = cv2.resize(crop, (224, 224), interpolation=cv2.INTER_AREA)
-        tensors.append(to_tensor(cv2.cvtColor(image, cv2.COLOR_BGR2RGB)).unsqueeze(0).to(device))
+    x1, y1, x2, y2 = box
+    face = frame[max(0, y1):max(1, y2), max(0, x1):max(1, x2)]
+    if eye is None or mouth is None or not eye.size or not mouth.size or not face.size:
+        return float("nan"), float("nan"), float("nan")
+    face_tensor = _crop_tensor(face, device)
+    eye_tensor = _crop_tensor(eye, device)
+    mouth_tensor = _crop_tensor(mouth, device)
     with torch.inference_mode():
-        eye_logits = eye_head(backbone(tensors[0]))
-        mouth_logits = mouth_head(backbone(tensors[1]))
-        eye_prob = torch.softmax(eye_logits, dim=1)[0, 1].item()
-        mouth_prob = torch.softmax(mouth_logits, dim=1)[0, 1].item()
-    return float(eye_prob), float(mouth_prob)
+        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor)
+        eye_prob = output["p_drowsy"][0].item()
+        mouth_prob = output["p_yawning"][0].item()
+        dist_prob = output["p_distracted"][0].item()
+    return float(eye_prob), float(mouth_prob), float(dist_prob)
 
 
 def derive_state(z_drowsy: float, z_yawning: float, config: dict) -> str:
@@ -166,13 +201,17 @@ def derive_state(z_drowsy: float, z_yawning: float, config: dict) -> str:
     return "alert"
 
 
-def run(args, config: dict, backbone, eye_head, mouth_head,
+def run(args, config: dict, model: UnifiedDriverModel,
         device: torch.device) -> None:
     locator = FaceLocator(margin=0.35)
     window = max(1, int(config.get("window_frames", 2)))
     warmup = max(1, int(config.get("warmup_frames", 30)))
 
-    buffers = {"drowsy": deque(maxlen=window), "yawning": deque(maxlen=window)}
+    buffers = {
+        "drowsy": deque(maxlen=window),
+        "yawning": deque(maxlen=window),
+        "distracted": deque(maxlen=window),
+    }
     zs = {
         "drowsy": CausalZ(config["fallback_mean_drowsy"], config["fallback_std_drowsy"], warmup),
         "yawning": CausalZ(config["fallback_mean_yawning"], config["fallback_std_yawning"], warmup),
@@ -210,6 +249,7 @@ def run(args, config: dict, backbone, eye_head, mouth_head,
 
     index = 0
     last_state = "alert"
+    last_distracted = False
     while True:
         if args.max_frames and index >= args.max_frames:
             break
@@ -223,31 +263,42 @@ def run(args, config: dict, backbone, eye_head, mouth_head,
                 break
             timestamp = index / max(fps, 1e-6)
         if index % stride == 0:
-            p_drowsy, p_yawning = probabilities(
-                backbone, eye_head, mouth_head, frame, locator, device)
-            if math.isnan(p_drowsy):
+            p_drowsy, p_yawning, p_distracted = probabilities(
+                model, frame, locator, device)
+            if (math.isnan(p_drowsy) or math.isnan(p_yawning)
+                    or math.isnan(p_distracted)):
                 state = "no_face"
+                distracted = False
             else:
                 buffers["drowsy"].append(p_drowsy)
                 buffers["yawning"].append(p_yawning)
+                buffers["distracted"].append(p_distracted)
                 smooth_d = float(np.mean(buffers["drowsy"]))
                 smooth_y = float(np.mean(buffers["yawning"]))
+                smooth_pd = float(np.mean(buffers["distracted"]))
                 z_d = zs["drowsy"].update(smooth_d)
                 z_y = zs["yawning"].update(smooth_y)
                 state = dwell.update(derive_state(z_d, z_y, config))
+                distracted = bool(smooth_pd >= model.distraction_threshold)
                 last_state = state
+                last_distracted = distracted
                 rows.append({
                     "frame": index, "timestamp": round(timestamp, 3), "stride": stride,
                     "p_drowsy": round(p_drowsy, 4), "p_yawning": round(p_yawning, 4),
+                    "p_distracted": round(p_distracted, 4),
                     "smooth_drowsy": round(smooth_d, 4),
                     "smooth_yawning": round(smooth_y, 4),
+                    "smooth_distracted": round(smooth_pd, 4),
                     "z_drowsy": round(z_d, 4), "z_yawning": round(z_y, 4),
-                    "state": state,
+                    "state": state, "distracted": int(distracted),
                 })
         if writer is not None:
             colour = {"alert": (0, 200, 0), "drowsy": (0, 165, 255),
                       "yawning": (0, 0, 255)}.get(last_state, (180, 180, 180))
-            cv2.putText(frame, f"{last_state}", (20, 42),
+            if last_distracted:
+                colour = (0, 0, 255)
+            label = f"{last_state}" + (" | distracted" if last_distracted else "")
+            cv2.putText(frame, label, (20, 42),
                         cv2.FONT_HERSHEY_SIMPLEX, 1.0, colour, 2, cv2.LINE_AA)
             writer.write(frame)
         index += 1
@@ -274,10 +325,15 @@ def main() -> None:
     config = load_config(args.config, args.fold)
     device = get_device(args.device)
     print(f"Device: {describe_device(device)} | fold {args.fold}")
+    model = load_models(
+        args.fold, device,
+        config_path=args.config,
+        drowsiness_config=config,
+    )
     print(f"thresholds drowsy={config['threshold_drowsy']:.2f} "
-          f"yawning={config['threshold_yawning']:.2f} | dwell={args.dwell}")
-    backbone, eye_head, mouth_head = load_models(args.fold, device)
-    run(args, config, backbone, eye_head, mouth_head, device)
+          f"yawning={config['threshold_yawning']:.2f} "
+          f"distracted={model.distraction_threshold:.3f} | dwell={args.dwell}")
+    run(args, config, model, device)
 
 
 if __name__ == "__main__":

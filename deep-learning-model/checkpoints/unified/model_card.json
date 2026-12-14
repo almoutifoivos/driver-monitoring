@@ -1,0 +1,102 @@
+{
+  "format": "unified_driver_model_v1",
+  "model_name": "mobilenetv4_conv_small.e2400_r224_in1k",
+  "backbone": "mobilenetv4_conv_small.e2400_r224_in1k (frozen, shared)",
+  "crops": [
+    "face224",
+    "eye224",
+    "mouth224"
+  ],
+  "drowsiness_branch": {
+    "heads": [
+      "eye_state",
+      "mouth_yawn"
+    ],
+    "views": [
+      "eye224",
+      "mouth224"
+    ],
+    "config_source": "results/drowsiness_realtime/deploy_config.json"
+  },
+  "distraction_branch": {
+    "head": "F6_gated_ebsqrt",
+    "views": [
+      "face224",
+      "eye224",
+      "mouth224"
+    ],
+    "checkpoint_source": "checkpoints\\distraction_final\\f6_gated_ebsqrt.pt"
+  },
+  "checkpoints": [
+    {
+      "fold": 1,
+      "path": "checkpoints\\unified\\fold_1.pt",
+      "drowsiness_thresholds": {
+        "drowsy": 1.33,
+        "yawning": 1.67
+      },
+      "distraction_threshold": 0.592,
+      "distraction_gates": [
+        0.5944221019744873,
+        0.20397348701953888,
+        0.20160448551177979
+      ]
+    },
+    {
+      "fold": 2,
+      "path": "checkpoints\\unified\\fold_2.pt",
+      "drowsiness_thresholds": {
+        "drowsy": 1.58,
+        "yawning": 1.49
+      },
+      "distraction_threshold": 0.592,
+      "distraction_gates": [
+        0.5944221019744873,
+        0.20397348701953888,
+        0.20160448551177979
+      ]
+    },
+    {
+      "fold": 3,
+      "path": "checkpoints\\unified\\fold_3.pt",
+      "drowsiness_thresholds": {
+        "drowsy": 1.18,
+        "yawning": 1.24
+      },
+      "distraction_threshold": 0.592,
+      "distraction_gates": [
+        0.5944221019744873,
+        0.20397348701953888,
+        0.20160448551177979
+      ]
+    },
+    {
+      "fold": 4,
+      "path": "checkpoints\\unified\\fold_4.pt",
+      "drowsiness_thresholds": {
+        "drowsy": 1.61,
+        "yawning": 1.75
+      },
+      "distraction_threshold": 0.592,
+      "distraction_gates": [
+        0.5944221019744873,
+        0.20397348701953888,
+        0.20160448551177979
+      ]
+    },
+    {
+      "fold": 5,
+      "path": "checkpoints\\unified\\fold_5.pt",
+      "drowsiness_thresholds": {
+        "drowsy": 1.51,
+        "yawning": 1.92
+      },
+      "distraction_threshold": 0.592,
+      "distraction_gates": [
+        0.5944221019744873,
+        0.20397348701953888,
+        0.20160448551177979
+      ]
+    }
+  ]
+}
