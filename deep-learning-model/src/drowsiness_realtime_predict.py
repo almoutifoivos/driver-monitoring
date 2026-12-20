@@ -16,7 +16,8 @@ Drowsiness applies the primary real-time protocol from
    z-score with fallback mean/std and warm-up (config fields
    ``drowsy_transform``, ``yawning_transform``, ``drowsy_z_gate``);
 4. per-label thresholds from the same config;
-5. optional dwell rule (N consecutive samples of the same non-alert state).
+5. optional dwell rule (N consecutive samples of the same non-alert state);
+6. the alarm rule shared with the rules and the hybrid (``hybrid/alarm.py``).
 
 Distraction uses the F6 gated face/eye/mouth fusion with the same trailing
 moving average and the checkpoint threshold.
@@ -26,7 +27,7 @@ matches the selected profile (3 fps baseline or 10 fps).
 
 Example
 -------
-    python drowsiness_realtime_predict.py --video clip.mp4 --fold 4
+    python drowsiness_realtime_predict.py --video clip.mp4
     python drowsiness_realtime_predict.py --profile 10fps --video clip.mp4 --fold 4
 """
 
@@ -40,6 +41,7 @@ import os
 import sys
 from collections import deque
 from pathlib import Path
+from typing import Iterator
 
 # Apply --profile before wfml_config is imported.
 def _preselect_profile() -> None:
@@ -56,8 +58,17 @@ import cv2
 import numpy as np
 import torch
 
+from alarm_rule import AlarmRule, Alarms
 from face import FaceLocator
-from regions import eye_region, mouth_region
+from hybrid import HEADS, drowsiness_state_from_alarms
+from hybrid.hybrid_live import CnnScore
+from hybrid.rule_live import fold_for_video
+from regions import (
+    eye_region,
+    eye_region_from_box,
+    mouth_region,
+    mouth_region_from_box,
+)
 from unified_driver_model import UnifiedDriverModel
 from utils import describe_device, get_device
 from wfml_config import (
@@ -73,6 +84,11 @@ DEFAULT_CONFIG = (
     / "results" / f"drowsiness_realtime{PROFILE_SUFFIX}" / "deploy_config.json"
 )
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
+DEFAULT_FOLD = 1
+CROP_JPEG_QUALITY = 92  # as in wfml_prepare.py
+SOURCE_FPS = 29.76  # DMD videos behind the saved 3 fps frames
+SCORE_FIELDS = [f"{field}_{head}" for head in HEADS
+                for field in ("p", "smooth", "score")]
 
 
 class CausalZ:
@@ -124,6 +140,65 @@ class CausalEWMA:
         return float(output)
 
 
+class CnnStream:
+    """CNN smoothing, z-scores and decision, shared with the hybrid.
+
+    Samples without CNN scores are skipped, as in the offline tables.
+    """
+
+    def __init__(self, config: dict, distraction_threshold: float) -> None:
+        self.config = config
+        self.distraction_threshold = float(distraction_threshold)
+        window = max(1, int(config.get("window_frames", 2)))
+        warmup = max(1, int(config.get("warmup_frames", 30)))
+        self._buffers = {head: deque(maxlen=window) for head in HEADS}
+        self._z = {
+            head: CausalZ(config[f"fallback_mean_{head}"],
+                          config[f"fallback_std_{head}"], warmup)
+            for head in ("drowsy", "yawning")
+        }
+        self._gate_ewma = CausalEWMA(
+            config["fallback_mean_drowsy"], config["fallback_std_drowsy"],
+            float(config.get("ewma_half_life_frames", 45.0)),
+        ) if config.get("drowsy_z_gate_transform") == "ewma" else None
+
+    def update(
+        self, probabilities: dict[str, float]
+    ) -> tuple[dict[str, CnnScore], str, bool]:
+        """Return (score per head, CNN-only state, CNN-only distraction)."""
+        smooth = {}
+        for head, value in probabilities.items():
+            self._buffers[head].append(value)
+            smooth[head] = float(np.mean(self._buffers[head]))
+        causal_z = {
+            head: tracker.update(smooth[head]) for head, tracker in self._z.items()
+        }
+        score = {"distracted": smooth["distracted"]}
+        for head in ("drowsy", "yawning"):
+            raw = self.config.get(f"{head}_transform", "z_expanding") == "raw"
+            score[head] = smooth[head] if raw else causal_z[head]
+        threshold = {
+            "drowsy": float(self.config["threshold_drowsy"]),
+            "yawning": float(self.config["threshold_yawning"]),
+            "distracted": self.distraction_threshold,
+        }
+        hit = {head: score[head] >= threshold[head] for head in HEADS}
+        z_gate = self.config.get("drowsy_z_gate")
+        if z_gate is not None:
+            gate_score = (
+                self._gate_ewma.update(smooth["drowsy"])
+                if self._gate_ewma is not None else causal_z["drowsy"]
+            )
+            hit["drowsy"] = hit["drowsy"] and gate_score >= float(z_gate)
+        scores = {
+            head: CnnScore(probabilities[head], smooth[head], score[head],
+                           threshold[head])
+            for head in HEADS
+        }
+        state = drowsiness_state_from_alarms(hit["drowsy"], hit["yawning"])
+        return scores, state, bool(hit["distracted"])
+
+
 class Dwell:
     """Require N consecutive samples of the same non-alert state."""
 
@@ -152,7 +227,12 @@ def parse_args() -> argparse.Namespace:
                         choices=("3fps", "10fps"))
     parser.add_argument("--video", type=Path, default=None)
     parser.add_argument("--image", type=Path, default=None)
-    parser.add_argument("--fold", type=int, default=1)
+    parser.add_argument("--frames-dir", type=Path, default=None,
+                        help="A session's folder of saved 3 fps frames. The crops "
+                             "saved from the original video are scored.")
+    parser.add_argument("--fold", type=int, default=None, choices=(1, 2, 3, 4, 5),
+                        help="Default: the fold that held this DMD driver out, "
+                             "or fold 1 for any other input.")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--target-fps", type=float, default=SAMPLE_FPS,
                         help="Effective processing rate; video stride is derived from it.")
@@ -162,6 +242,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-frames", type=int, default=0,
                         help="Stop after this many decoded frames (0 = all).")
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--no-video", action="store_true",
+                        help="Write the CSV only.")
     parser.add_argument("--device", type=str, default="auto")
     return parser.parse_args()
 
@@ -188,182 +270,168 @@ def load_models(fold: int, device: torch.device, *, config_path: Path | None = N
     )
 
 
-def _crop_tensor(crop: np.ndarray, device: torch.device) -> torch.Tensor:
-    image = cv2.resize(crop, (224, 224), interpolation=cv2.INTER_AREA)
-    rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-    return to_tensor(rgb).unsqueeze(0).to(device)
+def face_crops(frame: np.ndarray, box, landmarks) -> list[np.ndarray] | None:
+    """The face, eye and mouth images the CNN was trained on, or None.
+
+    Same steps as ``wfml_prepare.py``.  Without landmarks (head turned far away)
+    the eye and mouth areas come from the face box.  The JPEG step changes the
+    pixels slightly; leaving it out lowers the distraction score by about 0.02.
+    """
+    if box is None:
+        return None
+    x1, y1, x2, y2 = box
+    crops = [frame[max(0, y1):max(1, y2), max(0, x1):max(1, x2)]]
+    if landmarks:
+        crops += [eye_region(frame, landmarks), mouth_region(frame, landmarks)]
+    else:
+        crops += [eye_region_from_box(frame, box), mouth_region_from_box(frame, box)]
+    if any(crop is None or not crop.size for crop in crops):
+        return None
+    output = []
+    for crop in crops:
+        crop = cv2.resize(crop, (224, 224), interpolation=cv2.INTER_AREA)
+        _, data = cv2.imencode(
+            ".jpg", crop, [int(cv2.IMWRITE_JPEG_QUALITY), CROP_JPEG_QUALITY])
+        output.append(cv2.imdecode(data, cv2.IMREAD_COLOR))
+    return output
+
+
+def score_crops(model: UnifiedDriverModel, crops: list[np.ndarray] | None,
+                device: torch.device) -> tuple[float, float, float]:
+    """Drowsy, yawning and distracted probability; NaN without a face."""
+    if crops is None:
+        return float("nan"), float("nan"), float("nan")
+    face, eye, mouth = (
+        to_tensor(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)).unsqueeze(0).to(device)
+        for crop in crops)
+    with torch.inference_mode():
+        output = model(face=face, eye=eye, mouth=mouth)
+    return tuple(float(output[f"p_{head}"][0].item()) for head in HEADS)
 
 
 def probabilities(model: UnifiedDriverModel, frame: np.ndarray,
                   locator: FaceLocator,
                   device: torch.device) -> tuple[float, float, float]:
     box = locator.largest_face(frame)
-    landmarks = locator.last_landmarks
-    if box is None or landmarks is None:
-        return float("nan"), float("nan"), float("nan")
-    eye = eye_region(frame, landmarks)
-    mouth = mouth_region(frame, landmarks)
-    x1, y1, x2, y2 = box
-    face = frame[max(0, y1):max(1, y2), max(0, x1):max(1, x2)]
-    if eye is None or mouth is None or not eye.size or not mouth.size or not face.size:
-        return float("nan"), float("nan"), float("nan")
-    face_tensor = _crop_tensor(face, device)
-    eye_tensor = _crop_tensor(eye, device)
-    mouth_tensor = _crop_tensor(mouth, device)
-    with torch.inference_mode():
-        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor)
-        eye_prob = output["p_drowsy"][0].item()
-        mouth_prob = output["p_yawning"][0].item()
-        dist_prob = output["p_distracted"][0].item()
-    return float(eye_prob), float(mouth_prob), float(dist_prob)
+    return score_crops(
+        model, face_crops(frame, box, locator.last_landmarks), device)
 
 
-def derive_state(z_drowsy: float, z_yawning: float, config: dict) -> str:
-    if z_yawning >= config["threshold_yawning"]:
-        return "yawning"
-    if z_drowsy >= config["threshold_drowsy"]:
-        return "drowsy"
-    return "alert"
+def saved_crops(frame_path: Path) -> list[np.ndarray] | None:
+    """Crops cut from the original video for this saved frame."""
+    root = frame_path.parents[2] / f"crops{PROFILE_SUFFIX}"
+    crops = [cv2.imread(str(root / view / frame_path.parent.name / frame_path.name))
+             for view in ("face", "eye", "mouth")]
+    return None if any(crop is None for crop in crops) else crops
+
+
+def read_frames(args) -> tuple[Iterator[tuple[int, float, np.ndarray, bool]], float]:
+    """(index, time, frame, is_sample) for every input frame, and the frame rate.
+
+    With ``--frames-dir`` the saved crops take the place of the frame.
+    """
+    if args.image is not None:
+        frame = cv2.imread(str(args.image))
+        if frame is None:
+            raise SystemExit(f"cannot read {args.image}")
+        return iter([(0, 0.0, frame, True)]), SAMPLE_FPS
+
+    if args.frames_dir is not None:
+        paths = sorted(args.frames_dir.glob("f*.jpg"))
+        if not paths:
+            raise SystemExit(f"no saved frames in {args.frames_dir}")
+        fps = SOURCE_FPS
+
+        def saved():
+            for path in paths:
+                index = int(path.stem[1:])
+                yield index, index / fps, saved_crops(path), True
+        return saved(), fps
+
+    capture = cv2.VideoCapture(str(args.video))
+    if not capture.isOpened():
+        raise SystemExit(f"cannot open {args.video}")
+    fps = capture.get(cv2.CAP_PROP_FPS) or 30.0
+    stride = args.stride or max(1, int(round(fps / max(args.target_fps, 1e-6))))
+
+    def video():
+        index = 0
+        while not args.max_frames or index < args.max_frames:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            yield index, index / max(fps, 1e-6), frame, index % stride == 0
+            index += 1
+        capture.release()
+    return video(), fps
 
 
 def run(args, config: dict, model: UnifiedDriverModel,
         device: torch.device) -> None:
     locator = FaceLocator(margin=0.35)
-    window = max(1, int(config.get("window_frames", 2)))
-    warmup = max(1, int(config.get("warmup_frames", 30)))
-    drowsy_transform = str(config.get("drowsy_transform", "z_expanding"))
-    yawning_transform = str(config.get("yawning_transform", "z_expanding"))
-    gate_transform = str(config.get("drowsy_z_gate_transform") or "expanding")
-    gate_ewma = CausalEWMA(
-        config["fallback_mean_drowsy"], config["fallback_std_drowsy"],
-        float(config.get("ewma_half_life_frames", 45.0)),
-    ) if gate_transform == "ewma" else None
-
-    buffers = {
-        "drowsy": deque(maxlen=window),
-        "yawning": deque(maxlen=window),
-        "distracted": deque(maxlen=window),
-    }
-    zs = {
-        "drowsy": CausalZ(config["fallback_mean_drowsy"], config["fallback_std_drowsy"], warmup),
-        "yawning": CausalZ(config["fallback_mean_yawning"], config["fallback_std_yawning"], warmup),
-    }
+    stream = CnnStream(config, model.distraction_threshold)
     dwell = Dwell(args.dwell)
+    alarm_rule = AlarmRule()
+    frames, fps = read_frames(args)
 
-    rows: list[dict] = []
-    writer = None
-    capture = None
-    if args.image is not None:
-        frame = cv2.imread(str(args.image))
-        if frame is None:
-            raise SystemExit(f"cannot read {args.image}")
-        frames = [(0, 0.0, frame)]
-        total = 1
-        stride = 1
-        fps = SAMPLE_FPS
-    else:
-        capture = cv2.VideoCapture(str(args.video))
-        if not capture.isOpened():
-            raise SystemExit(f"cannot open {args.video}")
-        fps = capture.get(cv2.CAP_PROP_FPS) or 30.0
-        stride = args.stride or max(1, int(round(fps / max(args.target_fps, 1e-6))))
-        total = int(capture.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
-        frames = None
-
-    output = args.output or (
-        OUTPUT_DIR / f"drowsiness_rt_{Path(args.video or args.image).stem}.mp4")
+    source = args.video or args.image or args.frames_dir
+    output = args.output or OUTPUT_DIR / f"drowsiness_rt_{source.stem}.mp4"
     output.parent.mkdir(parents=True, exist_ok=True)
-    if args.video is not None:
-        width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        writer = cv2.VideoWriter(
-            str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
-
-    index = 0
-    last_state = "alert"
-    last_distracted = False
-    while True:
-        if args.max_frames and index >= args.max_frames:
-            break
-        if frames is not None:
-            if index >= len(frames):
-                break
-            _, timestamp, frame = frames[index]
-        else:
-            ok, frame = capture.read()
-            if not ok:
-                break
-            timestamp = index / max(fps, 1e-6)
-        if index % stride == 0:
-            p_drowsy, p_yawning, p_distracted = probabilities(
-                model, frame, locator, device)
-            if (math.isnan(p_drowsy) or math.isnan(p_yawning)
-                    or math.isnan(p_distracted)):
-                state = "no_face"
-                distracted = False
+    writer = None
+    rows: list[dict] = []
+    alarms = Alarms()
+    for index, timestamp, frame, is_sample in frames:
+        if is_sample:
+            values = (score_crops(model, frame, device) if args.frames_dir is not None
+                      else probabilities(model, frame, locator, device))
+            probability = dict(zip(HEADS, values))
+            row = {"frame": index, "timestamp": round(timestamp, 3)}
+            if any(math.isnan(value) for value in probability.values()):
+                state, distracted = "no_face", False
+                alarms = alarm_rule.update(state, None, face_found=False)
+                row.update(dict.fromkeys(SCORE_FIELDS, ""))
             else:
-                buffers["drowsy"].append(p_drowsy)
-                buffers["yawning"].append(p_yawning)
-                buffers["distracted"].append(p_distracted)
-                smooth_d = float(np.mean(buffers["drowsy"]))
-                smooth_y = float(np.mean(buffers["yawning"]))
-                smooth_pd = float(np.mean(buffers["distracted"]))
-                z_d_causal = zs["drowsy"].update(smooth_d)
-                z_y_causal = zs["yawning"].update(smooth_y)
-                z_d = smooth_d if drowsy_transform == "raw" else z_d_causal
-                z_y = smooth_y if yawning_transform == "raw" else z_y_causal
-                drowsy_hit = z_d >= config["threshold_drowsy"]
-                z_gate = config.get("drowsy_z_gate")
-                if z_gate is not None:
-                    gate_score = (gate_ewma.update(smooth_d)
-                                  if gate_ewma is not None else z_d_causal)
-                    drowsy_hit = drowsy_hit and (gate_score >= float(z_gate))
-                yawning_hit = z_y >= config["threshold_yawning"]
-                state = "yawning" if yawning_hit else ("drowsy" if drowsy_hit else "alert")
+                scores, state, distracted = stream.update(probability)
                 state = dwell.update(state)
-                distracted = bool(smooth_pd >= model.distraction_threshold)
-                last_state = state
-                last_distracted = distracted
-                rows.append({
-                    "frame": index, "timestamp": round(timestamp, 3), "stride": stride,
-                    "p_drowsy": round(p_drowsy, 4), "p_yawning": round(p_yawning, 4),
-                    "p_distracted": round(p_distracted, 4),
-                    "smooth_drowsy": round(smooth_d, 4),
-                    "smooth_yawning": round(smooth_y, 4),
-                    "smooth_distracted": round(smooth_pd, 4),
-                    "z_drowsy": round(z_d, 4), "z_yawning": round(z_y, 4),
-                    "state": state, "distracted": int(distracted),
-                })
-        if writer is not None:
-            colour = {"alert": (0, 200, 0), "drowsy": (0, 165, 255),
-                      "yawning": (0, 0, 255)}.get(last_state, (180, 180, 180))
-            if last_distracted:
-                colour = (0, 0, 255)
-            label = f"{last_state}" + (" | distracted" if last_distracted else "")
-            cv2.putText(frame, label, (20, 42),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1.0, colour, 2, cv2.LINE_AA)
+                alarms = alarm_rule.update(state, distracted)
+                for head in HEADS:
+                    row[f"p_{head}"] = round(scores[head].raw_prob, 6)
+                    row[f"smooth_{head}"] = round(scores[head].smooth_prob, 6)
+                    row[f"score_{head}"] = round(scores[head].score, 6)
+            rows.append({
+                **row, "state": state, "distracted": int(distracted),
+                **{f"{kind}_alarm": int(getattr(alarms, kind)) for kind in HEADS},
+            })
+        if args.video is not None and not args.no_video:
+            if writer is None:
+                height, width = frame.shape[:2]
+                writer = cv2.VideoWriter(
+                    str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
+            raised = [kind for kind in HEADS if getattr(alarms, kind)]
+            cv2.putText(frame, " | ".join(raised or ["alert"]), (20, 42),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1.0,
+                        (0, 0, 255) if raised else (0, 200, 0), 2, cv2.LINE_AA)
             writer.write(frame)
-        index += 1
-    if capture is not None:
-        capture.release()
     if writer is not None:
         writer.release()
+        print(f"Video: {output}")
 
-    csv_path = output.with_suffix(".csv")
     if rows:
+        csv_path = output.with_suffix(".csv")
         with csv_path.open("w", newline="", encoding="utf-8") as handle:
-            csv_writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+            csv_writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
             csv_writer.writeheader()
             csv_writer.writerows(rows)
-        print(f"Processed samples: {len(rows)} | stride {stride} | CSV: {csv_path}")
-    if args.video is not None:
-        print(f"Video: {output}")
+        print(f"Processed samples: {len(rows)} | CSV: {csv_path}")
 
 
 def main() -> None:
     args = parse_args()
-    if args.video is None and args.image is None:
-        raise SystemExit("provide --video or --image")
+    if args.video is None and args.image is None and args.frames_dir is None:
+        raise SystemExit("provide --video, --image or --frames-dir")
+    if args.fold is None:
+        source = args.video or args.image or args.frames_dir
+        args.fold = fold_for_video(source) or DEFAULT_FOLD
     config = load_config(args.config, args.fold)
     device = get_device(args.device)
     print(f"Device: {describe_device(device)} | fold {args.fold}")

@@ -25,7 +25,7 @@
       "eye224",
       "mouth224"
     ],
-    "checkpoint_source": "checkpoints\\distraction_final\\f6_gated_ebsqrt.pt"
+    "checkpoint_source": "checkpoints/distraction_folds/fold_{fold}.pt"
   },
   "checkpoints": [
     {
@@ -35,11 +35,11 @@
         "drowsy": 0.1575,
         "yawning": 1.67
       },
-      "distraction_threshold": 0.592,
+      "distraction_threshold": 0.62,
       "distraction_gates": [
-        0.5944221019744873,
-        0.20397348701953888,
-        0.20160448551177979
+        0.538385808467865,
+        0.20118531584739685,
+        0.26042884588241577
       ]
     },
     {
@@ -49,11 +49,11 @@
         "drowsy": 0.1365,
         "yawning": 1.49
       },
-      "distraction_threshold": 0.592,
+      "distraction_threshold": 0.61,
       "distraction_gates": [
-        0.5944221019744873,
-        0.20397348701953888,
-        0.20160448551177979
+        0.5831277966499329,
+        0.20439490675926208,
+        0.21247728168964386
       ]
     },
     {
@@ -63,11 +63,11 @@
         "drowsy": 0.1575,
         "yawning": 1.24
       },
-      "distraction_threshold": 0.592,
+      "distraction_threshold": 0.59,
       "distraction_gates": [
-        0.5944221019744873,
-        0.20397348701953888,
-        0.20160448551177979
+        0.552746593952179,
+        0.21474741399288177,
+        0.23250596225261688
       ]
     },
     {
@@ -77,11 +77,11 @@
         "drowsy": 0.17850000000000002,
         "yawning": 1.75
       },
-      "distraction_threshold": 0.592,
+      "distraction_threshold": 0.63,
       "distraction_gates": [
-        0.5944221019744873,
-        0.20397348701953888,
-        0.20160448551177979
+        0.5736215114593506,
+        0.2244563102722168,
+        0.2019221931695938
       ]
     },
     {
@@ -91,11 +91,11 @@
         "drowsy": 0.1365,
         "yawning": 1.92
       },
-      "distraction_threshold": 0.592,
+      "distraction_threshold": 0.61,
       "distraction_gates": [
-        0.5944221019744873,
-        0.20397348701953888,
-        0.20160448551177979
+        0.569057047367096,
+        0.2024976909160614,
+        0.2284451574087143
       ]
     }
   ]

@@ -36,6 +36,7 @@ for _path in (str(SRC_ROOT), str(THESIS_ROOT)):
         sys.path.insert(0, _path)
 
 import dual_metrics  # noqa: E402
+from hybrid.alarm import selection_scoring  # noqa: E402
 import rule_distraction_cv as rdc  # noqa: E402
 from rule_distraction_error_analysis import (  # noqa: E402
     _load_annotation_masks,
@@ -198,6 +199,7 @@ def _fmt(value: object, digits: int = 3) -> str:
     return f"{number:.{digits}f}" if math.isfinite(number) else "-"
 
 
+@selection_scoring()
 def main() -> None:
     started = time.time()
     folds = rdc.load_folds(rdc.FOLDS_PATH)

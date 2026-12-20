@@ -120,6 +120,19 @@ class RuleSyncTests(unittest.TestCase):
                 set(heads["distracted"].rule_expert.features), distraction)
 
 
+class CnnThresholdTests(unittest.TestCase):
+    def test_gate_ignores_the_cnn_fold_threshold(self) -> None:
+        """The CNN threshold differs per fold; the gate must not see that."""
+        results = []
+        for threshold in (0.59, 0.63):
+            score = CnnScore(0.7, 0.7, 0.7, threshold)
+            idle = CnnScore(0.05, 0.05, 0.05, 0.5)
+            cnn = {"drowsy": idle, "yawning": idle, "distracted": score}
+            outputs = drive(HybridSystem(CONFIG, 4, fps=FPS), 0, 150, cnn=cnn)
+            results.append([o.heads["distracted"]["p_final"] for o in outputs])
+        self.assertEqual(results[0], results[1])
+
+
 class FallbackTests(unittest.TestCase):
     def setUp(self) -> None:
         self.system = HybridSystem(CONFIG, 4, fps=FPS)
@@ -159,8 +172,10 @@ class FallbackTests(unittest.TestCase):
         before = drive(self.system, 450, 300, cnn=cnn_scores(drowsy=0.99), ear=0.05)
         self.assertEqual(before[-1].state, "drowsy")
         lost = drive(self.system, 750, 60, face=False)
-        self.assertFalse(lost[0].distracted and lost[0].face_lost)
-        self.assertTrue(lost[1].face_lost and lost[1].distracted)
+        # Samples are 1/3 s apart; the face counts as lost after the rules' wait.
+        wait = math.floor(live_distraction_params(4)["pose_dwell_s"] * 3) + 1
+        self.assertFalse(any(output.face_lost for output in lost[:wait]))
+        self.assertTrue(lost[wait].face_lost and lost[wait].distracted)
         self.assertEqual(lost[-1].state, "alert")
         back = drive(self.system, 810, 90, cnn=cnn_scores())
         self.assertFalse(back[0].face_lost)

@@ -38,9 +38,8 @@ from wfml_config import (
 from wfml_model import build_binary_head
 
 FORMAT_VERSION = "unified_driver_model_v1"
-DISTRACTION_CHECKPOINT = (
-    PROJECT_ROOT / "checkpoints" / "distraction_final" / "f6_gated_ebsqrt.pt"
-)
+# One distraction model per fold, the same models as in the offline tables.
+DISTRACTION_FOLD_DIR = PROJECT_ROOT / "checkpoints" / "distraction_folds"
 MERGED_DIR = PROJECT_ROOT / "checkpoints" / "unified"
 DEFAULT_DROWSINESS_CONFIG = (
     PROJECT_ROOT / "experiments" / "whole_frame_multilabel" / "results"
@@ -185,7 +184,7 @@ class UnifiedDriverModel(nn.Module):
         device: str | torch.device = "cpu",
         *,
         config_path: Path | None = None,
-        distraction_checkpoint: Path = DISTRACTION_CHECKPOINT,
+        distraction_checkpoint: Path | None = None,
         pretrained: bool = True,
     ) -> "UnifiedDriverModel":
         device = torch.device(device)
@@ -195,7 +194,8 @@ class UnifiedDriverModel(nn.Module):
         mouth_ckpt = torch.load(
             fold_dir / "mouth_yawn.pt", map_location=device, weights_only=False)
         distraction_ckpt = torch.load(
-            distraction_checkpoint, map_location=device, weights_only=False)
+            distraction_checkpoint or DISTRACTION_FOLD_DIR / f"fold_{fold}.pt",
+            map_location=device, weights_only=False)
 
         eye_head = build_binary_head(
             feature_dim=int(eye_ckpt["feature_dim"]),

@@ -67,6 +67,7 @@ from wfml_config import (
     WINDOW_FRAMES,
 )
 from wfml_data import load_dense_features, load_manifest
+from alarm_rule import ALARM_SAMPLES
 from wfml_evaluate import run_events
 from wfml_metrics import binary_metrics, multiclass_report
 from wfml_model import load_binary_head_checkpoint
@@ -76,9 +77,6 @@ WINDOW = max(1, int(WINDOW_FRAMES))
 Z_GRID = tuple(round(-5.0 + 0.01 * index, 2) for index in range(1001))
 STD_FLOOR = 1e-4
 FPR_BUDGETS = (0.05, 0.10, 0.15)
-# Event counting uses the same sustained rule as the final report table:
-# a predicted event must last at least 2 samples (0.67 s at 3 fps).
-EVENT_MIN_PRED_FRAMES = 2
 
 STATE_CLASSES = ("alert", "drowsy", "yawning")
 STATE_INDEX = {name: index for index, name in enumerate(STATE_CLASSES)}
@@ -923,9 +921,9 @@ def write_markdown(path: Path, summary: Sequence[dict], events: dict,
     lines += [
         "## Event level (primary protocol: " + primary + ")",
         "",
-        "A predicted event must last at least "
-        f"{EVENT_MIN_PRED_FRAMES} samples "
-        f"(0.67 s at 3 fps), matching the final report rule.",
+        f"An alarm needs {ALARM_SAMPLES['drowsy']} drowsy or "
+        f"{ALARM_SAMPLES['yawning']} yawning samples in a row (3 fps) and counts "
+        "from the sample that confirms it, as in the live system.",
         "",
         "| event | total | detected | detected rate | median lag (s) | median recovery (s) |",
         "|---|---:|---:|---:|---:|---:|",
@@ -1135,8 +1133,7 @@ def main() -> None:
     baseline = "official_raw_f1" if official else "raw_causal_f1"
     primary_records = [row for row in records if row["protocol"] == primary]
     event_metrics = {
-        primary: run_events(primary_records, fps=SAMPLE_FPS,
-                            min_pred_frames=EVENT_MIN_PRED_FRAMES)
+        primary: run_events(primary_records, fps=SAMPLE_FPS, alarm_rule=True)
     }
     for name in (
         baseline,
@@ -1147,7 +1144,7 @@ def main() -> None:
     ):
         event_metrics[name] = run_events(
             [row for row in records if row["protocol"] == name], fps=SAMPLE_FPS,
-            min_pred_frames=EVENT_MIN_PRED_FRAMES)
+            alarm_rule=True)
 
     write_csv(out / "records.csv", records)
     write_csv(out / "per_fold.csv", per_fold)

@@ -23,6 +23,7 @@ from typing import Dict, Iterable, Optional, Sequence
 
 import numpy as np
 
+from alarm_rule import state_event_masks
 from metrics import plot_confusion_matrix
 from wfml_config import RESULTS_DIR
 from wfml_metrics import (
@@ -473,14 +474,14 @@ def plot_per_fold(per_fold: Dict[str, list[dict]], output_path: Path) -> None:
 
 
 def run_events(rows: Sequence[dict], fps: float = 3.0,
-               min_pred_frames: int = 1) -> dict:
+               min_pred_frames: int = 1, alarm_rule: bool = False) -> dict:
     """Event-level drowsy/yawn metrics derived from the sampled predictions.
 
     ``min_pred_frames`` applies the sustained-prediction rule: a run of
     predicted frames shorter than this many samples is discarded before
     matching against ground-truth events.  The default of 1 preserves the
-    original any-frame behaviour; the real-time drowsiness report uses 2
-    frames so its event counts match the final report.
+    original any-frame behaviour.  ``alarm_rule`` uses the shared alarm rule of
+    the live system instead, as the real-time drowsiness report does.
     """
     by_session: dict[str, list[dict]] = defaultdict(list)
     for row in rows:
@@ -526,12 +527,14 @@ def run_events(rows: Sequence[dict], fps: float = 3.0,
         times = [row["timestamp"] for row in session_rows]
         gt_drowsy = [row["y_drowsy"] if row["m_drowsy"] else 0 for row in session_rows]
         gt_yawn = [row["y_yawning"] if row["m_yawning_loose"] else 0 for row in session_rows]
-        pred_drowsy = sustained(
-            [1 if row["state_pred"] == "drowsy" else 0 for row in session_rows],
-            min_pred_frames)
-        pred_yawn = sustained(
-            [1 if row["state_pred"] == "yawning" else 0 for row in session_rows],
-            min_pred_frames)
+        if alarm_rule:
+            masks = state_event_masks([row["state_pred"] for row in session_rows])
+            pred_drowsy, pred_yawn = masks["drowsy"], masks["yawning"]
+        else:
+            pred_drowsy, pred_yawn = (
+                sustained([int(row["state_pred"] == state) for row in session_rows],
+                          min_pred_frames)
+                for state in ("drowsy", "yawning"))
 
         drowsy_events = [event for event in runs(gt_drowsy)
                          if times[event[1]] - times[event[0]] >= 0.8]

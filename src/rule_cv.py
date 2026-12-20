@@ -14,8 +14,8 @@ comparable:
   recording and is excluded, as in the drowsiness branch;
 * frame metrics are reported per fold (mean +/- sample SD, n=5), per driver
   (out-of-fold, n=13) and pooled, with the fold-majority baseline;
-* event metrics use the same rules as the final report (predicted run >= 0.67 s,
-  ground-truth event >= 0.8 s, alert episode >= 0.8 s);
+* event metrics use the same rules as the final report (the shared alarm rule
+  of ``hybrid/alarm.py``, ground-truth event >= 0.8 s, alert episode >= 0.8 s);
 * full and visible-only scores plus missed-due-to-not-seen accounting are
   written to ``dual_metrics.csv`` and the summary report (secondary diagnostic).
 
@@ -68,7 +68,10 @@ from typing import Iterable, Sequence
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 
+from hybrid.alarm import ALARM_SAMPLES, state_event_masks  # noqa: E402
 from rule_engine import (  # noqa: E402
     CLASSES,
     FPS_DEFAULT,
@@ -105,7 +108,6 @@ PREDICTIONS_DIR = DEEP_ROOT / "outputs" / "rule_based_cv"
 
 SAMPLE_FPS = 3.0
 EVENT_MIN_EVENT_SECONDS = 0.8
-EVENT_MIN_PRED_FRAMES = 2
 FPR_BUDGET = 0.05
 MODES = ("native", "3fps")
 RULE_MODELS = (
@@ -316,10 +318,8 @@ def session_events(rows: Sequence[dict], states: Sequence[str]) -> dict:
     times = [float(row["timestamp"]) for row in rows]
     gt_drowsy = [bool(row["y_drowsy"]) and row["m_drowsy"] == 1 for row in rows]
     gt_yawn = [bool(row["y_yawning"]) and row["m_yawning_loose"] == 1 for row in rows]
-    pred_drowsy = sustained_mask([state == "drowsy" for state in states],
-                                 EVENT_MIN_PRED_FRAMES)
-    pred_yawn = sustained_mask([state == "yawning" for state in states],
-                               EVENT_MIN_PRED_FRAMES)
+    masks = state_event_masks(states)
+    pred_drowsy, pred_yawn = masks["drowsy"], masks["yawning"]
 
     drowsy_events, drowsy_detected, drowsy_within = score_events(
         times, gt_drowsy, pred_drowsy)
@@ -327,8 +327,7 @@ def session_events(rows: Sequence[dict], states: Sequence[str]) -> dict:
         times, gt_yawn, pred_yawn)
 
     alert_truth = [not (drowsy or yawn) for drowsy, yawn in zip(gt_drowsy, gt_yawn)]
-    pred_non_alert = sustained_mask([state != "alert" for state in states],
-                                    EVENT_MIN_PRED_FRAMES)
+    pred_non_alert = masks["any"]
     alert_episodes = 0
     alert_seconds = 0.0
     false_alarms_drowsy = false_alarms_yawn = false_alarms_any = 0
@@ -1161,8 +1160,8 @@ def markdown_report(results: Sequence[dict], summary_rows: Sequence[dict],
         "- The FPR-constrained selection uses the same evaluated candidate pool "
         "as the macro-F1 search. When the primary's inner drowsy FPR is already "
         "≤ 0.05, it selects the same thresholds (all native folds here).",
-        "- Event rules: a predicted run must last at least 2 samples (0.67 s "
-        "at 3 fps); ground-truth events and alert episodes must last at least "
+        "- Event rules: an alarm needs 3 drowsy or 2 yawning samples in a row "
+        "(3 fps) and counts from the confirming sample; ground-truth events and alert episodes must last at least "
         "0.8 s.",
         "",
     ]
@@ -1274,7 +1273,7 @@ def main() -> None:
             "fpr_budget": FPR_BUDGET,
             "sample_fps": SAMPLE_FPS,
             "event_min_event_seconds": EVENT_MIN_EVENT_SECONDS,
-            "event_min_pred_frames": EVENT_MIN_PRED_FRAMES,
+            "event_alarm_samples": dict(ALARM_SAMPLES),
             "search": {"grid": SEARCH_GRID, "samples": args.samples,
                        "seed": args.seed, "refinement_rounds": 2},
             "modes": modes,

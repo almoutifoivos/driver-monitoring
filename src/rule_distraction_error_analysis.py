@@ -35,7 +35,8 @@ for _path in (str(SRC_ROOT), str(THESIS_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from rule_cv import runs, safe_name, sustained_mask  # noqa: E402
+from hybrid.alarm import event_mask  # noqa: E402
+from rule_cv import runs, safe_name  # noqa: E402
 
 PREDICTIONS_PATH = (
     DEEP_ROOT / "outputs" / "rule_based_cv" / "distraction" / "predictions.csv"
@@ -53,7 +54,6 @@ THRESHOLDS_PATH = (
 
 SAMPLE_FPS = 3.0
 MIN_EVENT_SECONDS = 0.8
-MIN_PRED_FRAMES = 2
 
 ACT_TYPES = (
     "driver_actions/reach_side",
@@ -236,7 +236,7 @@ def analyze_target(
             [int(float(r.get("y_unobservable", 0))) == 1 for r in rows]
         )
         pred_raw = np.asarray([int(float(r.get("state_pred", 0))) == 1 for r in rows])
-        pred = np.asarray(sustained_mask(pred_raw, MIN_PRED_FRAMES), dtype=bool)
+        pred = np.asarray(event_mask(pred_raw, "distracted"), dtype=bool)
         visible = np.asarray(
             [int(float(r.get("visible", 1))) == 1 for r in rows], dtype=bool
         )
@@ -477,8 +477,8 @@ def write_error_analysis(
         "# Rule-based distraction: event-type failure analysis",
         "",
         "Scoped events are the strict camera-observable distraction events "
-        "(307/813 denominator). Detection uses the rule CV event rule (predicted "
-        "run >= 2 samples at 3 fps, truth >= 0.8 s). Event types come from the DMD "
+        "(307/813 denominator). Detection uses the rule CV event rule (alarm = 2 "
+        "samples in a row at 3 fps, truth >= 0.8 s). Event types come from the DMD "
         "distraction/gaze annotations overlapping the event interval; an event "
         "can carry several types, so per-type counts overlap. `gaze` events are "
         "eye/head off-road gaze annotations (including eye-only glances that a "

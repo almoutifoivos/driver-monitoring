@@ -1,0 +1,267 @@
+{
+  "note": "Held-out fold models of the offline distraction tables.",
+  "match_with_cv_scores": [
+    {
+      "fold": 1,
+      "test_rows": 7865,
+      "max_raw_difference": 0.0,
+      "max_smooth_difference": 0.0,
+      "changed_decisions": 0
+    },
+    {
+      "fold": 2,
+      "test_rows": 9742,
+      "max_raw_difference": 0.0,
+      "max_smooth_difference": 0.0,
+      "changed_decisions": 0
+    },
+    {
+      "fold": 3,
+      "test_rows": 7612,
+      "max_raw_difference": 0.0,
+      "max_smooth_difference": 0.0,
+      "changed_decisions": 0
+    },
+    {
+      "fold": 4,
+      "test_rows": 7131,
+      "max_raw_difference": 0.0,
+      "max_smooth_difference": 0.0,
+      "changed_decisions": 0
+    },
+    {
+      "fold": 5,
+      "test_rows": 7280,
+      "max_raw_difference": 0.0,
+      "max_smooth_difference": 0.0,
+      "changed_decisions": 0
+    }
+  ],
+  "folds": {
+    "1": {
+      "model": "F6_gated_ebsqrt",
+      "fold": 1,
+      "views": [
+        "face224",
+        "eye224",
+        "mouth224"
+      ],
+      "dims": [
+        1280,
+        1280,
+        1280
+      ],
+      "l2_normalize_views": true,
+      "threshold": 0.62,
+      "operating_point": "scoped_event_fa30",
+      "seed": 42,
+      "train_drivers": [
+        "gA_5",
+        "gB_6",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_28",
+        "gE_29",
+        "gZ_33",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "inner_drivers": [
+        "gB_10",
+        "gC_14"
+      ],
+      "test_drivers": [
+        "gA_1",
+        "gF_23"
+      ],
+      "best_epoch": 20,
+      "inner_auc": 0.9069074807557193,
+      "gates": [
+        0.538385808467865,
+        0.20118531584739685,
+        0.26042884588241577
+      ]
+    },
+    "2": {
+      "model": "F6_gated_ebsqrt",
+      "fold": 2,
+      "views": [
+        "face224",
+        "eye224",
+        "mouth224"
+      ],
+      "dims": [
+        1280,
+        1280,
+        1280
+      ],
+      "l2_normalize_views": true,
+      "threshold": 0.61,
+      "operating_point": "scoped_event_fa30",
+      "seed": 42,
+      "train_drivers": [
+        "gA_1",
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gE_28",
+        "gF_23",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "inner_drivers": [
+        "gB_6",
+        "gE_29"
+      ],
+      "test_drivers": [
+        "gC_13",
+        "gC_14",
+        "gZ_33"
+      ],
+      "best_epoch": 20,
+      "inner_auc": 0.9063971273917155,
+      "gates": [
+        0.5831277966499329,
+        0.20439490675926208,
+        0.21247728168964386
+      ]
+    },
+    "3": {
+      "model": "F6_gated_ebsqrt",
+      "fold": 3,
+      "views": [
+        "face224",
+        "eye224",
+        "mouth224"
+      ],
+      "dims": [
+        1280,
+        1280,
+        1280
+      ],
+      "l2_normalize_views": true,
+      "threshold": 0.59,
+      "operating_point": "scoped_event_fa30",
+      "seed": 42,
+      "train_drivers": [
+        "gA_1",
+        "gB_6",
+        "gB_9",
+        "gC_13",
+        "gC_14",
+        "gE_28",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "inner_drivers": [
+        "gA_5",
+        "gZ_36"
+      ],
+      "test_drivers": [
+        "gB_10",
+        "gB_7",
+        "gE_29"
+      ],
+      "best_epoch": 20,
+      "inner_auc": 0.9261518678147659,
+      "gates": [
+        0.552746593952179,
+        0.21474741399288177,
+        0.23250596225261688
+      ]
+    },
+    "4": {
+      "model": "F6_gated_ebsqrt",
+      "fold": 4,
+      "views": [
+        "face224",
+        "eye224",
+        "mouth224"
+      ],
+      "dims": [
+        1280,
+        1280,
+        1280
+      ],
+      "l2_normalize_views": true,
+      "threshold": 0.63,
+      "operating_point": "scoped_event_fa30",
+      "seed": 42,
+      "train_drivers": [
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gC_13",
+        "gC_14",
+        "gE_29",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "inner_drivers": [
+        "gA_1",
+        "gB_6"
+      ],
+      "test_drivers": [
+        "gB_9",
+        "gE_28",
+        "gZ_36"
+      ],
+      "best_epoch": 20,
+      "inner_auc": 0.8804108839357295,
+      "gates": [
+        0.5736215114593506,
+        0.2244563102722168,
+        0.2019221931695938
+      ]
+    },
+    "5": {
+      "model": "F6_gated_ebsqrt",
+      "fold": 5,
+      "views": [
+        "face224",
+        "eye224",
+        "mouth224"
+      ],
+      "dims": [
+        1280,
+        1280,
+        1280
+      ],
+      "l2_normalize_views": true,
+      "threshold": 0.61,
+      "operating_point": "scoped_event_fa30",
+      "seed": 42,
+      "train_drivers": [
+        "gA_1",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_28",
+        "gE_29",
+        "gZ_33",
+        "gZ_36"
+      ],
+      "inner_drivers": [
+        "gC_14",
+        "gF_23"
+      ],
+      "test_drivers": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "best_epoch": 20,
+      "inner_auc": 0.900027836262654,
+      "gates": [
+        0.569057047367096,
+        0.2024976909160614,
+        0.2284451574087143
+      ]
+    }
+  }
+}

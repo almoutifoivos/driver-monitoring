@@ -11,8 +11,8 @@ Outputs (under ``deep-learning-model/experiments/hybrid/rgh/features/``):
   (thresholds are global and identical across folds).
 * ``distraction_live_rule_fold{k}.npz``: pose, mouth and combined alarms of the
   live rule system (``hybrid.rule_live.RuleBasedSystem``) at the same rows,
-  plus ``reported``, its distraction output without the live-only yawn
-  suppression, which is the version reported for the rule-based system.
+  plus ``reported``, its distraction output, which is the one reported for the
+  rule-based system.
 
 Every feature is causal: the native stream is replayed frame by frame in order
 and only current/past values enter the rolling windows, dwell timers, baseline
@@ -55,8 +55,8 @@ from hybrid.features import (  # noqa: E402
     DistractionRuleFeatureExtractor,
     DrowsinessRuleFeatureExtractor,
 )
-from hybrid.hybrid_live import live_distraction_params, live_rule_features  # noqa: E402
-from hybrid.rule_live import MouthActivityMonitor, RuleBasedSystem  # noqa: E402
+from hybrid.hybrid_live import live_rule_features  # noqa: E402
+from hybrid.rule_live import RuleBasedSystem  # noqa: E402
 
 DEFAULT_CONFIG = DEEP_ROOT / "experiments" / "hybrid" / "config.json"
 DEFAULT_OUT = DEEP_ROOT / "experiments" / "hybrid" / "rgh" / "features"
@@ -213,7 +213,6 @@ def build_live_rule_features(fold: int, out_dir: Path) -> str:
     for position, (_, row) in enumerate(dist_rows):
         grouped[(row["driver"], row["session"])][int(row["frame_index"])] = position
 
-    params = live_distraction_params(fold)
     values = np.full(
         (len(dist_rows), len(DISTRACTION_LIVE_RULE_FEATURES)), np.nan,
         dtype=np.float32,
@@ -225,10 +224,6 @@ def build_live_rule_features(fold: int, out_dir: Path) -> str:
         if not cache_path.is_file():
             raise SystemExit(f"missing distraction native cache: {cache_path}")
         system = RuleBasedSystem(fold)
-        unsuppressed_mouth = MouthActivityMonitor(
-            params["mouth_z_threshold"], params["mouth_hold_s"],
-            params["mouth_min_duration_s"],
-        )
         found = 0
         for native_row in _read_native(cache_path):
             time_s = _float_or_nan(native_row.get("time_s"))
@@ -240,14 +235,13 @@ def build_live_rule_features(fold: int, out_dir: Path) -> str:
                 yaw=_float_or_nan(native_row.get("yaw")),
                 pitch=_float_or_nan(native_row.get("pitch")),
             )
-            mouth = unsuppressed_mouth.update(time_s, mar)
             position = by_frame.get(int(native_row["frame"]))
             if position is not None:
                 cues = live_rule_features(output)
                 values[position] = [
                     cues[name] for name in DISTRACTION_LIVE_RULE_FEATURES
                 ]
-                reported[position] = bool(output.pose.raw_state or mouth)
+                reported[position] = output.distracted
                 found += 1
         if found != len(by_frame):
             raise SystemExit(

@@ -53,6 +53,7 @@ for _path in (str(SRC_ROOT), str(THESIS_ROOT)):
     sys.path.insert(0, _path)
 
 import rgh_common as common  # noqa: E402
+from hybrid.alarm import selection_scoring  # noqa: E402
 import rule_cv as rc  # noqa: E402
 import rule_distraction_cv as rdc  # noqa: E402
 from hybrid import (  # noqa: E402
@@ -1122,6 +1123,7 @@ def distraction_event_f1(metrics: Mapping[str, object]) -> float:
     )
 
 
+@selection_scoring()
 def tune_state_decoders(
     rows: Sequence[dict],
     sessions: Sequence[str],
@@ -1168,6 +1170,7 @@ def tune_state_decoders(
     }
 
 
+@selection_scoring()
 def tune_fused_state_decoders(
     rows: Sequence[dict],
     sessions: Sequence[str],
@@ -1210,6 +1213,7 @@ def tune_fused_state_decoders(
     }
 
 
+@selection_scoring()
 def tune_distraction_decoder(
     rows: Sequence[dict],
     sessions: Sequence[str],
@@ -2511,6 +2515,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+@selection_scoring()
 def run_fold(fold: int, config_path: Path, ablations: bool) -> dict:
     """Load and train one outer fold; folds do not depend on each other."""
     started = time.time()
@@ -2575,6 +2580,7 @@ def inner_checks(pooled: dict) -> list[dict]:
     ]
 
 
+@selection_scoring()
 def main() -> None:
     args = parse_args()
     aux = common.load_aux()

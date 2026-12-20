@@ -48,6 +48,7 @@ import rgh_common as common  # noqa: E402
 import rgh_select as rs  # noqa: E402
 import rule_cv as rc  # noqa: E402
 from hybrid import apply_decoder_offline  # noqa: E402
+from hybrid.alarm import state_event_masks  # noqa: E402
 
 SELECTED_CONFIG = (
     DEEP_ROOT / "experiments" / "rule_based_cv" / "rule_features"
@@ -227,7 +228,6 @@ def _fmt_ms(pair: tuple[float, float], digits: int = 3) -> str:
 
 def drowsy_detection_matrix(rows_states_by_fold: list[dict]) -> np.ndarray:
     matrix = np.zeros((3, 3), dtype=np.int64)
-    min_frames = rc.EVENT_MIN_PRED_FRAMES
     min_seconds = rc.EVENT_MIN_EVENT_SECONDS
     for fold in rows_states_by_fold:
         grouped_rows: dict[str, list[tuple[dict, str]]] = defaultdict(list)
@@ -246,12 +246,9 @@ def drowsy_detection_matrix(rows_states_by_fold: list[dict]) -> np.ndarray:
                 bool(row["y_yawning"]) and int(row["m_yawning_loose"]) == 1
                 for row in rows
             ], dtype=bool)
-            pred_drowsy = np.asarray(rc.sustained_mask(
-                [state == "drowsy" for state in states], min_frames
-            ), dtype=bool)
-            pred_yawn = np.asarray(rc.sustained_mask(
-                [state == "yawning" for state in states], min_frames
-            ), dtype=bool)
+            masks = state_event_masks(states)
+            pred_drowsy = np.asarray(masks["drowsy"], dtype=bool)
+            pred_yawn = np.asarray(masks["yawning"], dtype=bool)
             for start, end in _runs(gt_drowsy):
                 if times[end] - times[start] < min_seconds:
                     continue
@@ -497,7 +494,8 @@ def plot_event_matrix(data: dict) -> None:
     figure.text(
         0.5, -0.03,
         "Rows = true event/episode, columns = predicted event class; diagonal = recall. "
-        "Predicted events sustained >= 2 frames; ground-truth events/episodes >= 0.8 s.\n"
+        "Alarm = 3 samples in a row (drowsy) or 2 (yawning, distraction), counted from the "
+        "confirming sample; ground-truth events/episodes >= 0.8 s.\n"
         "Distraction rule = head pose or mouth activity.",
         ha="center", va="top", fontsize=8.2, color="#555555",
     )

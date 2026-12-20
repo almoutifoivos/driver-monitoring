@@ -42,7 +42,6 @@ import csv
 import math
 import os
 import sys
-from collections import deque
 from pathlib import Path
 
 
@@ -68,17 +67,16 @@ for _path in (str(THESIS_ROOT), str(DEEP_SRC)):
     sys.path.insert(0, _path)
 
 from drowsiness_realtime_predict import (  # noqa: E402
-    CausalEWMA,
-    CausalZ,
+    CnnStream,
     DEFAULT_CONFIG,
-    _crop_tensor,
+    face_crops,
     load_config as load_cnn_config,
     load_models,
+    score_crops,
 )
 from face import FaceLocator  # noqa: E402
 from hybrid import (  # noqa: E402
     HEADS,
-    drowsiness_state_from_alarms,
     ear_from_landmarks,
     ears_from_landmarks,
     gaze_from_landmarks,
@@ -86,12 +84,10 @@ from hybrid import (  # noqa: E402
     mar_from_landmarks,
 )
 from hybrid.hybrid_live import (  # noqa: E402
-    CnnScore,
     HybridSystem,
     live_distraction_params,
     resolve_fold,
 )
-from regions import eye_region, mouth_region  # noqa: E402
 from utils import describe_device, get_device  # noqa: E402
 from wfml_config import PROJECT_ROOT, SAMPLING_PROFILE, SAMPLE_FPS  # noqa: E402
 
@@ -155,6 +151,9 @@ SAMPLE_FIELDS = [
     "distracted_alarm",
     "final_state",
     "final_distracted",
+    "raised_drowsy",
+    "raised_yawning",
+    "raised_distracted",
     "face_lost",
     "ear",
     "ear_left",
@@ -182,6 +181,9 @@ SAMPLE_FIELDS = [
     "rule_mouth_active",
     "rule_state",
     "rule_distracted",
+    "rule_raised_drowsy",
+    "rule_raised_yawning",
+    "rule_raised_distracted",
 ]
 RULE_FIELDS = [
     "frame",
@@ -258,6 +260,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-frames", type=int, default=0,
                         help="Stop after this many decoded frames (0 = all).")
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--no-video", action="store_true",
+                        help="Write the CSV only.")
     parser.add_argument("--rule-log", type=Path, default=None,
                         help="Optional CSV log of rule monitor values on every native frame.")
     parser.add_argument("--device", type=str, default="auto")
@@ -307,36 +311,9 @@ def head_pose_from_landmarks(
     return pitch, yaw
 
 
-def cnn_probabilities_from_face(
-    model,
-    frame: np.ndarray,
-    box: tuple[int, int, int, int] | None,
-    landmarks: list[tuple[float, float]] | None,
-    device: torch.device,
-) -> tuple[float, float, float, bool, bool, bool]:
-    """Score both CNN branches using an already-located face."""
-    if box is None or landmarks is None:
-        return (float("nan"), float("nan"), float("nan"), False, False, False)
-    eye = eye_region(frame, landmarks)
-    mouth = mouth_region(frame, landmarks)
-    x1, y1, x2, y2 = box
-    face = frame[max(0, y1):max(1, y2), max(0, x1):max(1, x2)]
-    has_eye = eye is not None and bool(eye.size)
-    has_mouth = mouth is not None and bool(mouth.size)
-    has_face = bool(face.size)
-    if not has_eye or not has_mouth or not has_face:
-        return (float("nan"), float("nan"), float("nan"),
-                has_eye, has_mouth, has_face)
-    face_tensor = _crop_tensor(face, device)
-    eye_tensor = _crop_tensor(eye, device)
-    mouth_tensor = _crop_tensor(mouth, device)
-    with torch.inference_mode():
-        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor)
-        eye_prob = output["p_drowsy"][0].item()
-        mouth_prob = output["p_yawning"][0].item()
-        dist_prob = output["p_distracted"][0].item()
-    return (float(eye_prob), float(mouth_prob), float(dist_prob),
-            has_eye, has_mouth, has_face)
+def _raised(row: dict) -> list[str]:
+    """Alarms raised at this sample by the shared alarm rule."""
+    return [head for head in HEADS if row.get(f"raised_{head}")]
 
 
 def _draw_overlay(
@@ -352,24 +329,22 @@ def _draw_overlay(
 ) -> None:
     if box is not None:
         colour = (0, 200, 0)
-        if row is not None and (
-            row.get("final_distracted") or row.get("final_state", "alert") != "alert"
-        ):
+        if row is not None and _raised(row):
             colour = (0, 0, 255)
         cv2.rectangle(frame, (box[0], box[1]), (box[2], box[3]), colour, 2)
     if row is None:
         cv2.putText(frame, "RGH | waiting for first CNN sample", (20, 42),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.85, (200, 200, 200), 2, cv2.LINE_AA)
         return
-    if row.get("final_distracted") or row.get("final_state") in ("drowsy", "yawning"):
+    raised = _raised(row)
+    if raised:
         colour = (0, 0, 255)
     elif not row.get("cnn_available"):
         colour = (0, 165, 255)
     else:
         colour = (0, 200, 0)
-    status = str(row.get("final_state", "alert")) + (
-        " | distracted" if row.get("final_distracted") else ""
-    ) + (" | no face" if row.get("no_face") else "")
+    status = " | ".join(raised or ["alert"]) + (
+        " | no face" if row.get("no_face") else "")
     cv2.putText(frame, status.upper(), (20, 42), cv2.FONT_HERSHEY_SIMPLEX,
                 1.0, colour, 2, cv2.LINE_AA)
     notes = (
@@ -387,70 +362,6 @@ def _draw_overlay(
     )
     cv2.putText(frame, metrics, (20, 98), cv2.FONT_HERSHEY_SIMPLEX,
                 0.5, (230, 230, 230), 1, cv2.LINE_AA)
-
-
-class CnnStream:
-    """CNN smoothing, z-scores and CNN-only decision.
-
-    Same steps as ``drowsiness_realtime_predict.run``.
-    """
-
-    def __init__(self, config: dict, distraction_threshold: float) -> None:
-        self.config = config
-        self.distraction_threshold = float(distraction_threshold)
-        window = max(1, int(config.get("window_frames", 2)))
-        warmup = max(1, int(config.get("warmup_frames", 30)))
-        self._buffers = {head: deque(maxlen=window) for head in HEADS}
-        self._z = {
-            head: CausalZ(config[f"fallback_mean_{head}"],
-                          config[f"fallback_std_{head}"], warmup)
-            for head in ("drowsy", "yawning")
-        }
-        self._gate_ewma = CausalEWMA(
-            config["fallback_mean_drowsy"], config["fallback_std_drowsy"],
-            float(config.get("ewma_half_life_frames", 45.0)),
-        ) if config.get("drowsy_z_gate_transform") == "ewma" else None
-
-    def clear(self) -> None:
-        """Forget the smoothing window, so scores never mix across a gap."""
-        for buffer in self._buffers.values():
-            buffer.clear()
-
-    def update(
-        self, probabilities: dict[str, float]
-    ) -> tuple[dict[str, CnnScore], str, bool]:
-        """Return (score per head, CNN-only state, CNN-only distraction)."""
-        smooth = {}
-        for head, value in probabilities.items():
-            self._buffers[head].append(value)
-            smooth[head] = float(np.mean(self._buffers[head]))
-        causal_z = {
-            head: tracker.update(smooth[head]) for head, tracker in self._z.items()
-        }
-        score = {"distracted": smooth["distracted"]}
-        for head in ("drowsy", "yawning"):
-            raw = self.config.get(f"{head}_transform", "z_expanding") == "raw"
-            score[head] = smooth[head] if raw else causal_z[head]
-        threshold = {
-            "drowsy": float(self.config["threshold_drowsy"]),
-            "yawning": float(self.config["threshold_yawning"]),
-            "distracted": self.distraction_threshold,
-        }
-        hit = {head: score[head] >= threshold[head] for head in HEADS}
-        z_gate = self.config.get("drowsy_z_gate")
-        if z_gate is not None:
-            gate_score = (
-                self._gate_ewma.update(smooth["drowsy"])
-                if self._gate_ewma is not None else causal_z["drowsy"]
-            )
-            hit["drowsy"] = hit["drowsy"] and gate_score >= float(z_gate)
-        scores = {
-            head: CnnScore(probabilities[head], smooth[head], score[head],
-                           threshold[head])
-            for head in HEADS
-        }
-        state = drowsiness_state_from_alarms(hit["drowsy"], hit["yawning"])
-        return scores, state, bool(hit["distracted"])
 
 
 def run(args, config: dict, model, device: torch.device, rule_config) -> None:
@@ -491,7 +402,7 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
     output = args.output or (
         OUTPUT_DIR / f"hybrid_rt_{Path(args.video or args.image).stem}.mp4")
     output.parent.mkdir(parents=True, exist_ok=True)
-    if args.video is not None:
+    if args.video is not None and not args.no_video:
         width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
         height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
         writer = cv2.VideoWriter(
@@ -550,15 +461,14 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
             probabilities = dict.fromkeys(HEADS, float("nan"))
             has_eye = has_mouth = has_face = False
             if is_sample:
-                (probabilities["drowsy"], probabilities["yawning"],
-                 probabilities["distracted"],
-                 has_eye, has_mouth, has_face) = cnn_probabilities_from_face(
-                    model, frame, box, landmarks, device)
+                crops = face_crops(frame, box, landmarks)
+                probabilities = dict(zip(HEADS, score_crops(model, crops, device)))
+                has_face = box is not None
+                has_eye = crops is not None
+                has_mouth = landmarks is not None
                 if all(math.isfinite(value) for value in probabilities.values()):
                     cnn_scores, cnn_state, cnn_distracted = cnn_stream.update(
                         probabilities)
-                else:
-                    cnn_stream.clear()
             output_now = system.update(
                 timestamp, face_found=face_found, ear=ear, mar=mar,
                 yaw=yaw, pitch=pitch, gaze_x=gaze_x, gaze_y=gaze_y,
@@ -650,6 +560,12 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
                     "final_state": output_now.state,
                     "final_distracted": int(output_now.distracted),
                     "face_lost": int(output_now.face_lost),
+                    "raised_drowsy": int(output_now.alarms.drowsy),
+                    "raised_yawning": int(output_now.alarms.yawning),
+                    "raised_distracted": int(output_now.alarms.distracted),
+                    "rule_raised_drowsy": int(rule.alarms.drowsy),
+                    "rule_raised_yawning": int(rule.alarms.yawning),
+                    "rule_raised_distracted": int(rule.alarms.distracted),
                 }
                 for head in HEADS:
                     out = output_now.heads[head]
@@ -703,14 +619,11 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
             csv_writer = csv.DictWriter(handle, fieldnames=SAMPLE_FIELDS)
             csv_writer.writeheader()
             csv_writer.writerows(rows)
-        final_alerts = sum(
-            1 for row in rows
-            if row["final_distracted"] or row["final_state"] in ("drowsy", "yawning")
-        )
+        final_alerts = sum(1 for row in rows if _raised(row))
         print(f"Processed CNN samples: {len(rows)} | native frames: {index} | "
-              f"stride {stride} | final alerts: {final_alerts}")
+              f"stride {stride} | samples with an alarm: {final_alerts}")
         print(f"CSV: {csv_path}")
-    if args.video is not None:
+    if writer is not None:
         print(f"Video: {output}")
     if args.rule_log is not None:
         print(f"Rule log: {args.rule_log}")

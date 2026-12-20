@@ -86,7 +86,8 @@ from distraction_diagnosis_report import (
     counts_for_session,
     pooled_metrics,
 )
-from distraction_improve import MLP, runs, sustained_mask
+from alarm_rule import ALARM_SAMPLES, event_mask
+from distraction_improve import MLP, runs
 from distraction_observable_eval import scoped_event_metrics
 from distraction_scoped_threshold_eval import (
     evaluate as scoped_evaluate,
@@ -107,7 +108,7 @@ WINDOW = max(1, int(round(0.5 * SAMPLE_FPS)))
 OPERATING_POINTS = ("scoped_f1", "scoped_fpr05", "scoped_event_fa30")
 MATCHED_FA_TARGETS = (0.10, 0.18, 0.30)
 MIN_EVENT_SECONDS = 0.8
-MIN_PRED_FRAMES = 2
+MIN_PRED_FRAMES = ALARM_SAMPLES["distracted"]
 N_BOOT = 1000
 BOOT_SEED = 20261207
 PER_TYPE_FIELDS = (
@@ -837,10 +838,9 @@ def duration_event_counts(records: list[dict], threshold: float
         session_rows.sort(key=lambda row: row["frame_index"])
         times = np.asarray([row["timestamp"] for row in session_rows])
         truth = np.asarray([row["y_distracted"] == 1 for row in session_rows])
-        pred = sustained_mask(
-            np.asarray([row["p_smooth"] for row in session_rows]) >= threshold,
-            MIN_PRED_FRAMES,
-        )
+        pred = np.asarray(event_mask(
+            [row["p_smooth"] >= threshold for row in session_rows],
+            "distracted"), dtype=bool)
         for start, end in runs(truth):
             duration = float(times[end] - times[start])
             if duration < MIN_EVENT_SECONDS:
@@ -946,10 +946,9 @@ def per_type_counts(
         session_rows.sort(key=lambda row: row["frame_index"])
         times = np.asarray([row["timestamp"] for row in session_rows])
         truth = np.asarray([row["y_distracted"] == 1 for row in session_rows])
-        pred = sustained_mask(
-            np.asarray([row["p_smooth"] for row in session_rows]) >= threshold,
-            MIN_PRED_FRAMES,
-        )
+        pred = np.asarray(event_mask(
+            [row["p_smooth"] >= threshold for row in session_rows],
+            "distracted"), dtype=bool)
         masks = sessions.get(session, {})
         for start, end in runs(truth):
             if times[end] - times[start] < MIN_EVENT_SECONDS:

@@ -22,6 +22,7 @@ for _path in (str(SRC_ROOT), str(THESIS_ROOT)):
 
 import rule_cv as rc  # noqa: E402
 import rule_distraction_cv as rdc  # noqa: E402
+from hybrid.alarm import event_mask  # noqa: E402
 
 MANIFEST_PATH = DEEP_ROOT / "experiments" / "whole_frame_multilabel" / "manifest.csv"
 FOLDS_PATH = DEEP_ROOT / "experiments" / "whole_frame_multilabel" / "folds.json"
@@ -340,7 +341,7 @@ def mean_lag_drowsy(rows: Sequence[dict], states: Sequence[str],
         times = [float(rows[i]["timestamp"]) for i in indices]
         gt = [1 if int(rows[i][gt_key]) and int(rows[i][mask_key]) else 0 for i in indices]
         pred = [1 if states[i] == pred_class else 0 for i in indices]
-        pred = rc.sustained_mask(pred, rc.EVENT_MIN_PRED_FRAMES)
+        pred = event_mask(pred, target)
         for start, end in rc.runs(gt):
             if times[end] - times[start] < rc.EVENT_MIN_EVENT_SECONDS:
                 continue

@@ -23,7 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
-from distraction_improve import runs, sustained_mask
+from alarm_rule import event_mask
+from distraction_improve import runs
 from distraction_scoped_threshold_eval import (
     global_inner,
     select_thresholds,
@@ -33,7 +34,6 @@ from wfml_metrics import auroc
 
 OUT_DIR = RESULTS_DIR / "distraction_diagnosis"
 MIN_EVENT_SECONDS = 0.8
-MIN_PRED_FRAMES = 2
 N_BOOT = 1000
 SEED = 12345
 
@@ -104,8 +104,8 @@ def counts_for_session(rows: list[dict], threshold: float) -> dict:
     rows = sorted(rows, key=lambda row: row["frame_index"])
     times = np.asarray([row["timestamp"] for row in rows], dtype=np.float64)
     truth = np.asarray([row["y_distracted"] == 1 for row in rows], dtype=bool)
-    pred = sustained_mask(np.asarray([row["p_smooth"] for row in rows]) >= threshold,
-                          MIN_PRED_FRAMES)
+    pred = np.asarray(event_mask(
+        [row["p_smooth"] >= threshold for row in rows], "distracted"), dtype=bool)
     scorable = np.asarray([row["m_scorable"] == 1 and row["y_unobservable"] == 0
                            for row in rows], dtype=bool)
     unobservable = np.asarray([row["y_unobservable"] == 1 for row in rows], dtype=bool)

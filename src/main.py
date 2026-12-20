@@ -1,6 +1,7 @@
 import argparse
 import math
 import sys
+import time
 from pathlib import Path
 
 import cv2
@@ -216,6 +217,7 @@ def main():
 
     cv2.resizeWindow(WINDOW_NAME, display_w, display_h)
 
+    playback_start = time.perf_counter()
     while True:
         success, frame = camera.read()
         if not success:
@@ -374,9 +376,9 @@ def main():
                 ear=ear_value, mar=mar_value, yaw=raw_yaw, pitch=raw_pitch,
             )
             events = {
-                "Drowsy": output.state == "drowsy",
-                "Yawning": output.state == "yawning",
-                "Distracted": output.distracted,
+                "Drowsy": output.alarms.drowsy,
+                "Yawning": output.alarms.yawning,
+                "Distracted": output.alarms.distracted,
                 "  Head turned": output.pose_active,
                 "  Mouth active": output.mouth_active,
                 "  Face not visible": output.face_lost,
@@ -426,7 +428,9 @@ def main():
 
         cv2.imshow(WINDOW_NAME, frame)
 
-        delay = max(1, int(1000 / fps))
+        # Wait only for the time left until the next frame is due.
+        next_due = playback_start + frame_count / fps
+        delay = max(1, int(1000 * (next_due - time.perf_counter())))
         if cv2.waitKey(delay) & 0xFF == ord("q"):
             break
 

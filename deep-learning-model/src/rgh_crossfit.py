@@ -66,6 +66,7 @@ from distraction_multicrop_fusion import (  # noqa: E402
     predict_binary,
 )
 from hybrid import fold_driver_splits, nested_driver_groups  # noqa: E402
+from hybrid.hybrid_live import DISTRACTION_MARGIN_REFERENCE  # noqa: E402
 from utils import describe_device, get_device, seed_everything  # noqa: E402
 from wfml_config import (  # noqa: E402
     CHECKPOINT_DIR,
@@ -109,7 +110,7 @@ DISTRACTION_SEED = 42
 # Fixed reference for the gate's score-margin input.  It is the same for every
 # row and the gate standardises its inputs, so its value has no effect on the
 # fused decision.  It is not the CNN's decision threshold.
-DISTRACTION_THRESHOLD = 0.59
+DISTRACTION_THRESHOLD = DISTRACTION_MARGIN_REFERENCE
 NESTED_GROUPS = 5
 
 

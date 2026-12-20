@@ -1,7 +1,8 @@
-"""Pack the V2 drowsiness heads and final distraction head into merged checkpoints.
+"""Pack each fold's drowsiness and distraction heads into merged checkpoints.
 
 Each merged checkpoint contains all trained heads + deployment configs for one
-drowsiness fold and reuses the single frozen MobileNetV4-ConvSmall backbone.
+fold, none of them trained on that fold's test drivers, and reuses the single
+frozen MobileNetV4-ConvSmall backbone.
 The original checkpoints and evaluation artifacts are not modified.
 
 Run from ``deep-learning-model``::
@@ -17,7 +18,7 @@ import json
 from pathlib import Path
 
 from unified_driver_model import (
-    DISTRACTION_CHECKPOINT,
+    DISTRACTION_FOLD_DIR,
     FORMAT_VERSION,
     MERGED_DIR,
     UnifiedDriverModel,
@@ -28,7 +29,7 @@ from wfml_config import MODEL_NAME
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folds", type=str, default="1,2,3,4,5",
-                        help="Comma-separated drowsiness fold numbers.")
+                        help="Comma-separated fold numbers.")
     parser.add_argument("--out-dir", type=Path, default=MERGED_DIR)
     parser.add_argument("--device", type=str, default="cpu")
     return parser.parse_args()
@@ -74,9 +75,11 @@ def main() -> None:
         "distraction_branch": {
             "head": "F6_gated_ebsqrt",
             "views": ["face224", "eye224", "mouth224"],
-            "checkpoint_source": str(DISTRACTION_CHECKPOINT.relative_to(
-                DISTRACTION_CHECKPOINT.parents[2]
-            )),
+            "checkpoint_source": (
+                DISTRACTION_FOLD_DIR.relative_to(
+                    DISTRACTION_FOLD_DIR.parents[1]).as_posix()
+                + "/fold_{fold}.pt"
+            ),
         },
         "checkpoints": outputs,
     }

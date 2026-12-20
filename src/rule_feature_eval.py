@@ -42,6 +42,7 @@ for _path in (str(SRC_ROOT), str(THESIS_ROOT)):
     sys.path.insert(0, _path)
 
 import rgh_common as common  # noqa: E402
+from hybrid.alarm import selection_scoring  # noqa: E402
 import rgh_select as rs  # noqa: E402
 from hybrid import DecoderParams, apply_decoder_offline  # noqa: E402
 
@@ -411,6 +412,9 @@ def select_from_inner(
     }
 
 
+# The whole script compares and picks rule variants, so it keeps the scoring
+# they were picked with.
+@selection_scoring()
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only-folds", default="1,2,3,4,5")

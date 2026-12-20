@@ -83,8 +83,10 @@ class LiveRuleTests(unittest.TestCase):
 
     def test_face_loss_is_distraction(self) -> None:
         system = RuleBasedSystem(4, fps=30.0)
-        outputs = [system.update(i / 30, face_found=False) for i in range(15)]
-        self.assertFalse(outputs[0].distracted)
+        wait = round(system.params["pose_dwell_s"] * 30)
+        outputs = [system.update(i / 30, face_found=False)
+                   for i in range(wait + 3)]
+        self.assertFalse(any(output.distracted for output in outputs[:wait - 1]))
         self.assertTrue(outputs[-1].distracted and outputs[-1].face_lost)
         self.assertEqual(outputs[-1].state, "alert")
 
@@ -134,7 +136,7 @@ class LiveRuleTests(unittest.TestCase):
             folds.add(fold)
             outputs = replay(
                 OUTPUTS / "distraction" / "native" / cache_name(driver, session),
-                fold, suppress_yawns=False)
+                fold)
             for row in items:
                 self.assertEqual(
                     int(outputs[int(row["frame_index"])].distracted),

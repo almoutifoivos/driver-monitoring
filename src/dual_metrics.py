@@ -23,10 +23,11 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
+from hybrid.alarm import event_mask, state_event_masks
+
 STATE_CLASSES = ("alert", "drowsy", "yawning")
 STATE_INDEX = {name: index for index, name in enumerate(STATE_CLASSES)}
 EVENT_MIN_EVENT_SECONDS = 0.8
-EVENT_MIN_PRED_FRAMES = 2
 SAMPLE_FPS = 3.0
 
 
@@ -157,21 +158,10 @@ def _drowsiness_event_block(
             and int(rows[i].get("m_yawning_loose", 0) or 0) == 1
             for i in indices
         ]
-        pred_drowsy_full = np.asarray(
-            rc.sustained_mask([s == "drowsy" for s in session_states],
-                              EVENT_MIN_PRED_FRAMES),
-            dtype=bool,
-        )
-        pred_yawn_full = np.asarray(
-            rc.sustained_mask([s == "yawning" for s in session_states],
-                              EVENT_MIN_PRED_FRAMES),
-            dtype=bool,
-        )
-        pred_non_alert_full = np.asarray(
-            rc.sustained_mask([s != "alert" for s in session_states],
-                              EVENT_MIN_PRED_FRAMES),
-            dtype=bool,
-        )
+        masks = state_event_masks(session_states)
+        pred_drowsy_full = np.asarray(masks["drowsy"], dtype=bool)
+        pred_yawn_full = np.asarray(masks["yawning"], dtype=bool)
+        pred_non_alert_full = np.asarray(masks["any"], dtype=bool)
         pred_drowsy_vis = pred_drowsy_full & session_visible
         pred_yawn_vis = pred_yawn_full & session_visible
         pred_non_alert_vis = pred_non_alert_full & session_visible
@@ -470,9 +460,7 @@ def distraction_dual_metrics(
         indices.sort(key=lambda i: int(rows[i]["frame_index"]))
         times = np.asarray([float(rows[i]["timestamp"]) for i in indices])
         truth = y[indices]
-        pred_sess = np.asarray(
-            rdc.sustained_mask(pred[indices], rdc.MIN_PRED_FRAMES), dtype=bool
-        )
+        pred_sess = np.asarray(event_mask(pred[indices], "distracted"), dtype=bool)
         visible_sess = vis[indices]
         mask_sess = scorable[indices]
         unobs_sess = unobservable[indices]

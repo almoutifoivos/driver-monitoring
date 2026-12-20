@@ -5,10 +5,12 @@
   "protocol": "Per-fold thresholds selected on the non-test drivers only; written before the fold's test drivers were scored, once.",
   "criteria": {
     "objective": "max frame macro-F1",
-    "frame_fpr_budget": 0.133,
-    "event_tolerance_vs_published_rule": 0.02
+    "frame_fpr_budget": "FPR of the fold's head-pose-only rule",
+    "pose_only_event_fa_budget": 0.3,
+    "event_tolerance_vs_pose_only_rule": 0.02
   },
   "grid": {
+    "pose_only": "yaw x pitch x dwell x hold of rule_temporal_fix",
     "yaw": [
       40.0,
       45.0,
@@ -67,72 +69,72 @@
       "frame": {
         "rows": 18140,
         "positives": 8955,
-        "accuracy": 0.7253583241455347,
-        "macro_f1": 0.7141111081965508,
-        "precision": 0.8555575442992661,
-        "recall": 0.5337800111669458,
-        "fpr": 0.08786064235166031,
-        "alert_precision": 0.667410180833267,
-        "alert_recall": 0.9121393576483396
+        "accuracy": 0.7002205071664829,
+        "macro_f1": 0.680018280273014,
+        "precision": 0.8800518694618543,
+        "recall": 0.45471803461753213,
+        "fpr": 0.06042460533478498,
+        "alert_precision": 0.6386442684822023,
+        "alert_recall": 0.939575394665215
       },
       "event": {
         "scoped_events": 169,
         "scoped_events_total": 446,
-        "detected": 111,
-        "event_recall": 0.6568047337278107,
-        "event_within_1s": 0.5029585798816568,
-        "event_coverage_50": 0.4260355029585799,
+        "detected": 91,
+        "event_recall": 0.5384615384615384,
+        "event_within_1s": 0.33727810650887574,
+        "event_coverage_50": 0.3136094674556213,
         "alert_episodes": 406,
-        "false_alarms": 133,
-        "event_false_alarm_rate": 0.3275862068965517,
-        "event_false_alarms_per_min": 2.6064235166031566,
+        "false_alarms": 102,
+        "event_false_alarm_rate": 0.2512315270935961,
+        "event_false_alarms_per_min": 1.9989112683723456,
         "alert_seconds": 3061.6666666666674,
-        "median_lag": 0.33599999999999985
+        "median_lag": 0.671999999999997
       }
     },
     "folds": {
       "1": {
         "yaw_threshold": 60.0,
-        "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
-        "pose_hold_s": 0.35,
+        "pitch_threshold": 20.0,
+        "pose_dwell_s": 0.75,
+        "pose_hold_s": 0.0,
         "mouth_z_threshold": 5.0,
-        "mouth_hold_s": 1.4,
+        "mouth_hold_s": 0.35,
         "mouth_min_duration_s": 0.0
       },
       "2": {
-        "yaw_threshold": 50.0,
-        "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
-        "pose_hold_s": 0.35,
-        "mouth_z_threshold": 3.0,
-        "mouth_hold_s": 0.35,
-        "mouth_min_duration_s": 0.5
-      },
-      "3": {
         "yaw_threshold": 60.0,
-        "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
+        "pitch_threshold": 30.0,
+        "pose_dwell_s": 0.35,
         "pose_hold_s": 0.35,
         "mouth_z_threshold": 4.0,
         "mouth_hold_s": 0.35,
         "mouth_min_duration_s": 0.0
       },
-      "4": {
-        "yaw_threshold": 50.0,
-        "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
-        "pose_hold_s": 0.35,
-        "mouth_z_threshold": 3.5,
+      "3": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 15.0,
+        "pose_dwell_s": 0.75,
+        "pose_hold_s": 0.0,
+        "mouth_z_threshold": 4.0,
         "mouth_hold_s": 0.35,
         "mouth_min_duration_s": 0.5
       },
+      "4": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 30.0,
+        "pose_dwell_s": 0.35,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 3.0,
+        "mouth_hold_s": 0.7,
+        "mouth_min_duration_s": 1.0
+      },
       "5": {
         "yaw_threshold": 60.0,
-        "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
+        "pitch_threshold": 20.0,
+        "pose_dwell_s": 0.75,
         "pose_hold_s": 0.35,
-        "mouth_z_threshold": 3.5,
+        "mouth_z_threshold": 5.0,
         "mouth_hold_s": 0.35,
         "mouth_min_duration_s": 0.0
       }
@@ -146,24 +148,31 @@
       ],
       "params": {
         "yaw_threshold": 60.0,
-        "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
+        "pitch_threshold": 20.0,
+        "pose_dwell_s": 0.75,
         "pose_hold_s": 0.35,
-        "mouth_z_threshold": 5.0,
-        "mouth_hold_s": 1.4,
-        "mouth_min_duration_s": 0.0
+        "mouth_z_threshold": 3.5,
+        "mouth_hold_s": 0.7,
+        "mouth_min_duration_s": 1.0
       },
       "selection": {
-        "macro_f1": 0.7035631539883086,
-        "recall": 0.544276277280709,
-        "fpr": 0.12776871065516437,
-        "event_recall": 0.7261410788381742,
-        "event_false_alarm_rate": 0.3881578947368421,
+        "macro_f1": 0.6564660225556103,
+        "recall": 0.4318086796554896,
+        "fpr": 0.08836558638377244,
+        "event_recall": 0.5394190871369294,
+        "event_false_alarm_rate": 0.3059210526315789,
         "event_guard": true,
-        "within_fpr_budget": 99,
-        "passing_event_guard": 51,
-        "current_event_recall": 0.6390041493775933,
-        "current_event_false_alarm_rate": 0.38651315789473684
+        "pose_only_params": [
+          40.0,
+          20.0,
+          0.75,
+          0.35
+        ],
+        "fpr_budget": 0.1102821170435999,
+        "within_fpr_budget": 84,
+        "passing_event_guard": 56,
+        "current_event_recall": 0.4190871369294606,
+        "current_event_false_alarm_rate": 0.2894736842105263
       }
     },
     "2": {
@@ -173,25 +182,32 @@
         "gZ_33"
       ],
       "params": {
-        "yaw_threshold": 50.0,
+        "yaw_threshold": 60.0,
         "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
-        "pose_hold_s": 0.35,
-        "mouth_z_threshold": 5.0,
-        "mouth_hold_s": 0.7,
+        "pose_dwell_s": 0.35,
+        "pose_hold_s": 0.0,
+        "mouth_z_threshold": 4.0,
+        "mouth_hold_s": 0.35,
         "mouth_min_duration_s": 0.0
       },
       "selection": {
-        "macro_f1": 0.7143255578820644,
-        "recall": 0.5387886150642138,
-        "fpr": 0.09519839946648882,
-        "event_recall": 0.7149321266968326,
-        "event_false_alarm_rate": 0.34026465028355385,
+        "macro_f1": 0.714655362546152,
+        "recall": 0.5217806317250955,
+        "fpr": 0.07377459153051016,
+        "event_recall": 0.583710407239819,
+        "event_false_alarm_rate": 0.2948960302457467,
         "event_guard": true,
-        "within_fpr_budget": 145,
-        "passing_event_guard": 8,
-        "current_event_recall": 0.7194570135746606,
-        "current_event_false_alarm_rate": 0.332703213610586
+        "pose_only_params": [
+          40.0,
+          25.0,
+          0.35,
+          0.0
+        ],
+        "fpr_budget": 0.10978659553184394,
+        "within_fpr_budget": 119,
+        "passing_event_guard": 33,
+        "current_event_recall": 0.583710407239819,
+        "current_event_false_alarm_rate": 0.29867674858223064
       }
     },
     "3": {
@@ -203,23 +219,30 @@
       "params": {
         "yaw_threshold": 60.0,
         "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
-        "pose_hold_s": 0.35,
-        "mouth_z_threshold": 5.0,
-        "mouth_hold_s": 0.7,
+        "pose_dwell_s": 0.5,
+        "pose_hold_s": 0.0,
+        "mouth_z_threshold": 6.0,
+        "mouth_hold_s": 1.4,
         "mouth_min_duration_s": 0.0
       },
       "selection": {
-        "macro_f1": 0.6701412781911613,
-        "recall": 0.46371534960695077,
-        "fpr": 0.10045381124528882,
-        "event_recall": 0.6758893280632411,
-        "event_false_alarm_rate": 0.3564516129032258,
+        "macro_f1": 0.6524945210529832,
+        "recall": 0.4335953661563922,
+        "fpr": 0.09945388816244904,
+        "event_recall": 0.5770750988142292,
+        "event_false_alarm_rate": 0.3096774193548387,
         "event_guard": true,
-        "within_fpr_budget": 96,
-        "passing_event_guard": 29,
-        "current_event_recall": 0.6245059288537549,
-        "current_event_false_alarm_rate": 0.3596774193548387
+        "pose_only_params": [
+          40.0,
+          25.0,
+          0.5,
+          0.0
+        ],
+        "fpr_budget": 0.11422198292439042,
+        "within_fpr_budget": 88,
+        "passing_event_guard": 50,
+        "current_event_recall": 0.40711462450592883,
+        "current_event_false_alarm_rate": 0.2903225806451613
       }
     },
     "4": {
@@ -229,25 +252,32 @@
         "gZ_36"
       ],
       "params": {
-        "yaw_threshold": 50.0,
+        "yaw_threshold": 60.0,
         "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
+        "pose_dwell_s": 0.5,
         "pose_hold_s": 0.35,
-        "mouth_z_threshold": 4.0,
+        "mouth_z_threshold": 3.0,
         "mouth_hold_s": 0.7,
-        "mouth_min_duration_s": 0.5
+        "mouth_min_duration_s": 1.0
       },
       "selection": {
-        "macro_f1": 0.6816807135404224,
-        "recall": 0.4855125995239268,
-        "fpr": 0.10564853556485355,
-        "event_recall": 0.6837944664031621,
-        "event_false_alarm_rate": 0.3523809523809524,
+        "macro_f1": 0.6750343179622758,
+        "recall": 0.45678404333907907,
+        "fpr": 0.08368200836820083,
+        "event_recall": 0.5177865612648221,
+        "event_false_alarm_rate": 0.29523809523809524,
         "event_guard": true,
-        "within_fpr_budget": 132,
-        "passing_event_guard": 29,
-        "current_event_recall": 0.6640316205533597,
-        "current_event_false_alarm_rate": 0.3349206349206349
+        "pose_only_params": [
+          40.0,
+          25.0,
+          0.5,
+          0.35
+        ],
+        "fpr_budget": 0.09974596533173939,
+        "within_fpr_budget": 97,
+        "passing_event_guard": 51,
+        "current_event_recall": 0.4743083003952569,
+        "current_event_false_alarm_rate": 0.28095238095238095
       }
     },
     "5": {
@@ -259,23 +289,30 @@
       "params": {
         "yaw_threshold": 60.0,
         "pitch_threshold": 25.0,
-        "pose_dwell_s": 0.25,
+        "pose_dwell_s": 0.5,
         "pose_hold_s": 0.35,
-        "mouth_z_threshold": 5.0,
-        "mouth_hold_s": 1.4,
-        "mouth_min_duration_s": 0.0
+        "mouth_z_threshold": 3.0,
+        "mouth_hold_s": 0.7,
+        "mouth_min_duration_s": 1.0
       },
       "selection": {
-        "macro_f1": 0.7004117878271852,
-        "recall": 0.5347529128163921,
-        "fpr": 0.12054941682013505,
-        "event_recall": 0.6615384615384615,
-        "event_false_alarm_rate": 0.3679092382495948,
+        "macro_f1": 0.6681708341961268,
+        "recall": 0.453836882282041,
+        "fpr": 0.08832105586249232,
+        "event_recall": 0.5538461538461539,
+        "event_false_alarm_rate": 0.3095623987034036,
         "event_guard": true,
-        "within_fpr_budget": 115,
-        "passing_event_guard": 19,
-        "current_event_recall": 0.6653846153846154,
-        "current_event_false_alarm_rate": 0.3549432739059968
+        "pose_only_params": [
+          40.0,
+          25.0,
+          0.5,
+          0.35
+        ],
+        "fpr_budget": 0.11348987108655617,
+        "within_fpr_budget": 106,
+        "passing_event_guard": 44,
+        "current_event_recall": 0.4653846153846154,
+        "current_event_false_alarm_rate": 0.29821717990275526
       }
     }
   }

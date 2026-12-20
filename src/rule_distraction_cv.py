@@ -74,10 +74,14 @@ from rule_cv import (  # noqa: E402
     mean_sd,
     runs,
     safe_name,
-    sustained_mask,
     write_csv,
 )
 from hybrid import CausalPoseCalibrator, fit_pose_fallback  # noqa: E402
+from hybrid.alarm import (  # noqa: E402
+    ALARM_SAMPLES,
+    event_mask,
+    selection_scoring,
+)
 
 THESIS_ROOT = _THESIS_ROOT
 DEEP_ROOT = THESIS_ROOT / "deep-learning-model"
@@ -100,7 +104,6 @@ TEMP_ROOT = DEEP_ROOT / "outputs" / "rule_based_cv" / "distraction" / "_tmp"
 SAMPLE_FPS = 3.0
 NATIVE_FPS = 29.76
 MIN_EVENT_SECONDS = 0.8
-MIN_PRED_FRAMES = 2
 EVENT_FA_BUDGET = 0.30
 DEFAULT_YAW = 20.0
 DEFAULT_PITCH = 18.0
@@ -744,8 +747,7 @@ def scoped_event_metrics(rows: Sequence[dict], prediction: np.ndarray,
         ]
         mask = np.asarray([value[0] for value in values], dtype=bool)
         unobservable = np.asarray([value[1] for value in values], dtype=bool)
-        pred = np.asarray(sustained_mask(prediction[indices], MIN_PRED_FRAMES),
-                          dtype=bool)
+        pred = np.asarray(event_mask(prediction[indices], "distracted"), dtype=bool)
         alert_seconds += float((~truth).sum()) / SAMPLE_FPS
 
         for start, end in runs(truth):
@@ -831,6 +833,7 @@ def candidate_metrics(inner: Sequence[Session], params: tuple[float, float, floa
     return combined_metrics(inner, predictions)
 
 
+@selection_scoring()
 def search_thresholds(inner: Sequence[Session], mode: str,
                       relative: bool = False) -> dict:
     candidates = [(yaw, pitch, duration)
@@ -1152,6 +1155,7 @@ def run_mode(mode: str, sessions: Sequence[Session], folds: dict,
             "global_inner_drivers": global_inner_drivers}
 
 
+@selection_scoring()
 def relative_rule_decision(result: dict) -> dict:
     """Inner-only acceptance check for the calibrated relative-pose rule.
 
@@ -1461,7 +1465,7 @@ def main() -> None:
             "event_fa_budget": EVENT_FA_BUDGET,
             "sample_fps": SAMPLE_FPS,
             "min_event_seconds": MIN_EVENT_SECONDS,
-            "min_pred_frames": MIN_PRED_FRAMES,
+            "min_pred_frames": ALARM_SAMPLES["distracted"],
             "grid": {"yaw": YAW_GRID, "pitch": PITCH_GRID,
                      "duration": DURATION_GRID,
                      "grace_native_frames": DEFAULT_GRACE,
@@ -1835,7 +1839,7 @@ def markdown_report(results: Sequence[dict], summary_rows: Sequence[dict],
         "leakage-free sensitivity.",
         "- Inner validation is two drivers per fold, matching the CNN "
         "protocol; fold-to-fold spread is part of the result.",
-        "- Event rule: predicted run ≥ 2 samples (0.67 s at 3 fps); ground-truth "
+        "- Event rule: alarm = 2 samples in a row at 3 fps, counted from the second; ground-truth "
         "event and alert episode ≥ 0.8 s.",
         "",
     ]

@@ -7,8 +7,10 @@ deterministic::
 
     distracted = head-pose rule OR mouth rule
 
-* Head pose: ``rule_distraction_cv.simulate_distraction`` unchanged (pitch,
-  dwell and hold stay at the published values); only yaw is re-selected.
+* Head pose: ``rule_distraction_cv.simulate_distraction`` unchanged.  Pitch,
+  dwell and hold come from a head-pose-only search on the same drivers as the
+  other settings (the grid and 0.30 event false-alarm budget of
+  ``rule_temporal_fix``); yaw is then re-selected together with the mouth cue.
 * Mouth: the mouth aspect ratio (MAR) relative to the driver's own neutral,
   ``mar_z = (MAR - median) / scale``, calibrated on the first 10 s of the
   session.  The cue is active while ``mar_z > on``, stays on for ``hold_s`` and
@@ -25,6 +27,11 @@ Protocol:
 * Step B (final): thresholds from all non-test drivers of each fold, written to
   ``pose_mouth_rule.json`` before the fold's test drivers are scored, once.
 
+No setting or budget of a fold uses its test drivers.  Two did before: pitch,
+dwell and hold were chosen on inner drivers pooled over the folds, and the frame
+FPR budget (0.133) was the published rule's FPR on the test drivers.  The budget
+is now the FPR of the fold's own head-pose-only rule on its selection drivers.
+
 Run from the repository root with the rule-based environment::
 
     .\\venv\\Scripts\\python.exe src\\rule_pose_mouth.py
@@ -38,8 +45,10 @@ import math
 import statistics as stats
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 from typing import Sequence
 
@@ -52,7 +61,9 @@ for _path in (str(THESIS_ROOT), str(THESIS_ROOT / "src")):
     sys.path.insert(0, _path)
 
 import rule_distraction_cv as rdc  # noqa: E402
+from hybrid.alarm import selection_scoring  # noqa: E402
 from hybrid.features import CausalScalarCalibrator  # noqa: E402
+from hybrid.rule_live import RuleBasedSystem  # noqa: E402
 from rule_distraction_error_analysis import (  # noqa: E402
     _load_annotation_masks,
     analyze_target,
@@ -75,8 +86,16 @@ YAW_GRID = (40.0, 45.0, 50.0, 60.0)
 MOUTH_ON_GRID = (2.5, 3.0, 3.5, 4.0, 5.0, 6.0, 7.0)
 MOUTH_HOLD_GRID = (0.35, 0.70, 1.40)
 MOUTH_MIN_DURATION_GRID = (0.0, 0.5, 1.0)
-FRAME_FPR_BUDGET = 0.133
 EVENT_TOLERANCE = 0.02
+
+# Head-pose-only search space: yaw, pitch, dwell, hold.
+POSE_GRID = tuple(
+    tuple(float(value) for value in params) for params in product(
+        rdc.YAW_GRID, rdc.PITCH_GRID,
+        (0.25, 0.35, 0.50, 0.75, 1.00), (0.0, 0.35, 0.67, 1.00))
+)
+EVENT_FA_BUDGET = rdc.EVENT_FA_BUDGET  # 0.30
+JOBS = 5
 
 
 # ---------------------------------------------------------------------------
@@ -169,9 +188,12 @@ class Params:
     mouth_on: float
     mouth_hold_s: float
     mouth_min_duration_s: float
+    pitch: float
+    pose_dwell_s: float
+    pose_hold_s: float
 
     def pose(self) -> tuple[float, float, float, float]:
-        return (self.yaw, *CURRENT_PARAMS[1:])
+        return self.yaw, self.pitch, self.pose_dwell_s, self.pose_hold_s
 
     def mouth(self) -> tuple[float, float, float]:
         return self.mouth_on, self.mouth_hold_s, self.mouth_min_duration_s
@@ -179,9 +201,9 @@ class Params:
     def to_dict(self) -> dict:
         return {
             "yaw_threshold": self.yaw,
-            "pitch_threshold": CURRENT_PARAMS[1],
-            "pose_dwell_s": CURRENT_PARAMS[2],
-            "pose_hold_s": CURRENT_PARAMS[3],
+            "pitch_threshold": self.pitch,
+            "pose_dwell_s": self.pose_dwell_s,
+            "pose_hold_s": self.pose_hold_s,
             "mouth_z_threshold": self.mouth_on,
             "mouth_hold_s": self.mouth_hold_s,
             "mouth_min_duration_s": self.mouth_min_duration_s,
@@ -189,7 +211,7 @@ class Params:
 
 
 GRID = tuple(
-    Params(yaw, on, hold, duration)
+    (yaw, on, hold, duration)
     for yaw in YAW_GRID for on in MOUTH_ON_GRID
     for hold in MOUTH_HOLD_GRID for duration in MOUTH_MIN_DURATION_GRID
 )
@@ -269,7 +291,7 @@ class Scorer:
     def event_rates(self, prediction: np.ndarray,
                     ids: Sequence[int]) -> tuple[float, float]:
         """Event recall and event false-alarm rate (fast path for the grid)."""
-        # Sustained = at least MIN_PRED_FRAMES (2) consecutive alarm rows.
+        # Sustained = at least 2 consecutive alarm rows, as in selection_scoring.
         follows = prediction.copy()
         follows[1:] &= prediction[:-1]
         follows[0] = False
@@ -294,18 +316,65 @@ class Scorer:
         )
 
 
+def load_sessions() -> tuple[dict, list[rdc.Session]]:
+    folds = rdc.load_folds(rdc.FOLDS_PATH)
+    sessions = rdc.build_sessions(
+        rdc.MANIFEST_PATH, rdc.CATALOG_PATH, rdc.AUX_PATH, folds,
+        rdc.DEFAULT_CACHE,
+    )
+    for session in sessions:
+        rdc.attach_native(session)
+    return folds, sessions
+
+
+def pose_predictions(grid: Sequence[tuple]) -> dict[tuple, np.ndarray]:
+    """Head-pose decisions of every session for some settings (one worker)."""
+    _, sessions = load_sessions()
+    return {
+        params: np.concatenate(
+            [rdc.predict(s, params, MODE) for s in sessions]).astype(bool)
+        for params in grid
+    }
+
+
+def fill_pose_grid(scorer: Scorer) -> None:
+    """Compute the head-pose grid once; every fold selects from it."""
+    with ProcessPoolExecutor(max_workers=JOBS) as pool:
+        for part in pool.map(pose_predictions,
+                             [POSE_GRID[i::JOBS] for i in range(JOBS)]):
+            scorer._pose.update(part)
+
+
+def select_pose(scorer: Scorer, drivers: set[str]) -> tuple[float, ...]:
+    """Head-pose-only rule: most events within the false-alarm budget."""
+    ids = scorer.session_ids(drivers)
+    mask = scorer.row_mask(ids)
+
+    def objective(params: tuple[float, ...]) -> tuple:
+        prediction = scorer.pose(params)
+        recall, false_alarms = scorer.event_rates(prediction, ids)
+        feasible = false_alarms <= EVENT_FA_BUDGET + 1e-12
+        return (feasible, recall if feasible else -false_alarms,
+                scorer.frame(prediction, mask)["macro_f1"], -false_alarms)
+
+    return max(POSE_GRID, key=objective)
+
+
+@selection_scoring()
 def select(scorer: Scorer, drivers: set[str]) -> dict:
     """Best candidate on ``drivers`` under the pre-declared criteria."""
     ids = scorer.session_ids(drivers)
     mask = scorer.row_mask(ids)
-    current = scorer.pose(CURRENT_PARAMS)
+    pose = select_pose(scorer, drivers)
+    current = scorer.pose(pose)
     base_recall, base_fa = scorer.event_rates(current, ids)
+    fpr_budget = scorer.frame(current, mask)["fpr"]
 
     candidates = []
-    for params in GRID:
+    for params in (Params(*values, *pose[1:]) for values in GRID):
         prediction = scorer.predict(params)
         frame = scorer.frame(prediction, mask)
-        if frame["fpr"] > FRAME_FPR_BUDGET + 1e-12:
+        if frame["fpr"] > fpr_budget + 1e-12:
             continue
         recall, false_alarms = scorer.event_rates(prediction, ids)
         candidates.append({
@@ -326,6 +395,8 @@ def select(scorer: Scorer, drivers: set[str]) -> dict:
     ))
     return {
         **best,
+        "pose_only_params": list(pose),
+        "fpr_budget": fpr_budget,
         "within_fpr_budget": len(candidates),
         "passing_event_guard": len(guarded),
         "current_event_recall": base_recall,
@@ -337,6 +408,7 @@ def select(scorer: Scorer, drivers: set[str]) -> dict:
 # Checks
 # ---------------------------------------------------------------------------
 
+@selection_scoring()
 def check_scope_and_baseline(scorer: Scorer) -> tuple[dict, dict]:
     everything = list(range(len(scorer.sessions)))
     frame, event = scorer.full(scorer.pose(CURRENT_PARAMS), everything)
@@ -354,6 +426,7 @@ def check_scope_and_baseline(scorer: Scorer) -> tuple[dict, dict]:
     return frame, event
 
 
+@selection_scoring()
 def check_rule(scorer: Scorer, selected: Sequence[Params],
                ids: Sequence[int]) -> None:
     """Streaming parity, causality and fast/official event-metric parity.
@@ -384,6 +457,27 @@ def check_rule(scorer: Scorer, selected: Sequence[Params],
             if not np.array_equal(part, whole[:cut]):
                 raise SystemExit(f"rule is not causal in {session.key}")
     print("check: streaming parity, causality and event-metric parity passed")
+
+
+def live_decisions(task: tuple[int, Path, list[int]]) -> np.ndarray:
+    """Distraction of the live rule system on one session's labelled frames.
+
+    The live system also has the yawn filter: a yawn is not taken for talking.
+    """
+    fold, path, frames = task
+
+    def number(row: dict, key: str) -> float:
+        return float(row[key]) if row[key] not in ("", None) else math.nan
+
+    system, decisions = RuleBasedSystem(fold), {}
+    with path.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            output = system.update(
+                number(row, "time_s"),
+                face_found=bool(int(float(row["face_found"] or 0))),
+                **{key: number(row, key) for key in ("ear", "mar", "yaw", "pitch")})
+            decisions[int(row["frame"])] = output.distracted
+    return np.asarray([decisions[frame] for frame in frames], dtype=bool)
 
 
 # ---------------------------------------------------------------------------
@@ -440,14 +534,10 @@ def category_rows(scorer: Scorer, prediction: np.ndarray, masks: dict,
 
 def main() -> None:
     started = time.time()
-    folds = rdc.load_folds(rdc.FOLDS_PATH)
-    sessions = rdc.build_sessions(
-        rdc.MANIFEST_PATH, rdc.CATALOG_PATH, rdc.AUX_PATH, folds,
-        rdc.DEFAULT_CACHE,
-    )
-    for session in sessions:
-        rdc.attach_native(session)
+    folds, sessions = load_sessions()
     scorer = Scorer(sessions)
+    fill_pose_grid(scorer)
+    print(f"head-pose grid: {len(POSE_GRID)} settings ({time.time() - started:.0f} s)")
     current = scorer.pose(CURRENT_PARAMS)
     current_frame, current_event = check_scope_and_baseline(scorer)
 
@@ -471,8 +561,9 @@ def main() -> None:
             {d for d, f in inner_fold.items() if f == fold}))
         held_out[mask] = scorer.predict(choice["params"])[mask]
     inner_ids = scorer.session_ids(set(inner_fold))
-    inner_current = scorer.full(current, inner_ids)
-    inner_new = scorer.full(held_out, inner_ids)
+    with selection_scoring():
+        inner_current = scorer.full(current, inner_ids)
+        inner_new = scorer.full(held_out, inner_ids)
     print(f"step A held-out inner macro-F1: {inner_current[0]['macro_f1']:.3f} "
           f"-> {inner_new[0]['macro_f1']:.3f}")
     if inner_new[0]["macro_f1"] <= inner_current[0]["macro_f1"]:
@@ -497,10 +588,12 @@ def main() -> None:
         ),
         "criteria": {
             "objective": "max frame macro-F1",
-            "frame_fpr_budget": FRAME_FPR_BUDGET,
-            "event_tolerance_vs_published_rule": EVENT_TOLERANCE,
+            "frame_fpr_budget": "FPR of the fold's head-pose-only rule",
+            "pose_only_event_fa_budget": EVENT_FA_BUDGET,
+            "event_tolerance_vs_pose_only_rule": EVENT_TOLERANCE,
         },
         "grid": {
+            "pose_only": "yaw x pitch x dwell x hold of rule_temporal_fix",
             "yaw": YAW_GRID, "mouth_on": MOUTH_ON_GRID,
             "mouth_hold_s": MOUTH_HOLD_GRID,
             "mouth_min_duration_s": MOUTH_MIN_DURATION_GRID,
@@ -526,12 +619,17 @@ def main() -> None:
     print(f"frozen thresholds -> {RULE_PATH}")
 
     # ---- Outer evaluation, once ----
-    outer = np.zeros(len(scorer.truth), dtype=bool)
+    unfiltered = np.zeros(len(scorer.truth), dtype=bool)
+    for fold in fold_ids:
+        mask = scorer.row_mask(scorer.session_ids(splits[fold][2]))
+        unfiltered[mask] = scorer.predict(choices[fold]["params"])[mask]
+    with ProcessPoolExecutor(max_workers=JOBS) as pool:
+        outer = np.concatenate(list(pool.map(live_decisions, [
+            (s.fold, s.cache_path, [int(row["frame_index"]) for row in s.rows])
+            for s in sessions])))
     per_fold = {}
     for fold in fold_ids:
         ids = scorer.session_ids(splits[fold][2])
-        mask = scorer.row_mask(ids)
-        outer[mask] = scorer.predict(choices[fold]["params"])[mask]
         per_fold[fold] = (scorer.full(current, ids), scorer.full(outer, ids))
     everything = list(range(len(sessions)))
     new_frame, new_event = scorer.full(outer, everything)
@@ -544,23 +642,27 @@ def main() -> None:
     PREDICTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
     rdc.write_csv(PREDICTIONS_PATH, predictions, list(predictions[0]))
 
-    published, proposed = "Head pose only (published)", "Head pose OR mouth"
+    published, proposed = "Head pose only (published)", "Head pose OR mouth (live rules)"
     lines = [
         "# Rule-based distraction: head pose OR mouth activity",
         "",
         "`distracted = head-pose rule OR mouth rule`. The mouth rule fires when "
         "the mouth opening (MAR) rises above the driver's own neutral, "
-        "calibrated on the first 10 s of the session.",
+        "calibrated on the first 10 s of the session. It is ignored once a yawning "
+        "alarm has lasted 1 s, as in the live system; that delay was fixed during "
+        "development and not selected per fold.",
         "",
         "Thresholds are selected per fold on non-test drivers only (highest frame "
-        f"macro-F1 with frame FPR <= {FRAME_FPR_BUDGET} and event metrics at most "
-        f"{EVENT_TOLERANCE} worse than the published rule), frozen in "
+        "macro-F1 with a frame FPR and event metrics no worse than the fold's own "
+        f"head-pose-only rule, events within {EVENT_TOLERANCE}), frozen in "
         "`pose_mouth_rule.json`, then scored once on the test folds.",
         "",
         "## Outer test folds, pooled",
         "", *METRIC_HEADER,
         metric_row(published, current_frame, current_event),
         metric_row(proposed, new_frame, new_event),
+        metric_row("The same without the yawn filter",
+                   *scorer.full(unfiltered, everything)),
         "",
         "## Outer test folds, mean ± SD over 5 folds",
         "",
@@ -578,10 +680,11 @@ def main() -> None:
         "",
         "## Per fold: frozen thresholds and outer result",
         "",
-        "| Fold | Test drivers | Yaw | Mouth z | Hold (s) | Min duration (s) | "
+        "| Fold | Test drivers | Yaw | Pitch | Dwell (s) | Pose hold (s) | Mouth z | "
+        "Hold (s) | Min duration (s) | "
         "Event guard met | Macro-F1 old -> new | Recall old -> new | "
         "FPR old -> new | Event recall old -> new | Event FA old -> new |",
-        "|---:|---|---:|---:|---:|---:|---|---|---|---|---|---|",
+        "|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|---|",
     ]
     for fold in fold_ids:
         params = choices[fold]["params"]
@@ -591,6 +694,7 @@ def main() -> None:
                   for k in ("event_recall", "event_false_alarm_rate")]
         lines.append(
             f"| {fold} | {', '.join(sorted(splits[fold][2]))} | {params.yaw:.0f} | "
+            f"{params.pitch:.0f} | {params.pose_dwell_s} | {params.pose_hold_s} | "
             f"{params.mouth_on} | {params.mouth_hold_s} | "
             f"{params.mouth_min_duration_s} | "
             f"{'yes' if choices[fold]['event_guard'] else 'no'} | "
@@ -610,7 +714,7 @@ def main() -> None:
         "",
         "## Recall by DMD category, outer test folds (categories overlap)",
         "",
-        "Frame recall here counts sustained alarms (>= 2 rows) only.",
+        "Frame recall here counts alarms only (2 rows in a row).",
         "",
         "| Category | Positive frames | Frame recall old -> new | Events | "
         "Event recall old -> new |",
@@ -634,9 +738,8 @@ def main() -> None:
         "",
         "- The mouth cue detects talking, not the phone. It helps because DMD "
         "labels talking and phone calls as distraction.",
-        "- It also fires on yawns. The DMD distraction sessions scored here do "
-        "not include the yawning recordings, so these results do not show that; "
-        "live use needs yawn suppression.",
+        "- The distraction sessions do not include the yawning recordings, so "
+        "these results do not show how well the yawn filter works.",
         "- Outer DMD folds were inspected in earlier development and the cue was "
         "chosen on drivers that are test drivers in other folds. The never-inner "
         "table is the cleaner estimate; external data is still needed.",

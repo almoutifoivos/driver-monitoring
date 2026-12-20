@@ -194,7 +194,7 @@ def plot_tables(drowsy_folds: list[dict], distraction_folds: list[dict],
         "Rule only = live rule system. Frame FPR is alert FPR (any non-alert) for drowsiness "
         "and false-positive rate for distraction.\n"
         "False alarms are event-type-specific alert-episode rates (drowsy / yawning / distraction).\n"
-        "Event rule: predicted run ≥ 2 consecutive samples at 3 fps; ground-truth events and "
+        "Alarm = 3 samples in a row (drowsy) or 2 (yawning, distraction) at 3 fps; ground-truth events and "
         "alert episodes ≥ 0.8 s. Distraction scope is camera-observable and strict "
         f"({count(distracted, 'scoped_events')} / {count(distracted, 'scoped_events_total')} events).",
         ha="center", va="center", fontsize=10.5, color=MUTED, linespacing=1.6)

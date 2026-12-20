@@ -394,7 +394,7 @@ class DualMetricTests(unittest.TestCase):
             })
         for i in range(7, 11):
             visible[i] = False
-        for i in range(2, 4):
+        for i in range(2, 5):  # three in a row: the drowsy alarm rule
             states[i] = "drowsy"
         # Unseen yawn event is never predicted -> missed due to not seen.
         metrics = drowsiness_dual_metrics(rows, states, visibility=visible)

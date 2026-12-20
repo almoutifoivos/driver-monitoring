@@ -31,7 +31,8 @@ from pathlib import Path
 
 import numpy as np
 
-from distraction_improve import mean_sd, runs, sustained_mask
+from alarm_rule import event_mask
+from distraction_improve import mean_sd, runs
 from wfml_config import RESULTS_DIR, SAMPLE_FPS
 from wfml_metrics import average_precision, auroc, multiclass_report
 
@@ -41,7 +42,6 @@ REFERENCE = RESULTS_DIR / "predictions_face_aux.csv"
 REFERENCE_THRESHOLDS = RESULTS_DIR / "distraction_face_threshold" / "thresholds.csv"
 VARIANT_PREDICTIONS = OUT_DIR / "predictions.csv"
 MIN_EVENT_SECONDS = 0.8
-MIN_PRED_FRAMES = 2
 OPERATING_POINTS = ("fixed_0.5", "inner_f1", "inner_fpr05", "inner_fpr10")
 REFERENCE_COLUMNS = {
     "fixed_0.5": "raw_050",
@@ -154,7 +154,7 @@ def scoped_event_metrics(rows: list[dict], prediction: np.ndarray,
         ]
         mask = np.asarray([value[0] for value in values], dtype=bool)
         unobservable = np.asarray([value[1] for value in values], dtype=bool)
-        pred = sustained_mask(prediction[indices], MIN_PRED_FRAMES)
+        pred = np.asarray(event_mask(prediction[indices], "distracted"), dtype=bool)
         alert_seconds += float((~truth).sum()) / SAMPLE_FPS
 
         for start, end in runs(truth):

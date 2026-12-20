@@ -32,6 +32,7 @@ for _path in (str(SRC_ROOT), str(THESIS_ROOT)):
     sys.path.insert(0, _path)
 
 import rgh_common as common  # noqa: E402
+from hybrid.alarm import selection_scoring  # noqa: E402
 import rgh_select as rs  # noqa: E402
 from hybrid import (  # noqa: E402
     DISTRACTION_RULE_FEATURES,
@@ -353,6 +354,7 @@ def _median(values: Sequence[float]) -> float:
     return 0.5 * (ordered[middle - 1] + ordered[middle])
 
 
+@selection_scoring()
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fold", type=int, default=4, choices=(1, 2, 3, 4, 5))

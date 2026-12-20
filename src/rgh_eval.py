@@ -329,7 +329,7 @@ def current_cnn_distraction(
 def current_rule_distraction(
     aux: dict, data: rs.HeadData, visibility: Sequence[bool] | None = None,
 ) -> dict:
-    """The rule system's distraction branch as reported (no yawn suppression)."""
+    """The rule system's distraction branch as reported (live rules)."""
     prediction = np.asarray(data.reported_rule, dtype=bool)
     return {
         "prediction": prediction,
@@ -1152,7 +1152,7 @@ def write_summary(
         "inner-validation drivers only (`experiments/hybrid/selection.md`) and",
         "frozen before this outer evaluation.",
         "",
-        "Event rule: predicted run >= 2 consecutive samples at 3 fps, ground-truth",
+        "Alarm = 3 samples in a row (drowsy) or 2 (yawning, distraction) at 3 fps, counted from the confirming sample; ground-truth",
         "events and alert episodes >= 0.8 s. Distraction scope is camera-observable",
         "and strict (307/813 events). The CNN-only (current decoder) and rule-only",
         "rows reproduce the reported results of those systems (see sanity checks).",

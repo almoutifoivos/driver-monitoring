@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from .alarm import AlarmRule, Alarms
 from .config import HybridConfig
 from .features import DISTRACTION_LIVE_RULE_FEATURES
 from .rgh import HEADS, drowsiness_state_from_alarms
@@ -73,6 +74,12 @@ def check_rule_sync(config: HybridConfig, fold: int) -> None:
         )
 
 
+# The gate sees "score - reference" and was trained with this reference in every
+# fold.  The CNN's own per-fold threshold must not replace it: that would shift
+# the gate's input.
+DISTRACTION_MARGIN_REFERENCE = 0.59
+
+
 @dataclass(frozen=True)
 class CnnScore:
     """One head's CNN output at a sampled frame."""
@@ -91,6 +98,7 @@ class HybridOutput:
     cnn_available: bool
     heads: Mapping[str, Mapping[str, object]]
     rule: RuleOutput
+    alarms: Alarms  # shared alarm rule on the final decisions
 
 
 class HybridSystem:
@@ -114,6 +122,7 @@ class HybridSystem:
             head: config.new_rgh_runner(self.fold, head) for head in HEADS
         }
         self.last_rule: RuleOutput | None = None
+        self._alarm_rule = AlarmRule()
 
     def update(
         self,
@@ -161,7 +170,8 @@ class HybridSystem:
                 raw_prob=score.raw_prob,
                 smooth_prob=score.smooth_prob,
                 score=score.score,
-                threshold=score.threshold,
+                threshold=(DISTRACTION_MARGIN_REFERENCE if head == "distracted"
+                           else score.threshold),
                 rule_features=features[head],
                 has_eye=has_eye,
                 has_mouth=has_mouth,
@@ -171,15 +181,19 @@ class HybridSystem:
             )
         # A CNN score means the face was found, so it is not lost.
         face_lost = bool(rule.face_lost and cnn is None)
+        state = drowsiness_state_from_alarms(
+            bool(heads["drowsy"]["alarm"]), bool(heads["yawning"]["alarm"])
+        )
+        distracted = bool(heads["distracted"]["alarm"]) or face_lost
         return HybridOutput(
-            state=drowsiness_state_from_alarms(
-                bool(heads["drowsy"]["alarm"]), bool(heads["yawning"]["alarm"])
-            ),
-            distracted=bool(heads["distracted"]["alarm"]) or face_lost,
+            state=state,
+            distracted=distracted,
             face_lost=face_lost,
             cnn_available=cnn is not None,
             heads=heads,
             rule=rule,
+            alarms=self._alarm_rule.update(
+                state, distracted, face_found=face_found or cnn is not None),
         )
 
 

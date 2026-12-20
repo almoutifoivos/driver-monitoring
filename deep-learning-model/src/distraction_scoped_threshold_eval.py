@@ -37,6 +37,7 @@ import numpy as np
 import torch
 
 from distraction_improve import WINDOW
+from alarm_rule import selection_scoring
 from distraction_observable_eval import (
     frame_metrics,
     load_reference,
@@ -132,6 +133,7 @@ def choose_frame_threshold(rows: list[dict],
     return (best[1], best[2]) if best is not None else (1.0, {})
 
 
+@selection_scoring()
 def choose_event_threshold(rows: list[dict],
                            scorable: dict[tuple[str, int], tuple[int, int]],
                            fa_budget: float) -> tuple[float, dict]:
@@ -162,6 +164,7 @@ def global_inner(inner_by_fold: dict[int, list[dict]]) -> list[dict]:
     return output
 
 
+@selection_scoring()
 def select_thresholds(rows: list[dict],
                       scorable: dict[tuple[str, int], tuple[int, int]]) -> dict:
     return {

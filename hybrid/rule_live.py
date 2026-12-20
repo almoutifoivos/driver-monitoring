@@ -7,12 +7,11 @@ Runs the two frozen branches that are reported in the thesis, frame by frame:
 * distraction: head-pose rule OR mouth-activity rule OR face lost, stepped at
   the native frame rate.
 
-One thing is added for live use. Both branches run on the same video here, and
-a yawn also opens the mouth, so the mouth cue is ignored once the yawning alarm
+A yawn also opens the mouth, so the mouth cue is ignored once the yawning alarm
 has lasted ``YAWN_SUPPRESS_AFTER_S``. The delay matters: talking sets off short
-yawning alarms, and ignoring the mouth at once cost far more real detections
-(recall 0.368 instead of 0.475). Pass ``suppress_yawns=False`` for the exact
-offline rule (recall 0.504).
+yawning alarms, and ignoring the mouth at once loses far more real detections.
+It was fixed during development, not selected per fold. The reported results use
+the same filter; ``suppress_yawns=False`` turns it off.
 """
 
 from __future__ import annotations
@@ -23,6 +22,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .alarm import AlarmRule, Alarms
 from .config import load_config
 from .features import CausalScalarCalibrator, DrowsinessRuleFeatureExtractor
 from .monitor import DistractionMonitor, DistractionThresholds
@@ -108,6 +108,7 @@ class RuleOutput:
     calibrated: bool
     cues: DrowsinessSignal
     pose: DistractionSignal
+    alarms: Alarms  # shared alarm rule, counted on the 3 fps decision frames
 
 
 class RuleBasedSystem:
@@ -155,6 +156,8 @@ class RuleBasedSystem:
             self.params["mouth_min_duration_s"],
         )
         self._yawn_start: float | None = None
+        self._alarm_rule = AlarmRule()
+        self._alarms = Alarms()
 
     def update(
         self,
@@ -194,13 +197,19 @@ class RuleBasedSystem:
             self.mouth.clear()
             mouth_active = False
 
+        state = drowsiness_state_from_alarms(
+            self._alarm["drowsy"], self._alarm["yawning"]
+        )
+        distracted = bool(pose.raw_state or mouth_active)
+        if decide:
+            self._alarms = self._alarm_rule.update(
+                state, distracted, face_found=face_found)
+
         return RuleOutput(
-            state=drowsiness_state_from_alarms(
-                self._alarm["drowsy"], self._alarm["yawning"]
-            ),
+            state=state,
             p_drowsy=self._probability["drowsy"],
             p_yawning=self._probability["yawning"],
-            distracted=bool(pose.raw_state or mouth_active),
+            distracted=distracted,
             pose_active=bool(pose.pose_distracted),
             mouth_active=bool(mouth_active),
             face_lost=bool(pose.no_face_distracted),
@@ -208,4 +217,5 @@ class RuleBasedSystem:
             calibrated=self.mouth.calibrator.ready,
             cues=self.extractor.last_signal,
             pose=pose,
+            alarms=self._alarms,
         )
