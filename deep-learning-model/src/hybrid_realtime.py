@@ -24,10 +24,8 @@ the detector, the network and the output files.
 
 Without ``--fold``, a DMD video is scored by the fold that held its driver out,
 and any other video by fold 4, as in the live rule system.
-
-Only the drowsiness and yawning heads are held out this way. The CNN distraction
-head is one model trained on all DMD drivers and shared by every fold, so live
-distraction results on DMD videos are not held-out results.
+All its models, the CNN distraction head included, were trained without that
+driver.
 
 Example
 -------
