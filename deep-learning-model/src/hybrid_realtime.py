@@ -76,8 +76,6 @@ from drowsiness_realtime_predict import (  # noqa: E402
     load_models,
 )
 from face import FaceLocator  # noqa: E402
-from wfml_labels import ear_mar_from_landmarks  # noqa: E402
-from eye_aux import normalized_aux_from_landmarks  # noqa: E402
 from hybrid import (  # noqa: E402
     HEADS,
     drowsiness_state_from_alarms,
@@ -332,14 +330,8 @@ def cnn_probabilities_from_face(
     face_tensor = _crop_tensor(face, device)
     eye_tensor = _crop_tensor(eye, device)
     mouth_tensor = _crop_tensor(mouth, device)
-    height, width = frame.shape[:2]
-    ear, mar = ear_mar_from_landmarks(landmarks, width, height)
-    aux_np = normalized_aux_from_landmarks(ear, mar, getattr(model, "eye_aux_meta", None))
-    eye_aux = (torch.from_numpy(aux_np).to(device)
-               if aux_np is not None else None)
     with torch.inference_mode():
-        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor,
-                       eye_aux=eye_aux)
+        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor)
         eye_prob = output["p_drowsy"][0].item()
         mouth_prob = output["p_yawning"][0].item()
         dist_prob = output["p_distracted"][0].item()

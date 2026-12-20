@@ -213,11 +213,10 @@ def save_binary_head_checkpoint(
     test_drivers: Optional[Sequence[str]] = None,
     best_epoch: Optional[int] = None,
     metrics: Optional[Dict[str, object]] = None,
-    aux_meta: Optional[Dict[str, object]] = None,
 ) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
+    torch.save({
         "model_name": MODEL_NAME,
         "feature_dim": int(feature_dim),
         "label_names": list(label_names),
@@ -231,15 +230,7 @@ def save_binary_head_checkpoint(
         "test_drivers": list(test_drivers or []),
         "best_epoch": best_epoch,
         "metrics": metrics or {},
-    }
-    if aux_meta:
-        payload.update({
-            "aux_names": list(aux_meta["aux_names"]),
-            "aux_medians": list(aux_meta["aux_medians"]),
-            "aux_mean": list(aux_meta["aux_mean"]),
-            "aux_std": list(aux_meta["aux_std"]),
-        })
-    torch.save(payload, path)
+    }, path)
     return path
 
 

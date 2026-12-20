@@ -70,7 +70,6 @@ from wfml_data import load_dense_features, load_manifest
 from wfml_evaluate import run_events
 from wfml_metrics import binary_metrics, multiclass_report
 from wfml_model import load_binary_head_checkpoint
-from eye_aux import augment_eye_features, meta_from_checkpoint
 from wfml_normalized_eval import normalize_by_session
 
 WINDOW = max(1, int(WINDOW_FRAMES))
@@ -407,19 +406,17 @@ def fold_scores(fold: int, rows: list[dict], folds: dict, eye_features: np.ndarr
     inner_base = primary_indices(rows, info["inner_val_drivers"])
     test_base = primary_indices(rows, info["test_drivers"])
 
-    eye_head, eye_ckpt = load_binary_head_checkpoint(
+    eye_head, _ = load_binary_head_checkpoint(
         CHECKPOINT_DIR / "v2" / f"fold_{fold}" / "eye_state.pt", device)
     mouth_head, _ = load_binary_head_checkpoint(
         CHECKPOINT_DIR / "v2" / f"fold_{fold}" / "mouth_yawn.pt", device)
-    eye_input = augment_eye_features(
-        rows, eye_features, meta_from_checkpoint(eye_ckpt))
 
     inner_rows = [rows[index] for index in inner_base]
     test_rows = [rows[index] for index in test_base]
 
-    inner_closed = fill_scores(eye_head, eye_input, eye_has, inner_base, device)
+    inner_closed = fill_scores(eye_head, eye_features, eye_has, inner_base, device)
     inner_yawn = fill_scores(mouth_head, mouth_features, mouth_has, inner_base, device)
-    test_closed = fill_scores(eye_head, eye_input, eye_has, test_base, device)
+    test_closed = fill_scores(eye_head, eye_features, eye_has, test_base, device)
     test_yawn = fill_scores(mouth_head, mouth_features, mouth_has, test_base, device)
 
     # Label-specific inner views used for threshold tuning and fallback stats.

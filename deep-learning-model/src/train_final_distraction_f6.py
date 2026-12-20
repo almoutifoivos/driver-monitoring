@@ -48,6 +48,12 @@ DEFAULT_OUT = PROJECT_ROOT / "checkpoints" / "distraction_final" / "f6_gated_ebs
 CV_SUMMARY = (PROJECT_ROOT / "experiments" / "whole_frame_multilabel"
               / "results" / "distraction_final" / "summary.csv")
 THRESHOLD = 0.592
+DEPLOY_NOTE = (
+    "All-driver deployment fit. Threshold 0.592 is the mean global inner "
+    "scoped_event_fa30 threshold over five seeds; it pools drivers of all "
+    "folds, so it is for deployment only. The CV result is the held-out "
+    "estimate; its thresholds exclude each fold's test drivers."
+)
 CV_VARIANT = "F6_gated_ebsqrt"
 
 
@@ -70,19 +76,14 @@ def load_cv_metrics() -> dict:
     """Read the finalist's 5-seed CV row from the saved summary."""
     import csv
     import math
-    from collections import defaultdict
 
     with CV_SUMMARY.open(newline="", encoding="utf-8") as handle:
         rows = [
             row for row in csv.DictReader(handle)
             if row["model"] == CV_VARIANT
-            and row["threshold_scope"] == "global"
+            and row["threshold_scope"] == "nested"
             and row["operating_point"] == "scoped_event_fa30"
         ]
-    by_seed: dict[int, list[dict]] = defaultdict(list)
-    for row in rows:
-        by_seed[int(row["seed"])].append(row)
-
     keys = (
         "threshold", "frame_macro_f1", "frame_recall", "frame_fpr", "frame_auc",
         "event_event_recall", "event_within_1s", "event_coverage_50",
@@ -92,21 +93,12 @@ def load_cv_metrics() -> dict:
     for key in keys:
         values = [float(row[key]) for row in rows
                   if math.isfinite(float(row[key]))]
-        if key == "threshold":
-            # Threshold is per seed and constant across that seed's folds.
-            values = [
-                float(np.mean([float(row[key]) for row in seed_rows]))
-                for seed_rows in by_seed.values()
-            ]
-            basis = "seed"
-        else:
-            basis = "fold"
         output[key] = {
             "mean": float(np.mean(values)),
             "sd": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
-            "sd_basis": basis,
+            "sd_basis": "fold",
         }
-    output["seeds"] = sorted(by_seed)
+    output["seeds"] = sorted({int(row["seed"]) for row in rows})
     output["n_folds"] = int(len({int(row["fold"]) for row in rows}))
     output["n_cells"] = int(len(rows))
     return output
@@ -190,9 +182,7 @@ def main() -> None:
         "inner_auc": float(info["inner_auc"]),
         "gates": [float(value) for value in model.gate_values()],
         "cv": load_cv_metrics(),
-        "note": ("All-driver deployment fit. Threshold 0.592 is the mean "
-                 "global inner scoped_event_fa30 threshold from the 5-seed CV; "
-                 "use the CV result as the held-out estimate."),
+        "note": DEPLOY_NOTE,
     }
     torch.save(checkpoint, args.out)
     model_card = {key: value for key, value in checkpoint.items()

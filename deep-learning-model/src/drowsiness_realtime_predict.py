@@ -58,8 +58,6 @@ import torch
 
 from face import FaceLocator
 from regions import eye_region, mouth_region
-from wfml_labels import ear_mar_from_landmarks
-from eye_aux import normalized_aux_from_landmarks
 from unified_driver_model import UnifiedDriverModel
 from utils import describe_device, get_device
 from wfml_config import (
@@ -212,14 +210,8 @@ def probabilities(model: UnifiedDriverModel, frame: np.ndarray,
     face_tensor = _crop_tensor(face, device)
     eye_tensor = _crop_tensor(eye, device)
     mouth_tensor = _crop_tensor(mouth, device)
-    height, width = frame.shape[:2]
-    ear, mar = ear_mar_from_landmarks(landmarks, width, height)
-    aux_np = normalized_aux_from_landmarks(ear, mar, model.eye_aux_meta)
-    eye_aux = (torch.from_numpy(aux_np).to(device)
-               if aux_np is not None else None)
     with torch.inference_mode():
-        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor,
-                       eye_aux=eye_aux)
+        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor)
         eye_prob = output["p_drowsy"][0].item()
         mouth_prob = output["p_yawning"][0].item()
         dist_prob = output["p_distracted"][0].item()

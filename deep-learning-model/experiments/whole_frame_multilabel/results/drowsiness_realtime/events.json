@@ -2,10 +2,10 @@
   "gated_ewma_raw_drowsy_z_yawning_f1_fpr05": {
     "drowsy": {
       "events": 144,
-      "detected": 128,
-      "before_end": 128,
-      "within_1s": 115,
-      "detected_rate": 0.8888888888888888,
+      "detected": 120,
+      "before_end": 120,
+      "within_1s": 108,
+      "detected_rate": 0.8333333333333334,
       "median_lag": 0.3359999999999985,
       "median_recovery": 0.33600000000001273
     },
@@ -29,27 +29,27 @@
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 6,
-        "drowsy_detected": 2,
-        "drowsy_before_end": 2,
-        "drowsy_within_1s": 2,
+        "drowsy_detected": 1,
+        "drowsy_before_end": 1,
+        "drowsy_within_1s": 1,
         "yawn_events": 6,
         "yawn_detected": 3,
         "yawn_before_end": 3
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-14T13;49;53+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 8,
-        "drowsy_detected": 3,
-        "drowsy_before_end": 3,
-        "drowsy_within_1s": 2,
+        "drowsy_detected": 0,
+        "drowsy_before_end": 0,
+        "drowsy_within_1s": 0,
         "yawn_events": 6,
         "yawn_detected": 3,
         "yawn_before_end": 3
       },
       "dmd/gC/13/s5/gC_13_s5_2019-03-12T10;03;00+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 1,
-        "drowsy_detected": 1,
-        "drowsy_before_end": 1,
-        "drowsy_within_1s": 1,
+        "drowsy_detected": 0,
+        "drowsy_before_end": 0,
+        "drowsy_within_1s": 0,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -58,7 +58,7 @@
         "drowsy_events": 6,
         "drowsy_detected": 6,
         "drowsy_before_end": 6,
-        "drowsy_within_1s": 6,
+        "drowsy_within_1s": 5,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -76,7 +76,7 @@
         "drowsy_events": 15,
         "drowsy_detected": 15,
         "drowsy_before_end": 15,
-        "drowsy_within_1s": 15,
+        "drowsy_within_1s": 14,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -94,7 +94,7 @@
         "drowsy_events": 11,
         "drowsy_detected": 11,
         "drowsy_before_end": 11,
-        "drowsy_within_1s": 8,
+        "drowsy_within_1s": 7,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -110,9 +110,9 @@
       },
       "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 14,
-        "drowsy_before_end": 14,
-        "drowsy_within_1s": 10,
+        "drowsy_detected": 11,
+        "drowsy_before_end": 11,
+        "drowsy_within_1s": 9,
         "yawn_events": 4,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -121,7 +121,7 @@
         "drowsy_events": 8,
         "drowsy_detected": 8,
         "drowsy_before_end": 8,
-        "drowsy_within_1s": 7,
+        "drowsy_within_1s": 8,
         "yawn_events": 4,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -167,10 +167,10 @@
   "official_raw_f1": {
     "drowsy": {
       "events": 144,
-      "detected": 127,
-      "before_end": 127,
-      "within_1s": 119,
-      "detected_rate": 0.8819444444444444,
+      "detected": 121,
+      "before_end": 121,
+      "within_1s": 114,
+      "detected_rate": 0.8402777777777778,
       "median_lag": 0.3359999999999843,
       "median_recovery": 0.33609999999998763
     },
@@ -194,18 +194,18 @@
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 6,
-        "drowsy_detected": 2,
-        "drowsy_before_end": 2,
-        "drowsy_within_1s": 2,
+        "drowsy_detected": 1,
+        "drowsy_before_end": 1,
+        "drowsy_within_1s": 1,
         "yawn_events": 6,
         "yawn_detected": 6,
         "yawn_before_end": 6
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-14T13;49;53+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 8,
-        "drowsy_detected": 3,
-        "drowsy_before_end": 3,
-        "drowsy_within_1s": 2,
+        "drowsy_detected": 1,
+        "drowsy_before_end": 1,
+        "drowsy_within_1s": 1,
         "yawn_events": 6,
         "yawn_detected": 6,
         "yawn_before_end": 6
@@ -223,7 +223,7 @@
         "drowsy_events": 6,
         "drowsy_detected": 6,
         "drowsy_before_end": 6,
-        "drowsy_within_1s": 6,
+        "drowsy_within_1s": 5,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -259,7 +259,7 @@
         "drowsy_events": 11,
         "drowsy_detected": 11,
         "drowsy_before_end": 11,
-        "drowsy_within_1s": 10,
+        "drowsy_within_1s": 9,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -275,9 +275,9 @@
       },
       "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 14,
-        "drowsy_before_end": 14,
-        "drowsy_within_1s": 11,
+        "drowsy_detected": 11,
+        "drowsy_before_end": 11,
+        "drowsy_within_1s": 10,
         "yawn_events": 4,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -332,10 +332,10 @@
   "raw_causal_f1": {
     "drowsy": {
       "events": 144,
-      "detected": 127,
-      "before_end": 127,
-      "within_1s": 119,
-      "detected_rate": 0.8819444444444444,
+      "detected": 121,
+      "before_end": 121,
+      "within_1s": 114,
+      "detected_rate": 0.8402777777777778,
       "median_lag": 0.3359999999999843,
       "median_recovery": 0.33609999999998763
     },
@@ -359,18 +359,18 @@
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 6,
-        "drowsy_detected": 2,
-        "drowsy_before_end": 2,
-        "drowsy_within_1s": 2,
+        "drowsy_detected": 1,
+        "drowsy_before_end": 1,
+        "drowsy_within_1s": 1,
         "yawn_events": 6,
         "yawn_detected": 6,
         "yawn_before_end": 6
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-14T13;49;53+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 8,
-        "drowsy_detected": 3,
-        "drowsy_before_end": 3,
-        "drowsy_within_1s": 2,
+        "drowsy_detected": 1,
+        "drowsy_before_end": 1,
+        "drowsy_within_1s": 1,
         "yawn_events": 6,
         "yawn_detected": 6,
         "yawn_before_end": 6
@@ -388,7 +388,7 @@
         "drowsy_events": 6,
         "drowsy_detected": 6,
         "drowsy_before_end": 6,
-        "drowsy_within_1s": 6,
+        "drowsy_within_1s": 5,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -424,7 +424,7 @@
         "drowsy_events": 11,
         "drowsy_detected": 11,
         "drowsy_before_end": 11,
-        "drowsy_within_1s": 10,
+        "drowsy_within_1s": 9,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -440,9 +440,9 @@
       },
       "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 14,
-        "drowsy_before_end": 14,
-        "drowsy_within_1s": 11,
+        "drowsy_detected": 11,
+        "drowsy_before_end": 11,
+        "drowsy_within_1s": 10,
         "yawn_events": 4,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -497,11 +497,11 @@
   "z_ewma_f1_fpr05": {
     "drowsy": {
       "events": 144,
-      "detected": 132,
-      "before_end": 131,
-      "within_1s": 117,
-      "detected_rate": 0.9166666666666666,
-      "median_lag": 0.3359999999999985,
+      "detected": 122,
+      "before_end": 122,
+      "within_1s": 107,
+      "detected_rate": 0.8472222222222222,
+      "median_lag": 0.33600000000001273,
       "median_recovery": 0.33600000000001273
     },
     "yawning": {
@@ -524,9 +524,9 @@
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 6,
-        "drowsy_detected": 4,
-        "drowsy_before_end": 4,
-        "drowsy_within_1s": 4,
+        "drowsy_detected": 3,
+        "drowsy_before_end": 3,
+        "drowsy_within_1s": 3,
         "yawn_events": 6,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -553,25 +553,25 @@
         "drowsy_events": 6,
         "drowsy_detected": 6,
         "drowsy_before_end": 6,
-        "drowsy_within_1s": 6,
+        "drowsy_within_1s": 5,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
       },
       "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T09;29;07+02;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 15,
-        "drowsy_before_end": 15,
-        "drowsy_within_1s": 15,
+        "drowsy_detected": 13,
+        "drowsy_before_end": 13,
+        "drowsy_within_1s": 12,
         "yawn_events": 8,
         "yawn_detected": 7,
         "yawn_before_end": 7
       },
       "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T15;02;29+02;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 15,
-        "drowsy_before_end": 15,
-        "drowsy_within_1s": 15,
+        "drowsy_detected": 14,
+        "drowsy_before_end": 14,
+        "drowsy_within_1s": 14,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -589,25 +589,25 @@
         "drowsy_events": 11,
         "drowsy_detected": 11,
         "drowsy_before_end": 11,
-        "drowsy_within_1s": 8,
+        "drowsy_within_1s": 7,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
       },
       "dmd/gB/7/s5/gB_7_s5_2019-03-13T13;55;52+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 11,
-        "drowsy_detected": 10,
-        "drowsy_before_end": 9,
-        "drowsy_within_1s": 9,
+        "drowsy_detected": 8,
+        "drowsy_before_end": 8,
+        "drowsy_within_1s": 8,
         "yawn_events": 6,
         "yawn_detected": 5,
         "yawn_before_end": 5
       },
       "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 14,
-        "drowsy_before_end": 14,
-        "drowsy_within_1s": 11,
+        "drowsy_detected": 12,
+        "drowsy_before_end": 12,
+        "drowsy_within_1s": 9,
         "yawn_events": 4,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -623,9 +623,9 @@
       },
       "dmd/gZ/36/s5/gZ_36_s5_2019-04-09T10;49;32+02;00_rgb_ann_drowsiness": {
         "drowsy_events": 6,
-        "drowsy_detected": 6,
-        "drowsy_before_end": 6,
-        "drowsy_within_1s": 2,
+        "drowsy_detected": 5,
+        "drowsy_before_end": 5,
+        "drowsy_within_1s": 3,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -650,9 +650,9 @@
       },
       "dmd/gZ/37/s5/gZ_37_s5_2019-04-29T12;06;35+02;00_rgb_ann_drowsiness": {
         "drowsy_events": 9,
-        "drowsy_detected": 8,
-        "drowsy_before_end": 8,
-        "drowsy_within_1s": 7,
+        "drowsy_detected": 7,
+        "drowsy_before_end": 7,
+        "drowsy_within_1s": 6,
         "yawn_events": 5,
         "yawn_detected": 5,
         "yawn_before_end": 5
@@ -662,12 +662,12 @@
   "z_calibrated_f1_fpr05": {
     "drowsy": {
       "events": 144,
-      "detected": 117,
-      "before_end": 117,
-      "within_1s": 113,
-      "detected_rate": 0.8125,
-      "median_lag": 0.0,
-      "median_recovery": 0.33610000000000184
+      "detected": 108,
+      "before_end": 108,
+      "within_1s": 100,
+      "detected_rate": 0.75,
+      "median_lag": 0.16799999999999216,
+      "median_recovery": 0.3360500000000002
     },
     "yawning": {
       "events": 76,
@@ -682,7 +682,7 @@
         "drowsy_events": 10,
         "drowsy_detected": 9,
         "drowsy_before_end": 9,
-        "drowsy_within_1s": 9,
+        "drowsy_within_1s": 7,
         "yawn_events": 4,
         "yawn_detected": 2,
         "yawn_before_end": 2
@@ -770,9 +770,9 @@
       },
       "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 14,
-        "drowsy_before_end": 14,
-        "drowsy_within_1s": 13,
+        "drowsy_detected": 5,
+        "drowsy_before_end": 5,
+        "drowsy_within_1s": 3,
         "yawn_events": 4,
         "yawn_detected": 2,
         "yawn_before_end": 2
@@ -790,7 +790,7 @@
         "drowsy_events": 6,
         "drowsy_detected": 6,
         "drowsy_before_end": 6,
-        "drowsy_within_1s": 5,
+        "drowsy_within_1s": 4,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
@@ -827,10 +827,10 @@
   "z_calibrated_ewma_f1_fpr05": {
     "drowsy": {
       "events": 144,
-      "detected": 126,
-      "before_end": 126,
-      "within_1s": 97,
-      "detected_rate": 0.875,
+      "detected": 103,
+      "before_end": 103,
+      "within_1s": 77,
+      "detected_rate": 0.7152777777777778,
       "median_lag": 0.33610000000000184,
       "median_recovery": 0.33600000000001273
     },
@@ -854,8 +854,8 @@
       },
       "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 6,
-        "drowsy_detected": 4,
-        "drowsy_before_end": 4,
+        "drowsy_detected": 3,
+        "drowsy_before_end": 3,
         "drowsy_within_1s": 2,
         "yawn_events": 6,
         "yawn_detected": 2,
@@ -865,7 +865,7 @@
         "drowsy_events": 8,
         "drowsy_detected": 4,
         "drowsy_before_end": 4,
-        "drowsy_within_1s": 3,
+        "drowsy_within_1s": 4,
         "yawn_events": 6,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -881,36 +881,36 @@
       },
       "dmd/gC/14/s5/gC_14_s5_2019-03-12T09;18;58+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 6,
-        "drowsy_detected": 6,
-        "drowsy_before_end": 6,
-        "drowsy_within_1s": 5,
+        "drowsy_detected": 5,
+        "drowsy_before_end": 5,
+        "drowsy_within_1s": 4,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
       },
       "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T09;29;07+02;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 15,
-        "drowsy_before_end": 15,
-        "drowsy_within_1s": 15,
+        "drowsy_detected": 5,
+        "drowsy_before_end": 5,
+        "drowsy_within_1s": 5,
         "yawn_events": 8,
         "yawn_detected": 7,
         "yawn_before_end": 7
       },
       "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T15;02;29+02;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 15,
-        "drowsy_before_end": 15,
-        "drowsy_within_1s": 14,
+        "drowsy_detected": 12,
+        "drowsy_before_end": 12,
+        "drowsy_within_1s": 10,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
       },
       "dmd/gB/10/s5/gB_10_s5_2019-03-12T10;35;20+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 14,
-        "drowsy_before_end": 14,
-        "drowsy_within_1s": 9,
+        "drowsy_detected": 13,
+        "drowsy_before_end": 13,
+        "drowsy_within_1s": 5,
         "yawn_events": 5,
         "yawn_detected": 5,
         "yawn_before_end": 5
@@ -919,25 +919,25 @@
         "drowsy_events": 11,
         "drowsy_detected": 11,
         "drowsy_before_end": 11,
-        "drowsy_within_1s": 6,
+        "drowsy_within_1s": 5,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4
       },
       "dmd/gB/7/s5/gB_7_s5_2019-03-13T13;55;52+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 11,
-        "drowsy_detected": 9,
-        "drowsy_before_end": 9,
-        "drowsy_within_1s": 8,
+        "drowsy_detected": 8,
+        "drowsy_before_end": 8,
+        "drowsy_within_1s": 7,
         "yawn_events": 6,
         "yawn_detected": 5,
         "yawn_before_end": 5
       },
       "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness": {
         "drowsy_events": 15,
-        "drowsy_detected": 12,
-        "drowsy_before_end": 12,
-        "drowsy_within_1s": 5,
+        "drowsy_detected": 6,
+        "drowsy_before_end": 6,
+        "drowsy_within_1s": 4,
         "yawn_events": 4,
         "yawn_detected": 3,
         "yawn_before_end": 3
@@ -955,7 +955,7 @@
         "drowsy_events": 6,
         "drowsy_detected": 6,
         "drowsy_before_end": 6,
-        "drowsy_within_1s": 2,
+        "drowsy_within_1s": 3,
         "yawn_events": 4,
         "yawn_detected": 4,
         "yawn_before_end": 4

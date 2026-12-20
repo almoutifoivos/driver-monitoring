@@ -52,12 +52,6 @@ from wfml_metrics import (
     smooth_by_session,
 )
 from wfml_model import build_binary_head, save_binary_head_checkpoint
-from eye_aux import (
-    AUX_NAMES,
-    augment_eye_features_for_indices,
-    fit_normalizer,
-    raw_aux_matrix,
-)
 from utils import describe_device, get_device, seed_everything
 
 
@@ -377,7 +371,6 @@ def main() -> None:
     rows = load_manifest()
     folds = json.loads(FOLDS_PATH.read_text(encoding="utf-8"))
     eye_features, eye_has = load_dense_features("eye224", len(rows))
-    eye_aux_raw = raw_aux_matrix(rows)
     mouth_features, mouth_has = load_dense_features("mouth224", len(rows))
     print(f"Manifest rows: {len(rows)} | eye cached {int(eye_has.sum())} | "
           f"mouth cached {int(mouth_has.sum())}")
@@ -412,14 +405,11 @@ def main() -> None:
             [eye_y, np.zeros(len(extra_negatives), dtype=np.int64)])
         inner_drowsy = [i for i in inner_base if rows[i]["m_drowsy"] and eye_has[i]]
         inner_drowsy_y = np.asarray([rows[i]["y_drowsy"] for i in inner_drowsy], dtype=np.int64)
-        eye_norm_meta = fit_normalizer(eye_aux_raw, eye_fit_indices)
-        eye_all_features = augment_eye_features_for_indices(
-            rows, eye_features, list(range(len(rows))), eye_norm_meta)
-        print(f"  eye_state extra open-eye negatives: {len(extra_negatives)} | aux {eye_norm_meta['aux_names']}")
+        print(f"  eye_state extra open-eye negatives: {len(extra_negatives)}")
         eye_head, eye_history, eye_metrics = train_eye_head(
-            eye_all_features[eye_fit_indices], eye_fit_y,
-            eye_all_features[inner_drowsy], inner_drowsy_y,
-            eye_all_features[eye_inner], eye_inner_y,
+            eye_features[eye_fit_indices], eye_fit_y,
+            eye_features[inner_drowsy], inner_drowsy_y,
+            eye_features[eye_inner], eye_inner_y,
             args=args, device=device, negative_name="open", positive_name="closed",
         )
 
@@ -463,7 +453,7 @@ def main() -> None:
         inner_mouth_rows = [rows[i] for i in mouth_inner]
         inner_dist_rows = [rows[i] for i in dist_inner]
 
-        eye_inner_probs = positive_prob(eye_head, eye_all_features[inner_drowsy], device)
+        eye_inner_probs = positive_prob(eye_head, eye_features[inner_drowsy], device)
         mouth_inner_probs = positive_prob(mouth_head, mouth_features[mouth_inner], device)
         deye_inner_probs = positive_prob(deye_head, eye_features[deye_inner], device)
         dmouth_inner_probs = positive_prob(dmouth_head, mouth_features[dmouth_inner], device)
@@ -518,8 +508,7 @@ def main() -> None:
         mouth_positions = [position for position, index in enumerate(test_base) if mouth_has[index]]
         if eye_positions:
             eye_matrix = eye_features[[test_base[position] for position in eye_positions]]
-            eye_aug_matrix = eye_all_features[[test_base[position] for position in eye_positions]]
-            for position, value in zip(eye_positions, positive_prob(eye_head, eye_aug_matrix, device)):
+            for position, value in zip(eye_positions, positive_prob(eye_head, eye_matrix, device)):
                 p_closed[position] = value
             for position, value in zip(eye_positions, positive_prob(deye_head, eye_matrix, device)):
                 p_eye_dist[position] = value
@@ -584,12 +573,11 @@ def main() -> None:
         checkpoint_dir = CHECKPOINT_DIR / "v2" / f"fold_{fold}"
         save_binary_head_checkpoint(
             checkpoint_dir / "eye_state.pt", eye_head,
-            feature_dim=eye_all_features.shape[1], label_names=["open", "closed"],
-            feature_view="eye224+aux", thresholds={"drowsy": thresholds["drowsy"]},
+            feature_dim=eye_features.shape[1], label_names=["open", "closed"],
+            feature_view="eye224", thresholds={"drowsy": thresholds["drowsy"]},
             fold=fold, train_drivers=train_drivers,
             inner_val_drivers=inner_drivers, test_drivers=test_drivers,
             best_epoch=eye_metrics["best_epoch"], metrics=eye_metrics,
-            aux_meta=eye_norm_meta,
         )
         save_binary_head_checkpoint(
             checkpoint_dir / "mouth_yawn.pt", mouth_head,

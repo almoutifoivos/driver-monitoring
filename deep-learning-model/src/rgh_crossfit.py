@@ -83,12 +83,6 @@ from wfml_config import (  # noqa: E402
 from wfml_data import load_dense_features, load_manifest  # noqa: E402
 from wfml_metrics import smooth_by_session  # noqa: E402
 from wfml_model import build_binary_head, load_binary_head_checkpoint  # noqa: E402
-from eye_aux import (
-    augment_eye_features_for_indices,
-    fit_normalizer,
-    meta_from_checkpoint,
-    raw_aux_matrix,
-)
 
 THESIS_ROOT = PROJECT_ROOT.parent
 HYBRID_DIR = PROJECT_ROOT / "experiments" / "hybrid"
@@ -112,6 +106,9 @@ DISTRACTION_TRAINING = (
 )
 DISTRACTION_VARIANT = "F6_gated_ebsqrt"
 DISTRACTION_SEED = 42
+# Fixed reference for the gate's score-margin input.  It is the same for every
+# row and the gate standardises its inputs, so its value has no effect on the
+# fused decision.  It is not the CNN's decision threshold.
 DISTRACTION_THRESHOLD = 0.59
 NESTED_GROUPS = 5
 
@@ -142,7 +139,7 @@ def _read_predictions_lookup() -> dict[tuple[int, str, str, int], dict]:
             lookup[key] = {
                 "p_raw": float(raw["p_raw"]),
                 "p_smooth": float(raw["p_smooth"]),
-                "threshold": float(raw["threshold_scoped_event_fa30"]),
+                "threshold": DISTRACTION_THRESHOLD,
             }
     return lookup
 
@@ -210,7 +207,7 @@ def train_eye_head_prefix(
     seed: int = 42,
     batch_size: int = 128,
 ) -> object:
-    """Train the current aux eye-state head for a fixed number of epochs."""
+    """Train the current eye-state head for a fixed number of epochs."""
     seed_everything(seed)
     head = build_binary_head(features.shape[1], num_classes=2, dropout=wb.EYE_DROPOUT).to(device)
     criterion = torch.nn.CrossEntropyLoss(label_smoothing=wb.EYE_LABEL_SMOOTHING)
@@ -264,7 +261,6 @@ def build_drowsiness_crossfit(
     print(f"Loading drowsiness crop features for {n_state} state rows...", flush=True)
     eye_features, eye_has = load_dense_features("eye224", len(rows))
     mouth_features, mouth_has = load_dense_features("mouth224", len(rows))
-    aux_raw_full = raw_aux_matrix(rows)
     mouth_matrix = np.ascontiguousarray(mouth_features[state_row_ids], dtype=np.float32)
     has_eye_state = np.asarray(eye_has[state_row_ids], dtype=bool)
     has_mouth_state = np.asarray(mouth_has[state_row_ids], dtype=bool)
@@ -317,10 +313,8 @@ def build_drowsiness_crossfit(
         base_mouth, mouth_ckpt = load_binary_head_checkpoint(
             CHECKPOINT_DIR / "v2" / f"fold_{fold}" / "mouth_yawn.pt", device
         )
-        eye_meta = meta_from_checkpoint(eye_ckpt)
-        eye_state_matrix = augment_eye_features_for_indices(
-            rows, eye_features, state_row_ids, eye_meta)
-        raw_eye_base = wb.positive_prob(base_eye, eye_state_matrix, device)
+        raw_eye_base = wb.positive_prob(
+            base_eye, eye_features[state_row_ids], device)
         raw_mouth_base = wb.positive_prob(base_mouth, mouth_matrix, device)
 
         arrays = {
@@ -435,7 +429,7 @@ def build_drowsiness_crossfit(
             if len(positions_train) == 0 or len(positions_heldout) == 0:
                 raise SystemExit(f"empty nested split fold {fold} group {group_index}")
 
-            # Eye (drowsy) head: current X1+aux recipe on nested training drivers.
+            # Eye (drowsy) head: current X1 recipe on nested training drivers.
             eye_train_pos = np.asarray([
                 int(pos) for pos in positions_train
                 if state_rows[int(pos)]["m_eye_closed"] == 1 and has_eye_state[int(pos)]
@@ -453,11 +447,8 @@ def build_drowsiness_crossfit(
             eye_fit_ids = np.concatenate([eye_train_ids, extra_neg_ids])
             eye_fit_y = np.concatenate([
                 eye_train_y, np.zeros(len(extra_neg_ids), dtype=np.int64)])
-            eye_nested_meta = fit_normalizer(aux_raw_full, eye_fit_ids)
-            eye_fit_X = augment_eye_features_for_indices(
-                rows, eye_features, eye_fit_ids, eye_nested_meta)
             eye_head = train_eye_head_prefix(
-                eye_fit_X, eye_fit_y, best_epochs["drowsy"], device,
+                eye_features[eye_fit_ids], eye_fit_y, best_epochs["drowsy"], device,
                 seed=42 + fold * 10 + group_index,
             )
             # Mouth (yawning) head: label y_yawning on m_yawning rows.
@@ -483,11 +474,8 @@ def build_drowsiness_crossfit(
                 int(pos) for pos in positions_train
                 if state_rows[int(pos)]["m_yawning"] == 1 and has_mouth_state[int(pos)]
             ], dtype=np.int64)
-            train_drowsy_ids = state_row_ids[train_drowsy_pos]
-            train_drowsy_X = augment_eye_features_for_indices(
-                rows, eye_features, train_drowsy_ids, eye_nested_meta)
             fallback_eye = _fallback_stats(
-                eye_head, train_drowsy_X,
+                eye_head, eye_features[state_row_ids[train_drowsy_pos]],
                 [state_rows[int(pos)] for pos in train_drowsy_pos], device,
             )
             fallback_mouth = _fallback_stats(
@@ -496,9 +484,8 @@ def build_drowsiness_crossfit(
             )
 
             heldout_rows = [state_rows[int(pos)] for pos in positions_heldout]
-            heldout_X = augment_eye_features_for_indices(
-                rows, eye_features, state_row_ids[positions_heldout], eye_nested_meta)
-            raw_eye = wb.positive_prob(eye_head, heldout_X, device)
+            raw_eye = wb.positive_prob(
+                eye_head, eye_features[state_row_ids[positions_heldout]], device)
             raw_mouth = wb.positive_prob(mouth_head, mouth_matrix[positions_heldout], device)
             smooth_eye = dre.causal_smooth(heldout_rows, raw_eye, dre.WINDOW)
             smooth_mouth = dre.causal_smooth(heldout_rows, raw_mouth, dre.WINDOW)
@@ -552,7 +539,7 @@ def build_drowsiness_crossfit(
     (FEATURES_DIR / "drowsiness_crossfit_meta.json").write_text(
         json.dumps(meta, indent=2), encoding="utf-8"
     )
-    del eye_features, mouth_matrix, aux_raw_full
+    del eye_features, mouth_matrix
     gc.collect()
 
 

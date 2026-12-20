@@ -88,8 +88,6 @@ class UnifiedDriverModel(nn.Module):
         distraction_views: list[str] | None = None,
         l2_normalize_views: bool = True,
         feature_dim: int = 1280,
-        eye_input_dim: int | None = None,
-        eye_aux_meta: dict | None = None,
         model_name: str = MODEL_NAME,
     ) -> None:
         super().__init__()
@@ -108,8 +106,6 @@ class UnifiedDriverModel(nn.Module):
             )
         self.l2_normalize_views = bool(l2_normalize_views)
         self.feature_dim = int(feature_dim)
-        self.eye_input_dim = int(eye_input_dim or feature_dim)
-        self.eye_aux_meta = dict(eye_aux_meta) if eye_aux_meta else None
         self.model_name = str(model_name)
         for parameter in self.backbone.parameters():
             parameter.requires_grad = False
@@ -133,17 +129,12 @@ class UnifiedDriverModel(nn.Module):
         face: torch.Tensor | None = None,
         eye: torch.Tensor | None = None,
         mouth: torch.Tensor | None = None,
-        eye_aux: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor | None]:
         """Run task heads on raw backbone feature tensors (no L2 normalisation yet)."""
-        p_drowsy = None
-        if eye is not None:
-            eye_input = eye
-            if self.eye_input_dim > int(eye.shape[1]):
-                if eye_aux is None:
-                    raise ValueError("eye_aux tensor is required for the aux eye-state head")
-                eye_input = torch.cat([eye, eye_aux.to(eye.dtype)], dim=1)
-            p_drowsy = self._positive_probability(self.drowsiness_eye_head, eye_input)
+        p_drowsy = (
+            self._positive_probability(self.drowsiness_eye_head, eye)
+            if eye is not None else None
+        )
         p_yawning = (
             self._positive_probability(self.drowsiness_mouth_head, mouth)
             if mouth is not None else None
@@ -164,7 +155,6 @@ class UnifiedDriverModel(nn.Module):
         face: torch.Tensor | None = None,
         eye: torch.Tensor | None = None,
         mouth: torch.Tensor | None = None,
-        eye_aux: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor | None]:
         """Run the shared backbone once and score both branches.
 
@@ -186,7 +176,6 @@ class UnifiedDriverModel(nn.Module):
             face=embeddings.get("face"),
             eye=embeddings.get("eye"),
             mouth=embeddings.get("mouth"),
-            eye_aux=eye_aux,
         )
 
     @classmethod
@@ -208,16 +197,14 @@ class UnifiedDriverModel(nn.Module):
         distraction_ckpt = torch.load(
             distraction_checkpoint, map_location=device, weights_only=False)
 
-        eye_feature_dim = int(eye_ckpt["feature_dim"])
-        backbone_dim = int(mouth_ckpt["feature_dim"])
         eye_head = build_binary_head(
-            feature_dim=eye_feature_dim,
+            feature_dim=int(eye_ckpt["feature_dim"]),
             num_classes=2,
             dropout=float(eye_ckpt.get("dropout", DROPOUT)),
         ).to(device)
         eye_head.load_state_dict(eye_ckpt["state_dict"])
         mouth_head = build_binary_head(
-            feature_dim=backbone_dim,
+            feature_dim=int(mouth_ckpt["feature_dim"]),
             num_classes=2,
             dropout=float(mouth_ckpt.get("dropout", DROPOUT)),
         ).to(device)
@@ -244,16 +231,7 @@ class UnifiedDriverModel(nn.Module):
             distraction_threshold=float(distraction_ckpt["threshold"]),
             distraction_views=list(distraction_ckpt.get("views", DISTRACTION_VIEWS)),
             l2_normalize_views=bool(distraction_ckpt.get("l2_normalize_views", True)),
-            feature_dim=backbone_dim,
-            eye_input_dim=eye_feature_dim,
-            eye_aux_meta=(
-                {
-                    "aux_names": list(eye_ckpt["aux_names"]),
-                    "aux_medians": [float(v) for v in eye_ckpt["aux_medians"]],
-                    "aux_mean": [float(v) for v in eye_ckpt["aux_mean"]],
-                    "aux_std": [float(v) for v in eye_ckpt["aux_std"]],
-                } if eye_ckpt.get("aux_names") else None
-            ),
+            feature_dim=int(eye_ckpt["feature_dim"]),
             model_name=str(eye_ckpt.get("model_name", MODEL_NAME)),
         )
         model.to(device)
@@ -267,8 +245,6 @@ class UnifiedDriverModel(nn.Module):
             "format": FORMAT_VERSION,
             "model_name": self.model_name,
             "feature_dim": self.feature_dim,
-            "eye_input_dim": self.eye_input_dim,
-            "eye_aux_meta": self.eye_aux_meta,
             "fold": self.fold,
             "backbone": "frozen_pretrained",
             "distraction_views": self.distraction_views,
@@ -300,8 +276,7 @@ class UnifiedDriverModel(nn.Module):
             raise ValueError(f"unsupported merged checkpoint format: {payload.get('format')}")
 
         feature_dim = int(payload["feature_dim"])
-        eye_input_dim = int(payload.get("eye_input_dim", feature_dim))
-        eye_head = build_binary_head(eye_input_dim, num_classes=2, dropout=DROPOUT).to(device)
+        eye_head = build_binary_head(feature_dim, num_classes=2, dropout=DROPOUT).to(device)
         eye_head.load_state_dict(payload["states"]["drowsiness_eye"])
         mouth_head = build_binary_head(feature_dim, num_classes=2, dropout=DROPOUT).to(device)
         mouth_head.load_state_dict(payload["states"]["drowsiness_mouth"])
@@ -324,8 +299,6 @@ class UnifiedDriverModel(nn.Module):
             distraction_views=payload.get("distraction_views", DISTRACTION_VIEWS),
             l2_normalize_views=bool(payload.get("l2_normalize_views", True)),
             feature_dim=feature_dim,
-            eye_input_dim=eye_input_dim,
-            eye_aux_meta=payload.get("eye_aux_meta"),
             model_name=str(payload.get("model_name", MODEL_NAME)),
         )
         model.to(device)

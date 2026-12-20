@@ -1035,7 +1035,7 @@ def sanity_checks(result: dict) -> list[dict]:
         for row in read_csv(DISTRACTION_SUMMARY):
             if (int(row["seed"]) == 42
                     and row.get("operating_point") == "scoped_event_fa30"
-                    and row.get("threshold_scope") == "global"):
+                    and row.get("threshold_scope") == "nested"):
                 expected[int(row["fold"])] = row
         actual = {
             int(row["fold"]): row for row in result["per_fold"]["distraction"]
