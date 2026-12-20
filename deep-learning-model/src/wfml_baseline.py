@@ -44,6 +44,7 @@ from wfml_config import (
 )
 from wfml_data import load_dense_features, load_manifest, predict_logits, target_matrix
 from wfml_metrics import (
+    average_precision,
     best_fusion,
     best_threshold,
     binary_metrics,
@@ -51,11 +52,29 @@ from wfml_metrics import (
     smooth_by_session,
 )
 from wfml_model import build_binary_head, save_binary_head_checkpoint
+from eye_aux import (
+    AUX_NAMES,
+    augment_eye_features_for_indices,
+    fit_normalizer,
+    raw_aux_matrix,
+)
 from utils import describe_device, get_device, seed_everything
 
 
 WINDOW = max(1, int(round(SMOOTH_SECONDS * SAMPLE_FPS)))
 WEIGHT_GRID = tuple(round(0.05 * i, 2) for i in range(21))
+
+# Eye-state head recipe selected on inner validation:
+#   - no inverse-frequency class weights (CE with label smoothing 0.1),
+#   - 1x distraction/gaze-session awake frames as extra open-eye negatives
+#     from the training drivers only,
+#   - early stopping on inner-validation drowsy AP,
+#   - dropout 0.1.
+# Yawning and distraction heads keep the original train_binary recipe.
+EYE_DROPOUT = 0.1
+EYE_EXTRA_NEG_RATIO = 1.0
+EYE_EXTRA_NEG_SEED = 123
+EYE_LABEL_SMOOTHING = 0.1
 
 PREDICTION_FIELDS = [
     "arm", "seed", "fold", "driver", "session", "frame_index", "timestamp",
@@ -203,6 +222,119 @@ def train_binary(
     }
 
 
+def select_eye_extra_negatives(
+    rows: Sequence[dict],
+    train_base: Sequence[int],
+    n_eye_rows: int,
+    eye_has: np.ndarray,
+) -> list[int]:
+    """Sample training-driver distraction/gaze frames as open-eye negatives."""
+    pool = [i for i in train_base if rows[i]["m_distraction"] and eye_has[i]]
+    if not pool or n_eye_rows <= 0:
+        return []
+    max_neg = int(EYE_EXTRA_NEG_RATIO * n_eye_rows)
+    if len(pool) <= max_neg:
+        return list(pool)
+    rng = np.random.default_rng(EYE_EXTRA_NEG_SEED)
+    return list(rng.choice(pool, size=max_neg, replace=False))
+
+
+def train_eye_head(
+    features: np.ndarray,
+    labels: np.ndarray,
+    inner_drowsy_features: np.ndarray,
+    inner_drowsy_labels: np.ndarray,
+    inner_eye_features: np.ndarray,
+    inner_eye_labels: np.ndarray,
+    *,
+    args: argparse.Namespace,
+    device: torch.device,
+    negative_name: str = "open",
+    positive_name: str = "closed",
+) -> tuple[object, list[dict], dict]:
+    """Train the eye-state head with the inner-selected X1 recipe."""
+    seed_everything(args.seed)
+    head = build_binary_head(features.shape[1], num_classes=2, dropout=EYE_DROPOUT).to(device)
+    criterion = torch.nn.CrossEntropyLoss(label_smoothing=EYE_LABEL_SMOOTHING)
+    optimizer = AdamW(head.parameters(), lr=HEAD_LR, weight_decay=WEIGHT_DECAY)
+    scheduler = build_scheduler(optimizer, args.epochs, WARMUP_EPOCHS)
+
+    X = torch.from_numpy(features)
+    y = torch.from_numpy(labels.astype(np.int64))
+    inner_X = torch.from_numpy(inner_eye_features)
+    inner_y = inner_eye_labels.astype(np.int64)
+    inner_drowsy_X = torch.from_numpy(inner_drowsy_features)
+    inner_drowsy_y = inner_drowsy_labels.astype(np.int64)
+
+    best_ap = -1.0
+    best_state = copy.deepcopy(head.state_dict())
+    best_epoch = 0
+    best_report: dict = {}
+    history: list[dict] = []
+    epochs_without_improvement = 0
+    n = len(X)
+
+    for epoch in range(1, args.epochs + 1):
+        head.train()
+        permutation = torch.randperm(n)
+        running_loss = 0.0
+        for start in range(0, n, args.batch_size):
+            index = permutation[start:start + args.batch_size]
+            batch_x = X[index].to(device)
+            batch_y = y[index].to(device)
+            optimizer.zero_grad(set_to_none=True)
+            logits = head(batch_x)
+            loss = criterion(logits, batch_y)
+            loss.backward()
+            if GRAD_CLIP_NORM:
+                torch.nn.utils.clip_grad_norm_(head.parameters(), GRAD_CLIP_NORM)
+            optimizer.step()
+            running_loss += float(loss.item()) * len(index)
+        scheduler.step()
+
+        inner_logits = predict_logits(head, inner_X.numpy(), device)
+        inner_pred = inner_logits.argmax(axis=1)
+        report = multiclass_report(inner_y, inner_pred, [negative_name, positive_name])
+        drowsy_probs = positive_prob(head, inner_drowsy_features, device)
+        inner_ap = average_precision(inner_drowsy_y, drowsy_probs)
+        if not np.isfinite(inner_ap):
+            inner_ap = -1.0
+        row = {
+            "epoch": epoch,
+            "train_loss": round(running_loss / max(n, 1), 6),
+            "inner_ap": round(float(inner_ap), 6),
+            "inner_accuracy": round(float(report["accuracy"]), 6),
+            "inner_macro_f1": round(float(report["macro_f1"]), 6),
+            "lr": float(optimizer.param_groups[0]["lr"]),
+        }
+        history.append(row)
+        print(f"    {positive_name} epoch {epoch:02d}/{args.epochs:02d} | "
+              f"loss {row['train_loss']:.4f} | "
+              f"inner AP {row['inner_ap']:.4f} | "
+              f"inner F1 {row['inner_macro_f1']:.4f}", flush=True)
+
+        if inner_ap > best_ap:
+            best_ap = float(inner_ap)
+            best_state = copy.deepcopy(head.state_dict())
+            best_epoch = epoch
+            best_report = {
+                "best_epoch": best_epoch,
+                "best_inner_ap": float(best_ap),
+                "inner_eye_accuracy": float(report["accuracy"]),
+                "inner_eye_macro_f1": float(report["macro_f1"]),
+                "inner_eye_report": report,
+            }
+            epochs_without_improvement = 0
+        else:
+            epochs_without_improvement += 1
+            if epochs_without_improvement >= args.patience:
+                break
+
+    head.load_state_dict(best_state)
+    head.eval()
+    return head, history, best_report
+
+
 def positive_prob(head, features: np.ndarray, device: torch.device) -> np.ndarray:
     logits = predict_logits(head, features, device)
     exp = np.exp(logits - logits.max(axis=1, keepdims=True))
@@ -245,6 +377,7 @@ def main() -> None:
     rows = load_manifest()
     folds = json.loads(FOLDS_PATH.read_text(encoding="utf-8"))
     eye_features, eye_has = load_dense_features("eye224", len(rows))
+    eye_aux_raw = raw_aux_matrix(rows)
     mouth_features, mouth_has = load_dense_features("mouth224", len(rows))
     print(f"Manifest rows: {len(rows)} | eye cached {int(eye_has.sum())} | "
           f"mouth cached {int(mouth_has.sum())}")
@@ -273,9 +406,20 @@ def main() -> None:
         eye_test = [i for i in test_base if rows[i]["m_eye_closed"] and eye_has[i]]
         eye_y = np.asarray([rows[i]["y_eye_closed"] for i in eye_train], dtype=np.int64)
         eye_inner_y = np.asarray([rows[i]["y_eye_closed"] for i in eye_inner], dtype=np.int64)
-        eye_head, eye_history, eye_metrics = train_binary(
-            eye_features[eye_train], eye_y,
-            eye_features[eye_inner], eye_inner_y,
+        extra_negatives = select_eye_extra_negatives(rows, train_base, len(eye_train), eye_has)
+        eye_fit_indices = eye_train + extra_negatives
+        eye_fit_y = np.concatenate(
+            [eye_y, np.zeros(len(extra_negatives), dtype=np.int64)])
+        inner_drowsy = [i for i in inner_base if rows[i]["m_drowsy"] and eye_has[i]]
+        inner_drowsy_y = np.asarray([rows[i]["y_drowsy"] for i in inner_drowsy], dtype=np.int64)
+        eye_norm_meta = fit_normalizer(eye_aux_raw, eye_fit_indices)
+        eye_all_features = augment_eye_features_for_indices(
+            rows, eye_features, list(range(len(rows))), eye_norm_meta)
+        print(f"  eye_state extra open-eye negatives: {len(extra_negatives)} | aux {eye_norm_meta['aux_names']}")
+        eye_head, eye_history, eye_metrics = train_eye_head(
+            eye_all_features[eye_fit_indices], eye_fit_y,
+            eye_all_features[inner_drowsy], inner_drowsy_y,
+            eye_all_features[eye_inner], eye_inner_y,
             args=args, device=device, negative_name="open", positive_name="closed",
         )
 
@@ -315,12 +459,11 @@ def main() -> None:
         )
 
         inner_rows = [rows[i] for i in inner_base]
-        inner_drowsy = [i for i in inner_base if rows[i]["m_drowsy"] and eye_has[i]]
         inner_eye_rows = [rows[i] for i in inner_drowsy]
         inner_mouth_rows = [rows[i] for i in mouth_inner]
         inner_dist_rows = [rows[i] for i in dist_inner]
 
-        eye_inner_probs = positive_prob(eye_head, eye_features[inner_drowsy], device)
+        eye_inner_probs = positive_prob(eye_head, eye_all_features[inner_drowsy], device)
         mouth_inner_probs = positive_prob(mouth_head, mouth_features[mouth_inner], device)
         deye_inner_probs = positive_prob(deye_head, eye_features[deye_inner], device)
         dmouth_inner_probs = positive_prob(dmouth_head, mouth_features[dmouth_inner], device)
@@ -375,7 +518,8 @@ def main() -> None:
         mouth_positions = [position for position, index in enumerate(test_base) if mouth_has[index]]
         if eye_positions:
             eye_matrix = eye_features[[test_base[position] for position in eye_positions]]
-            for position, value in zip(eye_positions, positive_prob(eye_head, eye_matrix, device)):
+            eye_aug_matrix = eye_all_features[[test_base[position] for position in eye_positions]]
+            for position, value in zip(eye_positions, positive_prob(eye_head, eye_aug_matrix, device)):
                 p_closed[position] = value
             for position, value in zip(eye_positions, positive_prob(deye_head, eye_matrix, device)):
                 p_eye_dist[position] = value
@@ -440,11 +584,12 @@ def main() -> None:
         checkpoint_dir = CHECKPOINT_DIR / "v2" / f"fold_{fold}"
         save_binary_head_checkpoint(
             checkpoint_dir / "eye_state.pt", eye_head,
-            feature_dim=eye_features.shape[1], label_names=["open", "closed"],
-            feature_view="eye224", thresholds={"drowsy": thresholds["drowsy"]},
+            feature_dim=eye_all_features.shape[1], label_names=["open", "closed"],
+            feature_view="eye224+aux", thresholds={"drowsy": thresholds["drowsy"]},
             fold=fold, train_drivers=train_drivers,
             inner_val_drivers=inner_drivers, test_drivers=test_drivers,
             best_epoch=eye_metrics["best_epoch"], metrics=eye_metrics,
+            aux_meta=eye_norm_meta,
         )
         save_binary_head_checkpoint(
             checkpoint_dir / "mouth_yawn.pt", mouth_head,
@@ -483,6 +628,7 @@ def main() -> None:
             "rows": {
                 "train": len(train_base), "inner": len(inner_base), "test": len(test_base),
                 "eye_train": len(eye_train), "eye_inner": len(eye_inner),
+                "eye_extra_negatives": len(extra_negatives),
                 "mouth_train": len(mouth_train), "mouth_inner": len(mouth_inner),
                 "distraction_train": len(dist_train), "distraction_inner": len(dist_inner),
             },

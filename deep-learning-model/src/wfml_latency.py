@@ -185,8 +185,9 @@ def main() -> None:
     v2_results["input_size"] = 224
     v2_results["checkpoint_dir"] = str(v2_dir)
     v2_results["notes"] = (
-        "Two backbone passes (eye and mouth) plus four heads. "
-        "The current demo may run four full models; that is roughly 2x the backbone cost."
+        "One shared backbone, two crop passes (eye and mouth) plus four heads. "
+        "The deployment benchmark now loads the merged single-backbone checkpoint "
+        "instead of four full models."
     )
 
     payload = {"hardware": hardware, "wfml": wfml_results, "v2": v2_results}

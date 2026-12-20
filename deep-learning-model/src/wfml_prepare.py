@@ -22,14 +22,27 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import random
 import shutil
+import sys
 import tarfile
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+
+# Apply --profile before wfml_config is imported.
+def _preselect_profile() -> None:
+    for index, argument in enumerate(sys.argv):
+        if argument == "--profile" and index + 1 < len(sys.argv):
+            os.environ["WFML_SAMPLING_PROFILE"] = sys.argv[index + 1]
+        elif argument.startswith("--profile="):
+            os.environ["WFML_SAMPLING_PROFILE"] = argument.split("=", 1)[1]
+
+
+_preselect_profile()
 
 import cv2
 import numpy as np
@@ -52,6 +65,7 @@ from wfml_config import (
     GAZE_DIR,
     MANIFEST_FIELDS,
     MANIFEST_PATH,
+    PROFILE_SUFFIX,
     PROJECT_ROOT,
     RESULTS_DIR,
     SAMPLE_FPS,
@@ -582,6 +596,9 @@ def parse_args() -> argparse.Namespace:
         description="Extract WF-ML frames and the V2 eye/mouth crops from DMD.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
+    parser.add_argument("--profile", type=str, default=None,
+                        choices=("3fps", "10fps"),
+                        help="Sampling profile; 10fps writes to *_10fps paths.")
     parser.add_argument("--kind", choices=("drowsiness", "distraction", "gaze"),
                         default=None, help="Only process one session kind.")
     parser.add_argument("--driver", type=str, default=None,
@@ -604,7 +621,7 @@ def main() -> None:
     args = parse_args()
     folds = load_folds()
     EXPERIMENT_ROOT.mkdir(parents=True, exist_ok=True)
-    results_dir = RESULTS_DIR
+    results_dir = RESULTS_DIR / f"prepare{PROFILE_SUFFIX}" if PROFILE_SUFFIX else RESULTS_DIR
     results_dir.mkdir(parents=True, exist_ok=True)
 
     if args.merge_only:

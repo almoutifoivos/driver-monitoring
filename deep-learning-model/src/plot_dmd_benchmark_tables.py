@@ -39,7 +39,6 @@ def table(task, fpr_metric, output_stem):
         ("Accuracy", "Accuracy"),
         ("Macro-F1", "Macro-F1"),
         ("FPR", fpr_metric),
-        ("AUC", "AUC"),
     ]
 
     header = ["Model"] + [label for label, _ in metrics]
@@ -50,13 +49,13 @@ def table(task, fpr_metric, output_stem):
     ]
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
-    figure, axis = plt.subplots(figsize=(9.6, 2.9))
+    figure, axis = plt.subplots(figsize=(8.6, 2.9))
     axis.set_axis_off()
     table_obj = axis.table(
         cellText=body,
         colLabels=header,
         cellLoc="center",
-        colWidths=[0.32, 0.17, 0.17, 0.17, 0.17],
+        colWidths=[0.34, 0.22, 0.22, 0.22],
         bbox=[0.02, 0.04, 0.96, 0.88],
     )
     table_obj.auto_set_font_size(False)

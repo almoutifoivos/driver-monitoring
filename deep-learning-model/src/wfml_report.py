@@ -79,9 +79,11 @@ def main() -> None:
     lines.append("")
     lines.append("Driver-level 5-fold comparison against the current V2 eye/mouth pipeline.")
     lines.append("")
-    lines.append("> The existing V2 checkpoints and `src/` modules were not modified. "
-                 "V2 was re-trained inside each fold with the same frames, labels and "
-                 "driver split as WF-ML.")
+    lines.append("> V2 was re-trained inside each fold with the same frames, labels and "
+                 "driver split as WF-ML. The V2 `eye_state` head uses the inner-selected "
+                 "X1 recipe (no class weights, 1x distraction/gaze awake negatives from "
+                 "training drivers only, early stopping on inner drowsy AP, dropout 0.1); "
+                 "the `mouth_yawn` and distraction heads and recipes are unchanged.")
     lines.append("")
 
     lines.append("## 1. Data")
@@ -161,6 +163,15 @@ def main() -> None:
                  "1 epoch warmup, 30 epochs, early stopping on inner-val mean average precision.")
     lines.append("- Thresholds: per-label F1 on inner validation; 0.5 s moving average for "
                  "the derived state.")
+    lines.append("- V2 eye-state head (inner-selected X1): dropout 0.1, cross-entropy with "
+                 "label smoothing 0.1 and no class weights, plus 1x distraction/gaze awake "
+                 "frames from the training drivers as open-eye negatives (seed 123) and 5 "
+                 "landmark-derived EAR/MAR auxiliary features (normalised with training-fold "
+                 "statistics); early stopping on inner-validation drowsy AP. Yawning and "
+                 "distraction heads use the original recipe.")
+    lines.append("- Real-time drowsiness decision (`raw_drowsy_z_yawning_f1_fpr05`): trailing "
+                 "0.5 s smoothed raw drowsy probability with an inner-validation F1/FPR<=0.05 "
+                 "threshold; yawning keeps causal expanding z + F1/FPR<=0.05.")
     lines.append("")
 
     lines.append("## 4. Results")
@@ -522,7 +533,6 @@ def main() -> None:
     lines.append("..\\venv-dl\\Scripts\\python.exe src\\wfml_features.py")
     lines.append("..\\venv-dl\\Scripts\\python.exe src\\wfml_train.py")
     lines.append("..\\venv-dl\\Scripts\\python.exe src\\wfml_baseline.py")
-    lines.append("..\\venv-dl\\Scripts\\python.exe src\\wfml_reference.py")
     lines.append("..\\venv-dl\\Scripts\\python.exe src\\wfml_evaluate.py")
     lines.append("..\\venv-dl\\Scripts\\python.exe src\\wfml_latency.py")
     lines.append("..\\venv-dl\\Scripts\\python.exe src\\wfml_finalize.py")

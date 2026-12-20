@@ -27,9 +27,23 @@ import argparse
 import csv
 import json
 import math
+import os
+import sys
 import time
 from pathlib import Path
 from typing import Sequence
+
+# ``wfml_config`` reads the sampling profile at import time, so a ``--profile``
+# flag must be applied before the first config import.
+def _preselect_profile() -> None:
+    for index, argument in enumerate(sys.argv):
+        if argument == "--profile" and index + 1 < len(sys.argv):
+            os.environ["WFML_SAMPLING_PROFILE"] = sys.argv[index + 1]
+        elif argument.startswith("--profile="):
+            os.environ["WFML_SAMPLING_PROFILE"] = argument.split("=", 1)[1]
+
+
+_preselect_profile()
 
 import numpy as np
 import torch
@@ -37,37 +51,55 @@ import torch
 from wfml_baseline import positive_prob, primary_indices, true_state
 from wfml_config import (
     CHECKPOINT_DIR,
+    EWMA_HALF_LIFE_SECONDS,
+    EWMA_HALF_LIFE_FRAMES,
     FOLDS_PATH,
+    PROFILE_SUFFIX,
+    REALTIME_DIR,
     RESULTS_DIR,
+    SAMPLING_PROFILE,
     SAMPLE_FPS,
     SMOOTH_SECONDS,
+    STREAM_DIR,
     THRESHOLD_GRID,
+    WARMUP_SECONDS,
+    WARMUP_FRAMES,
+    WINDOW_FRAMES,
 )
 from wfml_data import load_dense_features, load_manifest
 from wfml_evaluate import run_events
 from wfml_metrics import binary_metrics, multiclass_report
 from wfml_model import load_binary_head_checkpoint
+from eye_aux import augment_eye_features, meta_from_checkpoint
 from wfml_normalized_eval import normalize_by_session
 
-WINDOW = max(1, int(round(SMOOTH_SECONDS * SAMPLE_FPS)))
+WINDOW = max(1, int(WINDOW_FRAMES))
 Z_GRID = tuple(round(-5.0 + 0.01 * index, 2) for index in range(1001))
 STD_FLOOR = 1e-4
-WARMUP_SECONDS = 10.0
-EWMA_HALF_LIFE_SECONDS = 15.0
 FPR_BUDGETS = (0.05, 0.10, 0.15)
+# Event counting uses the same sustained rule as the final report table:
+# a predicted event must last at least 2 samples (0.67 s at 3 fps).
+EVENT_MIN_PRED_FRAMES = 2
 
 STATE_CLASSES = ("alert", "drowsy", "yawning")
 STATE_INDEX = {name: index for index, name in enumerate(STATE_CLASSES)}
 
-OUT_DIR = RESULTS_DIR / "drowsiness_realtime"
+OUT_DIR = REALTIME_DIR
 
-# Primary protocol, fixed before reading outer-test results:
-# causal expanding z + per-label F1 threshold subject to an inner-validation
-# false-positive budget of 0.05. The other budgets and rules are sensitivity
-# analyses. This is the strictest pre-declared budget and matches the
-# deployment target of few false drowsy alarms.
-PRIMARY_PROTOCOL = "z_expanding_f1_fpr05"
-SECONDARY_PROTOCOL = "z_expanding_f1"
+# Primary protocol for the revised eye-state head, selected on inner validation:
+# trailing smoothing + raw drowsy probability thresholded with F1 subject to an
+# inner-validation false-positive budget of 0.05; yawning keeps the causal
+# expanding z-score + F1/FPR<=0.05 decision rule unchanged. The old
+# z_expanding_f1_fpr05 protocol is retained as a sensitivity row.
+PRIMARY_PROTOCOL = "gated_ewma_raw_drowsy_z_yawning_f1_fpr05"
+SECONDARY_PROTOCOL = "raw_causal_f1"
+# Inner-validation safety margins for the revised eye head: multiply the inner
+# F1/FPR<=0.05 raw drowsy cutoff by 1.05 and require causal EWMA z >= 0.75.
+DROWSY_THRESHOLD_MULTIPLIER = 1.05
+DROWSY_Z_GATE = 0.75
+DROWSY_Z_GATE_TRANSFORM = "z_ewma"
+OLD_GATED_THRESHOLD_MULTIPLIER = 1.15
+OLD_GATED_Z_GATE = 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -375,17 +407,19 @@ def fold_scores(fold: int, rows: list[dict], folds: dict, eye_features: np.ndarr
     inner_base = primary_indices(rows, info["inner_val_drivers"])
     test_base = primary_indices(rows, info["test_drivers"])
 
-    eye_head, _ = load_binary_head_checkpoint(
+    eye_head, eye_ckpt = load_binary_head_checkpoint(
         CHECKPOINT_DIR / "v2" / f"fold_{fold}" / "eye_state.pt", device)
     mouth_head, _ = load_binary_head_checkpoint(
         CHECKPOINT_DIR / "v2" / f"fold_{fold}" / "mouth_yawn.pt", device)
+    eye_input = augment_eye_features(
+        rows, eye_features, meta_from_checkpoint(eye_ckpt))
 
     inner_rows = [rows[index] for index in inner_base]
     test_rows = [rows[index] for index in test_base]
 
-    inner_closed = fill_scores(eye_head, eye_features, eye_has, inner_base, device)
+    inner_closed = fill_scores(eye_head, eye_input, eye_has, inner_base, device)
     inner_yawn = fill_scores(mouth_head, mouth_features, mouth_has, inner_base, device)
-    test_closed = fill_scores(eye_head, eye_features, eye_has, test_base, device)
+    test_closed = fill_scores(eye_head, eye_input, eye_has, test_base, device)
     test_yawn = fill_scores(mouth_head, mouth_features, mouth_has, test_base, device)
 
     # Label-specific inner views used for threshold tuning and fallback stats.
@@ -421,11 +455,111 @@ def fold_scores(fold: int, rows: list[dict], folds: dict, eye_features: np.ndarr
 
 
 # ---------------------------------------------------------------------------
+# Option A: streamed 10 fps probabilities (no cached features)
+# ---------------------------------------------------------------------------
+
+_INT_STREAM_FIELDS = (
+    "frame_index", "y_drowsy", "m_state", "m_drowsy", "y_yawning",
+    "m_yawning", "m_yawning_loose", "y_distracted", "m_distraction",
+    "m_distracted", "v2_valid", "face_found", "has_eye", "has_mouth",
+    "has_face", "glasses", "fold",
+)
+_FLOAT_STREAM_FIELDS = ("timestamp", "ear", "mar")
+
+
+def load_stream_rows(path: Path) -> list[dict]:
+    """Load streamed Option-A per-frame probabilities into manifest-like rows.
+
+    The table is produced by ``src/stream_10fps.py``. Each row carries one
+    probability per fold so the same frame can be inner-validation for one fold
+    and outer-test for another without re-running the backbone.
+    """
+    path = Path(path)
+    files = sorted(path.glob("*.csv")) if path.is_dir() else [path]
+    if not files:
+        raise SystemExit(f"no streamed probability shards found at {path}")
+    rows: list[dict] = []
+    for file in files:
+        with file.open(newline="", encoding="utf-8") as handle:
+            for raw in csv.DictReader(handle):
+                row = dict(raw)
+                for field in _INT_STREAM_FIELDS:
+                    value = row.get(field, "")
+                    row[field] = int(float(value)) if value not in ("", None) else 0
+                for field in _FLOAT_STREAM_FIELDS:
+                    value = row.get(field, "")
+                    row[field] = float(value) if value not in ("", None) else float("nan")
+                row["eye_has"] = bool(row.get("has_eye", 0))
+                row["mouth_has"] = bool(row.get("has_mouth", 0))
+                for fold in range(1, 6):
+                    for prefix in ("eye", "mouth", "dist"):
+                        key = f"p_{prefix}_f{fold}"
+                        value = row.get(key, "")
+                        row[key] = float(value) if value not in ("", None) else 0.0
+                # primary_indices() expects a non-empty face_path on valid rows.
+                row["face_path"] = "streamed" if row.get("has_face", 0) else ""
+                row["path"] = ""
+                rows.append(row)
+    return rows
+
+
+def fold_scores_from_stream(fold: int, rows: list[dict], folds: dict) -> dict:
+    """Build the same fold payload as ``fold_scores`` from streamed scores."""
+    info = folds["folds"][str(fold)]
+    inner_base = primary_indices(rows, info["inner_val_drivers"])
+    test_base = primary_indices(rows, info["test_drivers"])
+
+    def scores_for(base: Sequence[int], prefix: str, has_field: str) -> np.ndarray:
+        key = f"p_{prefix}_f{fold}"
+        values = np.zeros(len(base), dtype=np.float64)
+        for position, index in enumerate(base):
+            if rows[index][has_field]:
+                values[position] = float(rows[index][key])
+        return values
+
+    inner_closed = scores_for(inner_base, "eye", "eye_has")
+    inner_yawn = scores_for(inner_base, "mouth", "mouth_has")
+    test_closed = scores_for(test_base, "eye", "eye_has")
+    test_yawn = scores_for(test_base, "mouth", "mouth_has")
+
+    inner_drowsy_pos = [position for position, index in enumerate(inner_base)
+                        if rows[index]["m_drowsy"] and rows[index]["eye_has"]]
+    inner_yawn_pos = [position for position, index in enumerate(inner_base)
+                      if rows[index]["m_yawning"] and rows[index]["mouth_has"]]
+
+    return {
+        "fold": fold,
+        "inner_rows": [rows[index] for index in inner_base],
+        "test_rows": [rows[index] for index in test_base],
+        "inner_drowsy_rows": [rows[inner_base[position]]
+                              for position in inner_drowsy_pos],
+        "inner_yawn_rows": [rows[inner_base[position]]
+                            for position in inner_yawn_pos],
+        "inner_drowsy_scores": inner_closed[inner_drowsy_pos],
+        "inner_yawn_scores": inner_yawn[inner_yawn_pos],
+        "inner_drowsy_y": np.asarray(
+            [rows[inner_base[position]]["y_drowsy"] for position in inner_drowsy_pos],
+            dtype=np.int64),
+        "inner_yawn_y": np.asarray(
+            [rows[inner_base[position]]["y_yawning"] for position in inner_yawn_pos],
+            dtype=np.int64),
+        "test_closed": test_closed,
+        "test_yawn": test_yawn,
+        "inner_closed": inner_closed,
+        "inner_yawn": inner_yawn,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Protocol evaluation
 # ---------------------------------------------------------------------------
 
 PROTOCOLS = (
     # (label, transform, rule, dwell, tau)
+    # Mixed transform: gated raw drowsy score, causal z-score for yawning only.
+    ("gated_ewma_raw_drowsy_z_yawning_f1_fpr05", "gated_ewma_raw_drowsy_z_yawning", "f1_fpr", 1, 0.05),
+    ("gated_raw_drowsy_z_yawning_f1_fpr05", "gated_raw_drowsy_z_yawning", "f1_fpr", 1, 0.05),
+    ("raw_drowsy_z_yawning_f1_fpr05", "raw_drowsy_z_yawning", "f1_fpr", 1, 0.05),
     ("raw_causal_f1", "raw", "f1", 1, None),
     ("z_expanding_f1", "z_expanding", "f1", 1, None),
     ("z_ewma_f1", "z_ewma", "f1", 1, None),
@@ -497,28 +631,68 @@ def evaluate_fold(data: dict, warmup_frames: int, half_life_frames: float,
 
     test_truth = [true_state(row) for row in test_rows]
     for label, transform, rule, dwell, tau in protocols:
-        grid = THRESHOLD_GRID if transform == "raw" else Z_GRID
-        inner_d = transformed_inner[transform]["drowsy"]
-        inner_y = transformed_inner[transform]["yawning"]
-        test_d = transformed_test[transform]["drowsy"]
-        test_y = transformed_test[transform]["yawning"]
+        gated = transform in ("gated_raw_drowsy_z_yawning",
+                              "gated_ewma_raw_drowsy_z_yawning")
+        if gated:
+            drowsy_transform, yawning_transform = "raw", "z_expanding"
+            if transform == "gated_ewma_raw_drowsy_z_yawning":
+                drowsy_mult = DROWSY_THRESHOLD_MULTIPLIER
+                drowsy_gate = DROWSY_Z_GATE
+                gate_transform = DROWSY_Z_GATE_TRANSFORM
+            else:
+                drowsy_mult = OLD_GATED_THRESHOLD_MULTIPLIER
+                drowsy_gate = OLD_GATED_Z_GATE
+                gate_transform = "z_expanding"
+        elif transform == "raw_drowsy_z_yawning":
+            drowsy_transform, yawning_transform = "raw", "z_expanding"
+            drowsy_mult = 1.0
+            drowsy_gate = None
+            gate_transform = None
+        else:
+            drowsy_transform = yawning_transform = transform
+            drowsy_mult = 1.0
+            drowsy_gate = None
+            gate_transform = None
+        drowsy_grid = THRESHOLD_GRID if drowsy_transform == "raw" else Z_GRID
+        yawning_grid = THRESHOLD_GRID if yawning_transform == "raw" else Z_GRID
+        inner_d = transformed_inner[drowsy_transform]["drowsy"]
+        inner_y = transformed_inner[yawning_transform]["yawning"]
+        test_d = transformed_test[drowsy_transform]["drowsy"]
+        test_y = transformed_test[yawning_transform]["yawning"]
 
-        cut_d = tune_threshold(data["inner_drowsy_y"], inner_d, grid, rule,
-                               prior["drowsy"], tau)
-        cut_y = tune_threshold(data["inner_yawn_y"], inner_y, grid, rule,
+        cut_d_raw = tune_threshold(data["inner_drowsy_y"], inner_d, drowsy_grid, rule,
+                                   prior["drowsy"], tau)
+        cut_d = cut_d_raw * drowsy_mult
+        cut_y = tune_threshold(data["inner_yawn_y"], inner_y, yawning_grid, rule,
                                prior["yawning"], tau)
 
-        states = [derive_state(float(test_d[position]), float(test_y[position]),
-                               cut_d, cut_y)
-                  for position in range(len(test_rows))]
+        if gated:
+            test_d_z = transformed_test[gate_transform]["drowsy"]
+            states = [
+                "yawning" if float(test_y[position]) >= cut_y
+                else ("drowsy" if (float(test_d[position]) >= cut_d
+                                   and float(test_d_z[position]) >= drowsy_gate)
+                      else "alert")
+                for position in range(len(test_rows))
+            ]
+        else:
+            states = [derive_state(float(test_d[position]), float(test_y[position]),
+                                   cut_d, cut_y)
+                      for position in range(len(test_rows))]
         if dwell > 1:
             # Dwell is applied per session, in frame order.
             states = _apply_dwell_by_session(test_rows, states, dwell)
 
         thresholds.append({
-            "fold": fold, "protocol": label, "transform": transform, "rule": rule,
+            "fold": fold, "protocol": label, "transform": transform,
+            "drowsy_transform": drowsy_transform,
+            "yawning_transform": yawning_transform, "rule": rule,
             "dwell": dwell, "fpr_budget": tau,
             "threshold_drowsy": cut_d, "threshold_yawning": cut_y,
+            "threshold_drowsy_base": cut_d_raw,
+            "drowsy_threshold_multiplier": drowsy_mult,
+            "drowsy_z_gate": drowsy_gate,
+            "drowsy_z_gate_transform": ("ewma" if gate_transform == "z_ewma" else gate_transform),
             "fallback_mean_drowsy": fallback["drowsy"][0],
             "fallback_std_drowsy": fallback["drowsy"][1],
             "fallback_mean_yawning": fallback["yawning"][0],
@@ -699,16 +873,19 @@ def write_markdown(path: Path, summary: Sequence[dict], events: dict,
     lines = [
         "# Real-time drowsiness decision layer (V2 multi-crop CNN)",
         "",
-        "Causal protocol: trailing 0.5 s moving average, per-session causal z-score",
-        "(expanding or EWMA) with inner-validation fallback statistics, thresholds",
-        "tuned on inner-validation drivers only, optional dwell rule. No future frame",
-        "is used. `official_raw_f1` is the existing offline protocol and is shown as",
-        "the reference. `z_session_f1_upper` is transductive and is an upper bound only.",
+        "Causal protocol: trailing 0.5 s moving average; drowsiness uses the raw",
+        "smoothed probability with an inner-validation FPR-budgeted threshold,",
+        "while yawning keeps the causal expanding per-session z-score with",
+        "inner-validation fallback statistics. Thresholds are tuned on",
+        "inner-validation drivers only; optional dwell rule; no future frame is used.",
+        "`official_raw_f1` is the existing offline protocol and is shown as the",
+        "reference. `z_session_f1_upper` is transductive and an upper bound only.",
         "",
-        f"Primary protocol (fixed before outer-test results): **{primary}** = causal",
-        "expanding z with a per-label F1 threshold subject to an inner-validation",
-        "false-positive budget of 0.05. It is the strictest pre-declared budget and",
-        "matches the deployment target of few false drowsy alarms.",
+        f"Primary protocol (selected on inner validation): **{primary}** = trailing",
+        "smoothed raw drowsy probability above 1.05x the inner F1/FPR<=0.05 cutoff",
+        "AND causal EWMA z >= 0.75 (inner event-FA safety margin), with yawning",
+        "unchanged (causal expanding z + F1/FPR<=0.05). The previous",
+        "`z_expanding_f1_fpr05`, previous gated and ungated raw rows are retained as sensitivity rows.",
         "",
         "The `z_calibrated_*` rows are post-hoc sensitivity analyses requested by a",
         "reviewer: mean/std are estimated on the first 10 s of each session and then",
@@ -748,6 +925,10 @@ def write_markdown(path: Path, summary: Sequence[dict], events: dict,
         lines.append("")
     lines += [
         "## Event level (primary protocol: " + primary + ")",
+        "",
+        "A predicted event must last at least "
+        f"{EVENT_MIN_PRED_FRAMES} samples "
+        f"(0.67 s at 3 fps), matching the final report rule.",
         "",
         "| event | total | detected | detected rate | median lag (s) | median recovery (s) |",
         "|---|---:|---:|---:|---:|---:|",
@@ -802,19 +983,35 @@ def write_markdown(path: Path, summary: Sequence[dict], events: dict,
             f"(real-time factor {end_to_end.get('real_time_factor', 0.0):.2f}). "
             "The decision layer adds ~1 µs/frame, so the budget is set by the CNN.",
         ]
-    lines += [
-        "",
-        "## Reproduce",
-        "",
-        "```powershell",
-        "cd deep-learning-model",
-        "..\\venv-dl\\Scripts\\python.exe src\\drowsiness_realtime_eval.py",
-        "..\\venv-dl\\Scripts\\python.exe src\\wfml_realtime.py --frames 300 "
-        "--output experiments\\whole_frame_multilabel\\results\\drowsiness_realtime\\realtime_end_to_end.json",
-        "..\\venv-dl\\Scripts\\python.exe src\\drowsiness_realtime_predict.py "
-        "--video clip.mp4 --fold 4",
-        "```",
-    ]
+    if PROFILE_SUFFIX:
+        reproduce = [
+            "",
+            "## Reproduce (10 fps profile)",
+            "",
+            "```powershell",
+            "cd deep-learning-model",
+            "..\\venv-dl\\Scripts\\python.exe src\\stream_10fps.py --profile 10fps",
+            "..\\venv-dl\\Scripts\\python.exe src\\drowsiness_realtime_eval.py "
+            "--profile 10fps --probabilities "
+            "experiments\\whole_frame_multilabel\\stream_10fps",
+            "..\\venv-dl\\Scripts\\python.exe src\\compare_10fps.py",
+            "```",
+        ]
+    else:
+        reproduce = [
+            "",
+            "## Reproduce",
+            "",
+            "```powershell",
+            "cd deep-learning-model",
+            "..\\venv-dl\\Scripts\\python.exe src\\drowsiness_realtime_eval.py",
+            "..\\venv-dl\\Scripts\\python.exe src\\wfml_realtime.py --frames 300 "
+            "--output experiments\\whole_frame_multilabel\\results\\drowsiness_realtime\\realtime_end_to_end.json",
+            "..\\venv-dl\\Scripts\\python.exe src\\drowsiness_realtime_predict.py "
+            "--video clip.mp4 --fold 4",
+            "```",
+        ]
+    lines += reproduce
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -827,7 +1024,13 @@ def plot_results(per_driver: Sequence[dict], summary: Sequence[dict],
     protocols = [baseline, primary]
     labels = {"official_raw_f1": "official (offline)", "raw_causal_f1": "raw causal",
               "z_expanding_f1": "causal expanding z + F1",
-              "z_expanding_f1_fpr05": "causal expanding z + F1/FPR<=0.05"}
+              "z_expanding_f1_fpr05": "causal expanding z + F1/FPR<=0.05",
+              "gated_ewma_raw_drowsy_z_yawning_f1_fpr05":
+                  "gated EWMA raw drowsy + causal z yawn + F1/FPR<=0.05",
+              "gated_raw_drowsy_z_yawning_f1_fpr05":
+                  "gated raw drowsy + causal z yawn + F1/FPR<=0.05",
+              "raw_drowsy_z_yawning_f1_fpr05":
+                  "raw drowsy + causal z yawn + F1/FPR<=0.05"}
     figure, axes = plt.subplots(1, 3, figsize=(18, 5.2))
     for axis, metric, title in zip(
             axes,
@@ -860,10 +1063,16 @@ def plot_results(per_driver: Sequence[dict], summary: Sequence[dict],
 def main() -> None:
     global OUT_DIR
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", type=str, default=SAMPLING_PROFILE,
+                        choices=("3fps", "10fps"),
+                        help="Sampling profile (also settable with WFML_SAMPLING_PROFILE).")
     parser.add_argument("--folds", type=str, default="1,2,3,4,5")
     parser.add_argument("--device", type=str, default="cpu")
     parser.add_argument("--warmup-seconds", type=float, default=WARMUP_SECONDS)
     parser.add_argument("--ewma-half-life", type=float, default=EWMA_HALF_LIFE_SECONDS)
+    parser.add_argument("--probabilities", type=Path, default=None,
+                        help="Option A: directory of stream_10fps.py shards. "
+                             "When set, cached features and checkpoints are not used.")
     parser.add_argument("--out", type=Path, default=OUT_DIR)
     args = parser.parse_args()
 
@@ -875,26 +1084,44 @@ def main() -> None:
     half_life_frames = max(1.0, args.ewma_half_life * SAMPLE_FPS)
     device = torch.device(args.device)
 
-    rows = load_manifest()
     folds = json.loads(FOLDS_PATH.read_text(encoding="utf-8"))
-    print(f"Manifest rows: {len(rows)} | folds: {folds_to_run} | out: {out}")
 
-    eye_features, eye_has = load_dense_features("eye224", len(rows))
-    mouth_features, mouth_has = load_dense_features("mouth224", len(rows))
+    if args.probabilities is not None:
+        stream_rows = load_stream_rows(args.probabilities)
+        rows = [row for row in stream_rows if row["m_state"] == 1]
+        print(f"Profile: {SAMPLING_PROFILE} | streamed rows: {len(stream_rows)} "
+              f"(state {len(rows)}) | folds: {folds_to_run} | out: {out}")
+        records: list[dict] = []
+        thresholds: list[dict] = []
+        for fold in folds_to_run:
+            print(f"  fold {fold}: using streamed scores")
+            data = fold_scores_from_stream(fold, rows, folds)
+            fold_records, fold_thresholds = evaluate_fold(
+                data, warmup_frames, half_life_frames, PROTOCOLS)
+            records.extend(fold_records)
+            thresholds.extend(fold_thresholds)
+        official = []
+    else:
+        rows = load_manifest()
+        print(f"Profile: {SAMPLING_PROFILE} | manifest rows: {len(rows)} | "
+              f"folds: {folds_to_run} | out: {out}")
+        eye_features, eye_has = load_dense_features("eye224", len(rows))
+        mouth_features, mouth_has = load_dense_features("mouth224", len(rows))
+        records: list[dict] = []
+        thresholds: list[dict] = []
+        for fold in folds_to_run:
+            print(f"  fold {fold}: extracting scores")
+            data = fold_scores(fold, rows, folds, eye_features, eye_has,
+                               mouth_features, mouth_has, device)
+            fold_records, fold_thresholds = evaluate_fold(
+                data, warmup_frames, half_life_frames, PROTOCOLS)
+            records.extend(fold_records)
+            thresholds.extend(fold_thresholds)
+        del eye_features, eye_has, mouth_features, mouth_has
+        # The offline reference predictions are a 3 fps artifact. Never mix
+        # sampling rates in a 10 fps comparison.
+        official = official_records(rows) if not PROFILE_SUFFIX else []
 
-    records: list[dict] = []
-    thresholds: list[dict] = []
-    for fold in folds_to_run:
-        print(f"  fold {fold}: extracting scores")
-        data = fold_scores(fold, rows, folds, eye_features, eye_has,
-                           mouth_features, mouth_has, device)
-        fold_records, fold_thresholds = evaluate_fold(
-            data, warmup_frames, half_life_frames, PROTOCOLS)
-        records.extend(fold_records)
-        thresholds.extend(fold_thresholds)
-    del eye_features, eye_has, mouth_features, mouth_has
-
-    official = official_records(rows)
     records = official + records
     protocol_names = [name for name, *_ in PROTOCOLS]
     if official:
@@ -910,7 +1137,10 @@ def main() -> None:
     primary = PRIMARY_PROTOCOL
     baseline = "official_raw_f1" if official else "raw_causal_f1"
     primary_records = [row for row in records if row["protocol"] == primary]
-    event_metrics = {primary: run_events(primary_records, fps=SAMPLE_FPS)}
+    event_metrics = {
+        primary: run_events(primary_records, fps=SAMPLE_FPS,
+                            min_pred_frames=EVENT_MIN_PRED_FRAMES)
+    }
     for name in (
         baseline,
         SECONDARY_PROTOCOL,
@@ -919,7 +1149,8 @@ def main() -> None:
         "z_calibrated_ewma_f1_fpr05",
     ):
         event_metrics[name] = run_events(
-            [row for row in records if row["protocol"] == name], fps=SAMPLE_FPS)
+            [row for row in records if row["protocol"] == name], fps=SAMPLE_FPS,
+            min_pred_frames=EVENT_MIN_PRED_FRAMES)
 
     write_csv(out / "records.csv", records)
     write_csv(out / "per_fold.csv", per_fold)
@@ -929,9 +1160,17 @@ def main() -> None:
     write_csv(out / "thresholds.csv", thresholds)
     (out / "events.json").write_text(json.dumps(event_metrics, indent=2), encoding="utf-8")
 
+    primary_threshold_row = next(
+        row for row in thresholds if row["protocol"] == primary)
     deploy = {
         "scope": "V2 multi-crop, drowsiness branch, real-time decision layer",
         "primary_protocol": primary,
+        "drowsy_transform": primary_threshold_row.get("drowsy_transform", "z_expanding"),
+        "yawning_transform": primary_threshold_row.get("yawning_transform", "z_expanding"),
+        "drowsy_threshold_multiplier": primary_threshold_row.get("drowsy_threshold_multiplier", 1.0),
+        "drowsy_z_gate": primary_threshold_row.get("drowsy_z_gate"),
+        "drowsy_z_gate_transform": primary_threshold_row.get("drowsy_z_gate_transform"),
+        "sampling_profile": SAMPLING_PROFILE,
         "window_frames": WINDOW,
         "sample_fps": SAMPLE_FPS,
         "warmup_frames": warmup_frames,
@@ -973,6 +1212,8 @@ def main() -> None:
         "notes": [
             "All transforms use past frames only; z_session_f1_upper is transductive.",
             "Thresholds and fallback statistics come from inner-validation drivers.",
+            "Primary protocol selected on inner validation: raw smoothed drowsy score",
+            "with FPR<=0.05 threshold; yawning keeps causal expanding z.",
             "official_raw_f1 is the existing offline protocol, shown as reference.",
         ],
     }

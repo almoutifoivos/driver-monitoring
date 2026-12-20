@@ -46,7 +46,11 @@ Thresholds are selected on inner drivers only:
     scoped_event_fa30  max event recall subject to FA episodes <= 0.30
 
 The global inner threshold is the primary table; per-fold thresholds are the
-secondary table.  The outer test labels are never used for selection.
+secondary table.  The outer test labels are never used for threshold selection.
+The final variant selection is documented separately in
+``select_distraction_finalist.py`` and uses pooled inner drivers only; the
+``compute_verdict`` block in this script is an exploratory outer comparison,
+not the final selection.
 
 Evaluation adds per-type event recall, event recall split by ground-truth event
 duration (``duration_recall.md``), and event recall at a matched false-alarm
@@ -139,6 +143,14 @@ VARIANTS = {
                         weight_mode="inv_duration"),
     "F6_gated_ebsqrt": dict(views=VIEWS, fusion="gated",
                             weight_mode="inv_sqrt"),
+    # Mouth-crop ablation for the finalist architecture: same gated fusion and
+    # event-balanced training, but drop one crop view.
+    "G2_face_eye_ebsqrt": dict(views=("face224", "eye224"), fusion="gated",
+                               weight_mode="inv_sqrt"),
+    "G2_face_mouth_ebsqrt": dict(views=("face224", "mouth224"), fusion="gated",
+                                 weight_mode="inv_sqrt"),
+    "G3_face_eye_mouth_ebsqrt": dict(views=VIEWS, fusion="gated",
+                                     weight_mode="inv_sqrt"),
 }
 BASE_VARIANTS = (
     "F0_face_linear", "F1_face_eye", "F2_face_mouth", "F3_face_eye_mouth",

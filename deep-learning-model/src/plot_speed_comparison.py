@@ -4,7 +4,8 @@ Whole-frame and multi-crop values come from
 `experiments/whole_frame_multilabel/results/latency.json` (stride 1, p50).
 The multi-crop path uses two backbone passes (eye + mouth) and four heads,
 the same implementation that is benchmarked in `wfml_latency.py`.
-EAR/MAR comes from the D5 resource table (`outputs/chapter4/ch4_metrics.json`).
+EAR/MAR model time comes from
+`experiments/whole_frame_multilabel/results/realtime_ear_mar.json` (model-only).
 
 Video decode is excluded from all three, so the numbers are comparable.
 The older 66.4 ms multi-crop value was the four-backbone deployment with
@@ -24,7 +25,7 @@ import matplotlib.pyplot as plt
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = PROJECT_ROOT / "experiments" / "whole_frame_multilabel" / "results"
 LATENCY_PATH = RESULTS_DIR / "latency.json"
-CH4_PATH = PROJECT_ROOT.parent / "outputs" / "chapter4" / "ch4_metrics.json"
+EAR_PATH = RESULTS_DIR / "realtime_ear_mar.json"
 
 METHODS = ["Whole-frame CNN", "Multi-crop CNN", "EAR/MAR"]
 COLORS = ["#2f6db3", "#c23b3b", "#2e8b57"]
@@ -38,13 +39,12 @@ def load_measured() -> tuple[list[float], list[float], list[float | None]]:
     wf = latency["wfml"]["stride1"]
     v2 = latency["v2"]["stride1"]
 
-    ch4 = json.loads(CH4_PATH.read_text(encoding="utf-8"))
-    ear = ch4["d5_resources"]["methods"]["ear_mar"]
+    ear = json.loads(EAR_PATH.read_text(encoding="utf-8"))["results"]["ear_mar"]["model"]
 
-    latency_ms = [float(wf["total_ms_p50"]), float(v2["total_ms_p50"]), float(ear["latency_ms"])]
-    throughput = [float(wf["processed_fps"]), float(v2["processed_fps"]),
-                  float(ear["throughput_per_s"])]
-    p95 = [float(wf["total_ms_p95"]), float(v2["total_ms_p95"]), None]
+    ear_ms = float(ear["p50_ms"])
+    latency_ms = [float(wf["total_ms_p50"]), float(v2["total_ms_p50"]), ear_ms]
+    throughput = [float(wf["processed_fps"]), float(v2["processed_fps"]), 1000.0 / ear_ms]
+    p95 = [float(wf["total_ms_p95"]), float(v2["total_ms_p95"]), float(ear["p95_ms"])]
     return latency_ms, throughput, p95
 
 

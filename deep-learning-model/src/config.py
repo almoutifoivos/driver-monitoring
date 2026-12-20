@@ -4,16 +4,9 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-DATA_DIR = PROJECT_ROOT / "data"
-TRAIN_DIR = DATA_DIR / "train"
-VAL_DIR = DATA_DIR / "val"
-
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 WEIGHTS_DIR = PROJECT_ROOT / "weights"
-
-BEST_CHECKPOINT = CHECKPOINT_DIR / "best.pt"
-LAST_CHECKPOINT = CHECKPOINT_DIR / "last.pt"
 
 FACE_LANDMARKER_PATH = PROJECT_ROOT.parent / "models" / "face_landmarker.task"
 FACE_YUNET_PATH = PROJECT_ROOT.parent / "models" / "face_detection_yunet_2023mar.onnx"
@@ -25,7 +18,7 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 MODEL_NAME = "mobilenetv4_conv_small.e2400_r224_in1k"
 PRETRAINED = True
 
-CLASS_NAMES = ("alert", "distracted", "drowsy", "yawning")
+CLASS_NAMES = ("alert", "distracted")
 NUM_CLASSES = len(CLASS_NAMES)
 
 IMG_SIZE = 224

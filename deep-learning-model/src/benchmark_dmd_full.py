@@ -5,7 +5,7 @@ Reads the saved out-of-fold predictions used by the final report and writes
 
 Sources:
 * Drowsiness: ``results/drowsiness_realtime/records.csv``,
-  primary protocol ``z_expanding_f1_fpr05``.
+  primary protocol ``gated_ewma_raw_drowsy_z_yawning_f1_fpr05``.
 * Distraction: ``results/predictions_face_aux.csv``,
   fixed 0.5 threshold on ``p_distracted_smooth``.
 * Baseline: most frequent *training* class of each fold, applied to the

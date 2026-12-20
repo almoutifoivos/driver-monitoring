@@ -21,3 +21,13 @@ def calculate_ear(eye):
 
     ear_value = (vertical_distance_1 + vertical_distance_2) / (2 * horizontal_distance)
     return ear_value
+
+
+def mean_ear(left_ear, right_ear):
+    """Canonical EAR: the mean of the left and right eye aspect ratios."""
+    return (float(left_ear) + float(right_ear)) / 2.0
+
+
+def eyes_closed_from_ear(ear, threshold):
+    """Canonical eyes-closed decision used by live and offline rule code."""
+    return float(ear) < float(threshold)

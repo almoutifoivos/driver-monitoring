@@ -312,7 +312,6 @@ def main() -> None:
                     ["alert", "distracted"], "Multi crop CNN distraction")
     figure.tight_layout()
     figure.savefig(RESULTS_DIR / "requested_confusion_matrices.png", dpi=200, bbox_inches="tight")
-    figure.savefig(RESULTS_DIR / "requested_confusion_matrices.pdf", bbox_inches="tight")
     plt.close(figure)
 
     report_path = RESULTS_DIR / "requested_stats.md"

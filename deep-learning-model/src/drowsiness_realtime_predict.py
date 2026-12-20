@@ -9,8 +9,12 @@ Drowsiness applies the primary real-time protocol from
 
 1. face -> eye/mouth crop -> frozen V2 ``eye_state`` / ``mouth_yawn`` heads;
 2. trailing moving average over the last ``window_frames`` samples;
-3. causal expanding per-session z-score with the fallback mean/std and warm-up
-   from ``results/drowsiness_realtime/deploy_config.json``;
+3. per-label score transform from ``deploy_config.json``: the revised primary
+   protocol requires the smoothed raw drowsy probability to exceed its inner
+   threshold AND the causal expanding per-session z-score to pass
+   ``drowsy_z_gate``, while yawning keeps the causal expanding per-session
+   z-score with fallback mean/std and warm-up (config fields
+   ``drowsy_transform``, ``yawning_transform``, ``drowsy_z_gate``);
 4. per-label thresholds from the same config;
 5. optional dwell rule (N consecutive samples of the same non-alert state).
 
@@ -54,6 +58,8 @@ import torch
 
 from face import FaceLocator
 from regions import eye_region, mouth_region
+from wfml_labels import ear_mar_from_landmarks
+from eye_aux import normalized_aux_from_landmarks
 from unified_driver_model import UnifiedDriverModel
 from utils import describe_device, get_device
 from wfml_config import (
@@ -96,6 +102,27 @@ class CausalZ:
         self.total += value
         self.total_sq += value * value
         self.seen += 1
+        return float(output)
+
+
+class CausalEWMA:
+    """Causal EWMA per-session z-score with a fixed fallback."""
+
+    def __init__(self, fallback_mean: float, fallback_std: float, half_life: float):
+        self.fallback_std = max(float(fallback_std), 1e-4)
+        self.alpha = 1.0 - 0.5 ** (1.0 / max(float(half_life), 1.0))
+        self.mean = float(fallback_mean)
+        self.variance = self.fallback_std * self.fallback_std
+
+    def update(self, value: float) -> float:
+        value = float(value)
+        spread = math.sqrt(max(self.variance, 0.0))
+        if spread < 1e-4:
+            spread = self.fallback_std
+        output = (value - self.mean) / spread
+        delta = value - self.mean
+        self.mean += self.alpha * delta
+        self.variance = (1.0 - self.alpha) * (self.variance + self.alpha * delta * delta)
         return float(output)
 
 
@@ -185,8 +212,14 @@ def probabilities(model: UnifiedDriverModel, frame: np.ndarray,
     face_tensor = _crop_tensor(face, device)
     eye_tensor = _crop_tensor(eye, device)
     mouth_tensor = _crop_tensor(mouth, device)
+    height, width = frame.shape[:2]
+    ear, mar = ear_mar_from_landmarks(landmarks, width, height)
+    aux_np = normalized_aux_from_landmarks(ear, mar, model.eye_aux_meta)
+    eye_aux = (torch.from_numpy(aux_np).to(device)
+               if aux_np is not None else None)
     with torch.inference_mode():
-        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor)
+        output = model(face=face_tensor, eye=eye_tensor, mouth=mouth_tensor,
+                       eye_aux=eye_aux)
         eye_prob = output["p_drowsy"][0].item()
         mouth_prob = output["p_yawning"][0].item()
         dist_prob = output["p_distracted"][0].item()
@@ -206,6 +239,13 @@ def run(args, config: dict, model: UnifiedDriverModel,
     locator = FaceLocator(margin=0.35)
     window = max(1, int(config.get("window_frames", 2)))
     warmup = max(1, int(config.get("warmup_frames", 30)))
+    drowsy_transform = str(config.get("drowsy_transform", "z_expanding"))
+    yawning_transform = str(config.get("yawning_transform", "z_expanding"))
+    gate_transform = str(config.get("drowsy_z_gate_transform") or "expanding")
+    gate_ewma = CausalEWMA(
+        config["fallback_mean_drowsy"], config["fallback_std_drowsy"],
+        float(config.get("ewma_half_life_frames", 45.0)),
+    ) if gate_transform == "ewma" else None
 
     buffers = {
         "drowsy": deque(maxlen=window),
@@ -276,9 +316,19 @@ def run(args, config: dict, model: UnifiedDriverModel,
                 smooth_d = float(np.mean(buffers["drowsy"]))
                 smooth_y = float(np.mean(buffers["yawning"]))
                 smooth_pd = float(np.mean(buffers["distracted"]))
-                z_d = zs["drowsy"].update(smooth_d)
-                z_y = zs["yawning"].update(smooth_y)
-                state = dwell.update(derive_state(z_d, z_y, config))
+                z_d_causal = zs["drowsy"].update(smooth_d)
+                z_y_causal = zs["yawning"].update(smooth_y)
+                z_d = smooth_d if drowsy_transform == "raw" else z_d_causal
+                z_y = smooth_y if yawning_transform == "raw" else z_y_causal
+                drowsy_hit = z_d >= config["threshold_drowsy"]
+                z_gate = config.get("drowsy_z_gate")
+                if z_gate is not None:
+                    gate_score = (gate_ewma.update(smooth_d)
+                                  if gate_ewma is not None else z_d_causal)
+                    drowsy_hit = drowsy_hit and (gate_score >= float(z_gate))
+                yawning_hit = z_y >= config["threshold_yawning"]
+                state = "yawning" if yawning_hit else ("drowsy" if drowsy_hit else "alert")
+                state = dwell.update(state)
                 distracted = bool(smooth_pd >= model.distraction_threshold)
                 last_state = state
                 last_distracted = distracted
@@ -332,7 +382,11 @@ def main() -> None:
     )
     print(f"thresholds drowsy={config['threshold_drowsy']:.2f} "
           f"yawning={config['threshold_yawning']:.2f} "
-          f"distracted={model.distraction_threshold:.3f} | dwell={args.dwell}")
+          f"distracted={model.distraction_threshold:.3f} | "
+          f"transforms drowsy={config.get('drowsy_transform', 'z_expanding')} "
+          f"yawning={config.get('yawning_transform', 'z_expanding')} | "
+          f"drowsy_z_gate={config.get('drowsy_z_gate')} "
+          f"({config.get('drowsy_z_gate_transform')}) | dwell={args.dwell}")
     run(args, config, model, device)
 
 

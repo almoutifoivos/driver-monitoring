@@ -1,0 +1,282 @@
+{
+  "format": "rule_pose_mouth_v1",
+  "model": "rule_pose_mouth_perfold",
+  "rule": "head-pose rule OR mouth rule (mar_z = (MAR - neutral) / scale)",
+  "protocol": "Per-fold thresholds selected on the non-test drivers only; written before the fold's test drivers were scored, once.",
+  "criteria": {
+    "objective": "max frame macro-F1",
+    "frame_fpr_budget": 0.133,
+    "event_tolerance_vs_published_rule": 0.02
+  },
+  "grid": {
+    "yaw": [
+      40.0,
+      45.0,
+      50.0,
+      60.0
+    ],
+    "mouth_on": [
+      2.5,
+      3.0,
+      3.5,
+      4.0,
+      5.0,
+      6.0,
+      7.0
+    ],
+    "mouth_hold_s": [
+      0.35,
+      0.7,
+      1.4
+    ],
+    "mouth_min_duration_s": [
+      0.0,
+      0.5,
+      1.0
+    ]
+  },
+  "step_a_inner": {
+    "published": {
+      "frame": {
+        "rows": 18140,
+        "positives": 8955,
+        "accuracy": 0.5342337375964719,
+        "macro_f1": 0.45847278515422973,
+        "precision": 0.6054166666666667,
+        "recall": 0.16225572305974317,
+        "fpr": 0.10310288513881329,
+        "alert_precision": 0.5233799237611182,
+        "alert_recall": 0.8968971148611867
+      },
+      "event": {
+        "scoped_events": 169,
+        "scoped_events_total": 446,
+        "detected": 124,
+        "event_recall": 0.7337278106508875,
+        "event_within_1s": 0.4556213017751479,
+        "event_coverage_50": 0.3431952662721893,
+        "alert_episodes": 406,
+        "false_alarms": 120,
+        "event_false_alarm_rate": 0.2955665024630542,
+        "event_false_alarms_per_min": 2.3516603157321714,
+        "alert_seconds": 3061.6666666666674,
+        "median_lag": 0.6721000000000004
+      }
+    },
+    "new": {
+      "frame": {
+        "rows": 18140,
+        "positives": 8955,
+        "accuracy": 0.7253583241455347,
+        "macro_f1": 0.7141111081965508,
+        "precision": 0.8555575442992661,
+        "recall": 0.5337800111669458,
+        "fpr": 0.08786064235166031,
+        "alert_precision": 0.667410180833267,
+        "alert_recall": 0.9121393576483396
+      },
+      "event": {
+        "scoped_events": 169,
+        "scoped_events_total": 446,
+        "detected": 111,
+        "event_recall": 0.6568047337278107,
+        "event_within_1s": 0.5029585798816568,
+        "event_coverage_50": 0.4260355029585799,
+        "alert_episodes": 406,
+        "false_alarms": 133,
+        "event_false_alarm_rate": 0.3275862068965517,
+        "event_false_alarms_per_min": 2.6064235166031566,
+        "alert_seconds": 3061.6666666666674,
+        "median_lag": 0.33599999999999985
+      }
+    },
+    "folds": {
+      "1": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 5.0,
+        "mouth_hold_s": 1.4,
+        "mouth_min_duration_s": 0.0
+      },
+      "2": {
+        "yaw_threshold": 50.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 3.0,
+        "mouth_hold_s": 0.35,
+        "mouth_min_duration_s": 0.5
+      },
+      "3": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 4.0,
+        "mouth_hold_s": 0.35,
+        "mouth_min_duration_s": 0.0
+      },
+      "4": {
+        "yaw_threshold": 50.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 3.5,
+        "mouth_hold_s": 0.35,
+        "mouth_min_duration_s": 0.5
+      },
+      "5": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 3.5,
+        "mouth_hold_s": 0.35,
+        "mouth_min_duration_s": 0.0
+      }
+    }
+  },
+  "folds": {
+    "1": {
+      "test_drivers": [
+        "gA_1",
+        "gF_23"
+      ],
+      "params": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 5.0,
+        "mouth_hold_s": 1.4,
+        "mouth_min_duration_s": 0.0
+      },
+      "selection": {
+        "macro_f1": 0.7035631539883086,
+        "recall": 0.544276277280709,
+        "fpr": 0.12776871065516437,
+        "event_recall": 0.7261410788381742,
+        "event_false_alarm_rate": 0.3881578947368421,
+        "event_guard": true,
+        "within_fpr_budget": 99,
+        "passing_event_guard": 51,
+        "current_event_recall": 0.6390041493775933,
+        "current_event_false_alarm_rate": 0.38651315789473684
+      }
+    },
+    "2": {
+      "test_drivers": [
+        "gC_13",
+        "gC_14",
+        "gZ_33"
+      ],
+      "params": {
+        "yaw_threshold": 50.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 5.0,
+        "mouth_hold_s": 0.7,
+        "mouth_min_duration_s": 0.0
+      },
+      "selection": {
+        "macro_f1": 0.7143255578820644,
+        "recall": 0.5387886150642138,
+        "fpr": 0.09519839946648882,
+        "event_recall": 0.7149321266968326,
+        "event_false_alarm_rate": 0.34026465028355385,
+        "event_guard": true,
+        "within_fpr_budget": 145,
+        "passing_event_guard": 8,
+        "current_event_recall": 0.7194570135746606,
+        "current_event_false_alarm_rate": 0.332703213610586
+      }
+    },
+    "3": {
+      "test_drivers": [
+        "gB_10",
+        "gB_7",
+        "gE_29"
+      ],
+      "params": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 5.0,
+        "mouth_hold_s": 0.7,
+        "mouth_min_duration_s": 0.0
+      },
+      "selection": {
+        "macro_f1": 0.6701412781911613,
+        "recall": 0.46371534960695077,
+        "fpr": 0.10045381124528882,
+        "event_recall": 0.6758893280632411,
+        "event_false_alarm_rate": 0.3564516129032258,
+        "event_guard": true,
+        "within_fpr_budget": 96,
+        "passing_event_guard": 29,
+        "current_event_recall": 0.6245059288537549,
+        "current_event_false_alarm_rate": 0.3596774193548387
+      }
+    },
+    "4": {
+      "test_drivers": [
+        "gB_9",
+        "gE_28",
+        "gZ_36"
+      ],
+      "params": {
+        "yaw_threshold": 50.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 4.0,
+        "mouth_hold_s": 0.7,
+        "mouth_min_duration_s": 0.5
+      },
+      "selection": {
+        "macro_f1": 0.6816807135404224,
+        "recall": 0.4855125995239268,
+        "fpr": 0.10564853556485355,
+        "event_recall": 0.6837944664031621,
+        "event_false_alarm_rate": 0.3523809523809524,
+        "event_guard": true,
+        "within_fpr_budget": 132,
+        "passing_event_guard": 29,
+        "current_event_recall": 0.6640316205533597,
+        "current_event_false_alarm_rate": 0.3349206349206349
+      }
+    },
+    "5": {
+      "test_drivers": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "params": {
+        "yaw_threshold": 60.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.25,
+        "pose_hold_s": 0.35,
+        "mouth_z_threshold": 5.0,
+        "mouth_hold_s": 1.4,
+        "mouth_min_duration_s": 0.0
+      },
+      "selection": {
+        "macro_f1": 0.7004117878271852,
+        "recall": 0.5347529128163921,
+        "fpr": 0.12054941682013505,
+        "event_recall": 0.6615384615384615,
+        "event_false_alarm_rate": 0.3679092382495948,
+        "event_guard": true,
+        "within_fpr_budget": 115,
+        "passing_event_guard": 19,
+        "current_event_recall": 0.6653846153846154,
+        "current_event_false_alarm_rate": 0.3549432739059968
+      }
+    }
+  }
+}

@@ -2,8 +2,15 @@
 
 This is an all-driver deployment fit, not a held-out estimate.  The thesis
 estimate remains the driver-disjoint 5-fold CV in
-``fusion_eventbal_multiseed`` (event recall 0.717 +/- 0.020 at 0.267 +/- 0.012
-event FA, seeds 42-46).
+``fusion_eventbal_multiseed`` (event recall 0.717, fold SD 0.102, at 0.267,
+fold SD 0.092, event FA; seeds 42-46).  The smaller seed-only SD is not the
+deployment uncertainty.
+
+The finalist architecture/weighting was selected on pooled unique inner
+drivers only (maximum inner event recall at the global inner
+``scoped_event_fa30`` threshold, subject to inner event FA <= 0.30); the outer
+test folds were used only for the final evaluation.  See
+``results/distraction_final/selection.md``.
 
 The checkpoint contains only the three linear view heads and the softmax gate
 logits.  Inputs are L2-normalised 1280-d MobileNetV4 features for the
@@ -83,17 +90,25 @@ def load_cv_metrics() -> dict:
     )
     output = {}
     for key in keys:
-        per_seed = []
-        for seed_rows in by_seed.values():
-            values = [float(row[key]) for row in seed_rows
-                      if math.isfinite(float(row[key]))]
-            if values:
-                per_seed.append(float(np.mean(values)))
+        values = [float(row[key]) for row in rows
+                  if math.isfinite(float(row[key]))]
+        if key == "threshold":
+            # Threshold is per seed and constant across that seed's folds.
+            values = [
+                float(np.mean([float(row[key]) for row in seed_rows]))
+                for seed_rows in by_seed.values()
+            ]
+            basis = "seed"
+        else:
+            basis = "fold"
         output[key] = {
-            "mean": float(np.mean(per_seed)),
-            "sd": float(np.std(per_seed, ddof=1)) if len(per_seed) > 1 else 0.0,
+            "mean": float(np.mean(values)),
+            "sd": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
+            "sd_basis": basis,
         }
     output["seeds"] = sorted(by_seed)
+    output["n_folds"] = int(len({int(row["fold"]) for row in rows}))
+    output["n_cells"] = int(len(rows))
     return output
 
 
@@ -161,6 +176,12 @@ def main() -> None:
         "event_rule": "predicted >= 2 frames, truth >= 0.8 s",
         "operating_point": "scoped_event_fa30",
         "scope": "observable-only, 307/813 events",
+        "selection": (
+            "Selected on pooled unique inner drivers only (max inner event "
+            "recall at the global inner scoped_event_fa30 threshold, subject "
+            "to inner event FA <= 0.30); outer test folds used only for the "
+            "final evaluation. See results/distraction_final/selection.md."
+        ),
         "seed": args.seed,
         "training_rows": int(len(indices)),
         "positives": int(y_obs[indices].sum()),

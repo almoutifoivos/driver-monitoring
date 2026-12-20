@@ -262,8 +262,8 @@ def main() -> None:
     print(f"  {len(tuning)} videos | {total_frames:,} frames")
 
     rng = random.Random(args.seed)
-    seen: set[tuple] = set()
     candidates: list[RuleThresholds] = list(PRESETS.values())
+    seen: set[tuple] = {combo_key(candidate) for candidate in candidates}
     while len(candidates) < args.samples + len(PRESETS):
         candidate = random_thresholds(rng)
         key = combo_key(candidate)

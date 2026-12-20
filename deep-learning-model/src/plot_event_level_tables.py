@@ -1,12 +1,18 @@
 """Event-level DMD tables: CNN vs majority baseline, plus detection matrix.
 
-Predicted events must be sustained for at least 1 s (3 frames at 3 fps).
+The event rule is the shared metric definition from ``wfml_config``: a
+predicted event is a contiguous run of at least ``EVENT_MIN_PRED_SECONDS``
+(0.33 s = 1 sample at 3 fps) above the decision threshold, and ground-truth
+drowsy events, yawning events and alert episodes are counted only if they last
+at least ``EVENT_MIN_EVENT_SECONDS`` (0.8 s). The same rule is used by the
+distraction evaluator.
 """
 
 from __future__ import annotations
 
 import csv
 from collections import defaultdict
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -15,14 +21,21 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
+from wfml_config import (  # noqa: E402
+    EVENT_MIN_EVENT_SECONDS,
+    EVENT_MIN_PRED_SECONDS,
+    SAMPLE_FPS,
+)
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = PROJECT_ROOT.parent
 RESULTS = PROJECT_ROOT / "experiments" / "whole_frame_multilabel" / "results"
 OUT_DIR = REPO_ROOT / "outputs" / "final_report"
-PROTOCOL = "z_expanding_f1_fpr05"
-FPS = 3.0
-MIN_EVENT_SECONDS = 0.8
-MIN_PRED_SECONDS = 1.0
+PROTOCOL = "gated_ewma_raw_drowsy_z_yawning_f1_fpr05"
+
+FPS = SAMPLE_FPS
+MIN_EVENT_SECONDS = EVENT_MIN_EVENT_SECONDS
+MIN_PRED_SECONDS = EVENT_MIN_PRED_SECONDS
 MIN_PRED_FRAMES = max(1, int(round(MIN_PRED_SECONDS * FPS)))
 
 
@@ -90,7 +103,8 @@ def event_stats(min_frames):
 
         drowsy_events = [(a, b) for a, b in runs(gt_drowsy)
                          if times[b] - times[a] >= MIN_EVENT_SECONDS]
-        yawn_events = runs(gt_yawn)
+        yawn_events = [(a, b) for a, b in runs(gt_yawn)
+                       if times[b] - times[a] >= MIN_EVENT_SECONDS]
 
         for label, events, correct in (
             ("drowsy", drowsy_events, pred_drowsy),
@@ -139,7 +153,8 @@ def detection_matrix(min_frames):
                 matrix[0, 1] += 1
             else:
                 matrix[0, 2] += 1
-        for start, end in runs(gt_yawn):
+        for start, end in [(a, b) for a, b in runs(gt_yawn)
+                           if times[b] - times[a] >= MIN_EVENT_SECONDS]:
             if pred_yawn[start:end + 1].any():
                 matrix[1, 1] += 1
             elif pred_drowsy[start:end + 1].any():
@@ -248,8 +263,12 @@ def matrix_png(matrix):
 
 
 def main() -> None:
-    primary = event_stats(MIN_PRED_FRAMES)
-    matrix = detection_matrix(MIN_PRED_FRAMES)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--min-pred-frames", type=int, default=MIN_PRED_FRAMES,
+                        help="Sustained predicted-event length in frames.")
+    args = parser.parse_args()
+    primary = event_stats(args.min_pred_frames)
+    matrix = detection_matrix(args.min_pred_frames)
     table_png(primary)
     matrix_png(matrix)
     print("Wrote dmd_event_metrics.png / .pdf")

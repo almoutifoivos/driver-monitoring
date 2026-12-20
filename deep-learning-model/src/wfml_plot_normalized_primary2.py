@@ -141,7 +141,8 @@ def event_rates(arm: str) -> dict[str, float]:
 
         drowsy_events = [event for event in _runs(gt_drowsy)
                          if times[event[1]] - times[event[0]] >= 0.8]
-        yawn_events = _runs(gt_yawn)
+        yawn_events = [event for event in _runs(gt_yawn)
+                       if times[event[1]] - times[event[0]] >= 0.8]
         drowsy_total += len(drowsy_events)
         yawn_total += len(yawn_events)
 

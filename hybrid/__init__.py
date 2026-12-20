@@ -1,0 +1,120 @@
+"""Shared reliability-gated hybrid (RGH) CNN + rule decision layer.
+
+The package is dependency-free (standard library only) so both the rule-based
+environment (``venv``) and the deep-learning environment (``venv-dl``) import
+the same causal feature extractors, calibration, gate, fusion and temporal
+decoder.
+"""
+
+from .config import (
+    DistractionRuleSpec,
+    DrowsinessRuleSpec,
+    HybridConfig,
+    load_config,
+)
+from .features import (
+    DISTRACTION_GAZE_FEATURES,
+    DISTRACTION_RULE_FEATURES,
+    DROWSINESS_RULE_FEATURES,
+    CausalPoseCalibrator,
+    CnnFeatureTracker,
+    DistractionRuleFeatureExtractor,
+    DrowsinessRuleFeatureExtractor,
+    GateHistoryTracker,
+    PoseCalibrationFallback,
+    assemble_gate_features,
+    fit_pose_fallback,
+    gate_feature_group_map,
+    gate_feature_groups,
+    gate_feature_names,
+    is_multiscale_gate_feature,
+    is_multiscale_rule_feature,
+    binary_entropy,
+    logit,
+    sigmoid,
+)
+from .landmarks import (
+    ear_from_landmarks,
+    ears_from_landmarks,
+    gaze_from_landmarks,
+    mar_from_landmarks,
+)
+from .protocol import fold_driver_splits, nested_driver_group_map, nested_driver_groups
+from .monitor import (
+    DistractionMonitor,
+    DistractionThresholds,
+    DrowsinessMonitor,
+    DrowsinessThresholds,
+    RelativeDistractionMonitor,
+)
+from .policy import DistractionSignal, DrowsinessSignal
+from .rgh import (
+    BinaryDecoder,
+    CnnCalibration,
+    DecoderParams,
+    HEADS,
+    RGHFoldConfig,
+    RGHHeadConfig,
+    RGHHeadRunner,
+    ReliabilityGateModel,
+    RuleExpertModel,
+    STATE_CLASSES,
+    apply_decoder_offline,
+    drowsiness_state_from_alarms,
+    make_empty_head_config,
+    rule_valid_from_features,
+)
+
+__all__ = [
+    "BinaryDecoder",
+    "CausalPoseCalibrator",
+    "CnnCalibration",
+    "CnnFeatureTracker",
+    "DecoderParams",
+    "DistractionMonitor",
+    "DistractionRuleFeatureExtractor",
+    "DistractionRuleSpec",
+    "DistractionSignal",
+    "DistractionThresholds",
+    "DrowsinessMonitor",
+    "DrowsinessRuleFeatureExtractor",
+    "DrowsinessRuleSpec",
+    "DrowsinessSignal",
+    "DrowsinessThresholds",
+    "GateHistoryTracker",
+    "PoseCalibrationFallback",
+    "RelativeDistractionMonitor",
+    "ears_from_landmarks",
+    "fit_pose_fallback",
+    "HEADS",
+    "HybridConfig",
+    "RGHFoldConfig",
+    "RGHHeadConfig",
+    "RGHHeadRunner",
+    "ReliabilityGateModel",
+    "RuleExpertModel",
+    "STATE_CLASSES",
+    "DISTRACTION_GAZE_FEATURES",
+    "DISTRACTION_RULE_FEATURES",
+    "DROWSINESS_RULE_FEATURES",
+    "apply_decoder_offline",
+    "assemble_gate_features",
+    "binary_entropy",
+    "drowsiness_state_from_alarms",
+    "ear_from_landmarks",
+    "fold_driver_splits",
+    "gaze_from_landmarks",
+    "gate_feature_groups",
+    "gate_feature_group_map",
+    "gate_feature_names",
+    "is_multiscale_gate_feature",
+    "is_multiscale_rule_feature",
+    "load_config",
+    "logit",
+    "make_empty_head_config",
+    "mar_from_landmarks",
+    "nested_driver_group_map",
+    "nested_driver_groups",
+    "rule_valid_from_features",
+    "sigmoid",
+]

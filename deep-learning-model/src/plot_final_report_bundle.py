@@ -10,7 +10,7 @@ Outputs (repo root ``outputs/final_report/``):
 
 Sources (read-only):
 * Drowsiness deployed rule: ``results/drowsiness_realtime/records.csv`` with the
-  pre-declared primary protocol ``z_expanding_f1_fpr05``.
+  pre-declared primary protocol ``gated_ewma_raw_drowsy_z_yawning_f1_fpr05``.
 * Distraction deployed rule: ``results/predictions_face_aux.csv`` at a fixed 0.5
   threshold on ``p_distracted_smooth`` (the single face-crop branch).
 * Majority baseline: most frequent *training* class of each fold (alert for
@@ -46,7 +46,7 @@ REPO_ROOT = PROJECT_ROOT.parent
 RESULTS = PROJECT_ROOT / "experiments" / "whole_frame_multilabel" / "results"
 OUT_DIR = REPO_ROOT / "outputs" / "final_report"
 
-DROWSY_PROTOCOL = "z_expanding_f1_fpr05"
+DROWSY_PROTOCOL = "gated_ewma_raw_drowsy_z_yawning_f1_fpr05"
 DISTRACTION_THRESHOLD = 0.5
 
 STATE_CLASSES = ("alert", "drowsy", "yawning")

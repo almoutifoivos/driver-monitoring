@@ -101,6 +101,8 @@ def simulate_arrays(
     mars: Sequence[float],
     thresholds: RuleThresholds,
     fps: float = FPS_DEFAULT,
+    grace_frames: int = GRACE_FRAMES,
+    yawn_grace_frames: int = YAWN_GRACE_FRAMES,
 ) -> np.ndarray:
 
     n = len(frames)
@@ -139,7 +141,7 @@ def simulate_arrays(
                 closed_duration = time_s - closed_start
             else:
                 consecutive_open += 1
-                if consecutive_open >= GRACE_FRAMES:
+                if consecutive_open >= grace_frames:
                     closed_start = None
                     closed_duration = 0.0
                 elif closed_start is not None:
@@ -153,7 +155,7 @@ def simulate_arrays(
                 is_yawning = yawn_duration > thresholds.yawn_duration_s
             else:
                 consecutive_non_yawn += 1
-                if consecutive_non_yawn >= YAWN_GRACE_FRAMES:
+                if consecutive_non_yawn >= yawn_grace_frames:
                     yawn_start = None
                     yawn_duration = 0.0
                     is_yawning = False
@@ -168,10 +170,10 @@ def simulate_arrays(
         else:
             closed_start = None
             closed_duration = 0.0
-            consecutive_open = GRACE_FRAMES
+            consecutive_open = grace_frames
             yawn_start = None
             yawn_duration = 0.0
-            consecutive_non_yawn = YAWN_GRACE_FRAMES
+            consecutive_non_yawn = yawn_grace_frames
             is_yawning = False
 
         cutoff = time_s - perclos_window

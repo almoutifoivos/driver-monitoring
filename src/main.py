@@ -1,8 +1,26 @@
 import argparse
+import math
+import sys
+from pathlib import Path
+
 import cv2
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
+
+_THESIS_ROOT = Path(__file__).resolve().parents[1]
+if str(_THESIS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_THESIS_ROOT))
+from hybrid import (  # noqa: E402
+    DistractionMonitor,
+    DistractionThresholds,
+    RelativeDistractionMonitor,
+)
+from hybrid.rule_live import (  # noqa: E402
+    DEFAULT_FOLD,
+    RuleBasedSystem,
+    fold_for_video,
+)
 
 from config import (
     MODEL_PATH,
@@ -20,12 +38,15 @@ from config import (
     YAW_THRESHOLD,
     PITCH_THRESHOLD,
     DISTRACTION_TIME_THRESHOLD,
+    DISTRACTION_HOLD_S,
     YAW_OFFSET,
     PITCH_OFFSET,
 )
 from metrics import (
     get_eye_coordinates,
     calculate_ear,
+    mean_ear,
+    eyes_closed_from_ear,
     get_mouth_coordinates,
     calculate_mar,
     get_head_pose,
@@ -72,10 +93,29 @@ def draw_features(frame, landmarks, width, height):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--video", type=str, default="driver_including_yawning.mp4")
-    parser.add_argument("--preset", choices=["default", "dmd"], default="default",
-                        help="'dmd' applies thresholds tuned on the DMD face camera.")
+    parser.add_argument("--video", type=str, default=None,
+                        help="Input video path (required).")
+    parser.add_argument("--fold", type=int, choices=range(1, 6), default=None,
+                        help="Frozen parameters to use. Default: for a DMD video, "
+                             "the fold that held the driver out; otherwise fold "
+                             f"{DEFAULT_FOLD}.")
+    parser.add_argument("--preset", choices=["default", "dmd"], default=None,
+                        help="Run the older plain-threshold rules instead of the "
+                             "final system; 'dmd' uses thresholds tuned on the DMD "
+                             "face camera.")
+    parser.add_argument(
+        "--relative-pose", action="store_true",
+        help="Use the causal calibrated relative-pose rule instead of the "
+             "published absolute rule (diagnostic; native inner CV did not "
+             "improve over absolute).",
+    )
     args = parser.parse_args()
+    if not args.video:
+        parser.error("--video is required")
+    if args.relative_pose and args.preset is None:
+        parser.error("--relative-pose needs --preset")
+    if args.fold is not None and args.preset is not None:
+        parser.error("--fold applies to the final system, not to --preset")
 
     if args.preset == "dmd":
         globals().update(
@@ -84,9 +124,14 @@ def main():
             YAWN_DURATION_THRESHOLD=0.30,
             MAX_BLINK_DURATION=0.30,
             PERCLOS_THRESHOLD=0.40,
+            YAW_THRESHOLD=40.0,
+            PITCH_THRESHOLD=25.0,
+            DISTRACTION_TIME_THRESHOLD=0.25,
+            DISTRACTION_HOLD_S=0.35,
         )
         print("Using DMD-tuned thresholds: EAR<0.12, MAR>0.65, yawn>0.30s, "
-              "microsleep>0.30s, PERCLOS>0.40")
+              "microsleep>0.30s, PERCLOS>0.40, yaw>40, pitch>25, "
+              "dwell>0.25s, hold=0.35s")
 
     base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
     options = vision.FaceLandmarkerOptions(
@@ -105,6 +150,16 @@ def main():
     fps = camera.get(cv2.CAP_PROP_FPS)
     fps = fps if (fps and fps > 0) else 30.0
 
+    rules = None
+    if args.preset is None:
+        fold = args.fold or fold_for_video(args.video) or DEFAULT_FOLD
+        rules = RuleBasedSystem(fold, fps=fps)
+        print(f"Using the final rule-based system, fold {fold}: "
+              f"yaw>{rules.params['yaw_threshold']:.0f}, "
+              f"pitch>{rules.params['pitch_threshold']:.0f}, "
+              f"mouth z>{rules.params['mouth_z_threshold']:.0f}, "
+              f"mouth hold={rules.params['mouth_hold_s']:.1f}s")
+
     closed_start_time = None
     closed_duration = 0.0
     consecutive_open_frames = 0
@@ -115,11 +170,26 @@ def main():
     consecutive_non_yawn_frames = 0
     YAWN_GRACE_FRAMES = 5
 
-    distraction_start_time = None
-    distraction_duration = 0.0
-    consecutive_non_distracted_frames = 0
     DISTRACTION_GRACE_FRAMES = 10
-
+    distraction_thresholds = DistractionThresholds(
+        yaw=YAW_THRESHOLD,
+        pitch=PITCH_THRESHOLD,
+        duration_s=DISTRACTION_TIME_THRESHOLD,
+        hold_s=DISTRACTION_HOLD_S,
+    )
+    if args.relative_pose:
+        # Optional calibrated relative-pose rule (shares the causal calibrator).
+        distraction_monitor = RelativeDistractionMonitor(
+            distraction_thresholds,
+            grace_frames=DISTRACTION_GRACE_FRAMES,
+        )
+    else:
+        # Published absolute-pose rule is the default (native inner CV kept
+        # absolute over relative on the pre-declared acceptance criteria).
+        distraction_monitor = DistractionMonitor(
+            distraction_thresholds,
+            grace_frames=DISTRACTION_GRACE_FRAMES,
+        )
     face_lost_start_time = None
 
     eye_history = []
@@ -168,6 +238,12 @@ def main():
         bpm = 0
         calibrated_pitch = 0.0
         calibrated_yaw = 0.0
+        ear_value = float("nan")
+        mar_value = float("nan")
+        raw_pitch = float("nan")
+        raw_yaw = float("nan")
+        calibration_ready = False
+        calibration_progress = 0.0
 
         if result.face_landmarks:
             face_lost_start_time = None
@@ -184,30 +260,11 @@ def main():
             calibrated_pitch = raw_pitch - PITCH_OFFSET
             calibrated_yaw = raw_yaw - YAW_OFFSET
 
-            if (
-                abs(calibrated_yaw) > YAW_THRESHOLD
-                or abs(calibrated_pitch) > PITCH_THRESHOLD
-            ):
-                consecutive_non_distracted_frames = 0
-                distraction_start_time, distraction_duration, is_distracted = (
-                    get_distraction_status(distraction_start_time, current_frame_time)
-                )
-            else:
-                consecutive_non_distracted_frames += 1
-                if consecutive_non_distracted_frames >= DISTRACTION_GRACE_FRAMES:
-                    distraction_start_time = None
-                    distraction_duration = 0.0
-                    is_distracted = False
-                else:
-                    if distraction_start_time is not None:
-                        _, distraction_duration, is_distracted = get_distraction_status(
-                            distraction_start_time, current_frame_time
-                        )
-
             left_eye_ear = calculate_ear(get_eye_coordinates(face_landmarks, LEFT_EYE))
             right_eye_ear = calculate_ear(
                 get_eye_coordinates(face_landmarks, RIGHT_EYE)
             )
+            ear_value = mean_ear(left_eye_ear, right_eye_ear)
             mar_value = calculate_mar(get_mouth_coordinates(face_landmarks, MOUTH))
 
             if mar_value > MAR_THRESHOLD:
@@ -227,7 +284,8 @@ def main():
                             yawn_start_time, current_frame_time
                         )
 
-            eyes_closed = right_eye_ear < EAR_THRESHOLD and left_eye_ear < EAR_THRESHOLD
+            # Canonical definition shared with offline replay/RGH: mean EAR.
+            eyes_closed = eyes_closed_from_ear(ear_value, EAR_THRESHOLD)
 
             if eyes_closed:
                 consecutive_open_frames = 0
@@ -258,20 +316,32 @@ def main():
         else:
             if face_lost_start_time is None:
                 face_lost_start_time = current_frame_time
-            else:
-                _, _, no_face_distracted = get_distraction_status(
-                    face_lost_start_time, current_frame_time
-                )
             closed_start_time = None
             closed_duration = 0.0
             consecutive_open_frames = GRACE_FRAMES
             yawn_start_time = None
             yawn_duration = 0.0
             consecutive_non_yawn_frames = YAWN_GRACE_FRAMES
-            distraction_start_time = None
-            distraction_duration = 0.0
-            consecutive_non_distracted_frames = DISTRACTION_GRACE_FRAMES
-            is_distracted = False
+
+        distraction_signal = distraction_monitor.update(
+            current_frame_time, bool(result.face_landmarks), raw_yaw, raw_pitch
+        )
+        is_distracted = bool(distraction_signal.pose_distracted)
+        no_face_distracted = bool(distraction_signal.no_face_distracted)
+        calibration_ready = bool(distraction_signal.calibration_ready)
+        calibration_progress = float(distraction_signal.calibration_progress)
+        if getattr(distraction_signal, "yaw_relative", None) is not None and math.isfinite(
+            distraction_signal.yaw_relative
+        ):
+            calibrated_yaw = float(distraction_signal.yaw_relative)
+        elif raw_yaw == raw_yaw:
+            calibrated_yaw = raw_yaw - YAW_OFFSET
+        if getattr(distraction_signal, "pitch_relative", None) is not None and math.isfinite(
+            distraction_signal.pitch_relative
+        ):
+            calibrated_pitch = float(distraction_signal.pitch_relative)
+        elif raw_pitch == raw_pitch:
+            calibrated_pitch = raw_pitch - PITCH_OFFSET
 
         perclos_cutoff = current_frame_time - PERCLOS_WINDOW
         eye_history = [entry for entry in eye_history if entry[0] >= perclos_cutoff]
@@ -297,6 +367,26 @@ def main():
             "Early Fatigue (BPM>40)": bpm > 40,
         }
 
+        status = ""
+        if rules is not None:
+            output = rules.update(
+                current_frame_time, face_found=bool(result.face_landmarks),
+                ear=ear_value, mar=mar_value, yaw=raw_yaw, pitch=raw_pitch,
+            )
+            events = {
+                "Drowsy": output.state == "drowsy",
+                "Yawning": output.state == "yawning",
+                "Distracted": output.distracted,
+                "  Head turned": output.pose_active,
+                "  Mouth active": output.mouth_active,
+                "  Face not visible": output.face_lost,
+            }
+            status = (
+                f"P(drowsy): {output.p_drowsy:.2f}  P(yawning): "
+                f"{output.p_yawning:.2f}  Mouth z: {output.mar_z:.1f}"
+                + ("" if output.calibrated else "  (calibrating)")
+            )
+
         y_offset = 35
         for event_name, is_active in events.items():
             text = f"{event_name}: {is_active}"
@@ -315,13 +405,24 @@ def main():
         if result.face_landmarks:
             cv2.putText(
                 frame,
-                f"Pitch: {calibrated_pitch:.1f}  Yaw: {calibrated_yaw:.1f}  Blinks Per Minute: {bpm}",
+                f"EAR(mean): {ear_value:.2f}  Pitch: {calibrated_pitch:.1f}  "
+                f"Yaw: {calibrated_yaw:.1f}  Blinks/min: {bpm}"
+                + (
+                    f"  Calib: {'ready' if calibration_ready else f'{calibration_progress:.0%}'}"
+                    if args.relative_pose else ""
+                ),
                 (30, y_offset + 10),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.55,
                 (255, 255, 255),
                 2,
             )
+
+            if status:
+                cv2.putText(
+                    frame, status, (30, y_offset + 35),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2,
+                )
 
         cv2.imshow(WINDOW_NAME, frame)
 

@@ -14,6 +14,7 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
 from config import (
+    DISTRACTION_HOLD_S,
     DISTRACTION_TIME_THRESHOLD,
     EAR_THRESHOLD,
     LEFT_EYE,
@@ -28,7 +29,15 @@ from config import (
     YAWN_DURATION_THRESHOLD,
     YAW_THRESHOLD,
 )
-from metrics import calculate_ear, calculate_mar, get_eye_coordinates, get_head_pose, get_mouth_coordinates
+from metrics import (
+    calculate_ear,
+    calculate_mar,
+    eyes_closed_from_ear,
+    get_eye_coordinates,
+    get_head_pose,
+    get_mouth_coordinates,
+    mean_ear,
+)
 
 FPS_DEFAULT = 29.76
 
@@ -62,6 +71,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--yaw-threshold", type=float, default=None)
     parser.add_argument("--pitch-threshold", type=float, default=None)
     parser.add_argument("--distraction-duration", type=float, default=None)
+    parser.add_argument("--hold-s", type=float, default=None,
+                        help="Post-trigger alarm hold in seconds (temporal rule).")
     parser.add_argument("--no-distraction", action="store_true",
                         help="Ignore distraction in the state (DMD drowsiness has no distraction labels).")
     return parser.parse_args()
@@ -73,6 +84,11 @@ DMD_PRESET = {
     "perclos_threshold": 0.40,
     "mar_threshold": 0.65,
     "yawn_duration": 0.30,
+    # Inner-selected temporal-fixed distraction rule (main DMD rule).
+    "yaw_threshold": 40.0,
+    "pitch_threshold": 25.0,
+    "distraction_duration": 0.25,
+    "hold_s": 0.35,
 }
 
 
@@ -93,8 +109,11 @@ def main() -> None:
     yaw_thr = pick("yaw_threshold", YAW_THRESHOLD)
     pitch_thr = pick("pitch_threshold", PITCH_THRESHOLD)
     distraction_threshold = pick("distraction_duration", DISTRACTION_TIME_THRESHOLD)
+    hold_s = pick("hold_s", DISTRACTION_HOLD_S)
     print(f"Thresholds: EAR<{ear_thr:.2f} MAR>{mar_thr:.2f} yawn>{yawn_threshold:.2f}s "
-          f"microsleep>{microsleep_duration:.2f}s PERCLOS>{perclos_thr:.2f}")
+          f"microsleep>{microsleep_duration:.2f}s PERCLOS>{perclos_thr:.2f} "
+          f"yaw>{yaw_thr:.0f} pitch>{pitch_thr:.0f} dwell>{distraction_threshold:.2f}s "
+          f"hold={hold_s:.2f}s")
 
     base_options = python.BaseOptions(model_asset_path=str(args.model))
     options = vision.FaceLandmarkerOptions(
@@ -125,6 +144,9 @@ def main() -> None:
     distraction_duration = 0.0
     consecutive_non_distracted_frames = 0
     DISTRACTION_GRACE_FRAMES = 10
+    distraction_triggered = False
+    distraction_last_high_time = None
+    hold_s = max(0.0, float(hold_s))
     face_lost_start_time = None
 
     eye_history: List[Tuple[float, bool, float]] = []
@@ -153,19 +175,25 @@ def main() -> None:
             is_distracted = False
             no_face_distracted = False
             eyes_closed = False
+            face_found = 0
             perclos = 0.0
             ear_value = float("nan")
+            ear_left_value = float("nan")
+            ear_right_value = float("nan")
             mar_value = float("nan")
             pitch = float("nan")
             yaw = float("nan")
 
             if result.face_landmarks:
+                face_found = 1
                 face_landmarks = result.face_landmarks[0]
                 face_lost_start_time = None
 
                 left_ear = calculate_ear(get_eye_coordinates(face_landmarks, LEFT_EYE))
                 right_ear = calculate_ear(get_eye_coordinates(face_landmarks, RIGHT_EYE))
-                ear_value = (left_ear + right_ear) / 2.0
+                ear_left_value = float(left_ear)
+                ear_right_value = float(right_ear)
+                ear_value = mean_ear(left_ear, right_ear)
                 mar_value = calculate_mar(get_mouth_coordinates(face_landmarks, MOUTH))
 
                 try:
@@ -173,12 +201,20 @@ def main() -> None:
                 except Exception:
                     pitch = yaw = float("nan")
 
-                if abs(yaw) > yaw_thr or abs(pitch) > pitch_thr:
+                pose_ok = math.isfinite(yaw) and math.isfinite(pitch)
+                pose_high = bool(
+                    pose_ok
+                    and (abs(yaw) > yaw_thr or abs(pitch) > pitch_thr)
+                )
+                if pose_high:
                     consecutive_non_distracted_frames = 0
+                    distraction_last_high_time = current_time
                     if distraction_start_time is None:
                         distraction_start_time = current_time
                     distraction_duration = current_time - distraction_start_time
-                    is_distracted = (current_time - distraction_start_time) > distraction_threshold
+                    is_distracted = distraction_duration > distraction_threshold
+                    if is_distracted:
+                        distraction_triggered = True
                 else:
                     consecutive_non_distracted_frames += 1
                     if consecutive_non_distracted_frames >= DISTRACTION_GRACE_FRAMES:
@@ -187,7 +223,25 @@ def main() -> None:
                         is_distracted = False
                     elif distraction_start_time is not None:
                         distraction_duration = current_time - distraction_start_time
-                        is_distracted = (current_time - distraction_start_time) > distraction_threshold
+                        is_distracted = distraction_duration > distraction_threshold
+                        if is_distracted:
+                            distraction_triggered = True
+                    if (
+                        hold_s > 0.0
+                        and distraction_triggered
+                        and distraction_last_high_time is not None
+                        and (current_time - distraction_last_high_time) <= hold_s
+                    ):
+                        is_distracted = True
+                    if (
+                        distraction_start_time is None
+                        and (
+                            hold_s <= 0.0
+                            or distraction_last_high_time is None
+                            or (current_time - distraction_last_high_time) > hold_s
+                        )
+                    ):
+                        distraction_triggered = False
 
                 if mar_value > mar_thr:
                     consecutive_non_yawn_frames = 0
@@ -205,7 +259,8 @@ def main() -> None:
                         yawn_duration = current_time - yawn_start_time
                         is_yawning = (current_time - yawn_start_time) > yawn_threshold
 
-                eyes_closed = left_ear < ear_thr and right_ear < ear_thr
+                # Canonical definition shared with offline replay/RGH: mean EAR.
+                eyes_closed = eyes_closed_from_ear(ear_value, ear_thr)
                 if eyes_closed:
                     consecutive_open_frames = 0
                     if closed_start_time is None:
@@ -234,6 +289,8 @@ def main() -> None:
                 distraction_start_time = None
                 distraction_duration = 0.0
                 consecutive_non_distracted_frames = DISTRACTION_GRACE_FRAMES
+                distraction_triggered = False
+                distraction_last_high_time = None
                 is_distracted = False
 
             cutoff = current_time - perclos_window
@@ -258,7 +315,12 @@ def main() -> None:
             rows.append({
                 "frame": frame_index - 1,
                 "time_s": round(current_time, 3),
+                "face_found": face_found,
                 "ear": None if np.isnan(ear_value) else round(float(ear_value), 4),
+                "ear_left": None if np.isnan(ear_left_value) else round(float(ear_left_value), 4),
+                "ear_right": None if np.isnan(ear_right_value) else round(float(ear_right_value), 4),
+                "ear_mean": None if np.isnan(ear_value) else round(float(ear_value), 4),
+                "eyes_closed_mean": int(eyes_closed),
                 "mar": None if np.isnan(mar_value) else round(float(mar_value), 4),
                 "pitch": None if np.isnan(pitch) else round(float(pitch), 2),
                 "yaw": None if np.isnan(yaw) else round(float(yaw), 2),

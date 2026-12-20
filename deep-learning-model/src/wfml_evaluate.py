@@ -472,8 +472,16 @@ def plot_per_fold(per_fold: Dict[str, list[dict]], output_path: Path) -> None:
     plt.close(fig)
 
 
-def run_events(rows: Sequence[dict], fps: float = 3.0) -> dict:
-    """Event-level drowsy/yawn metrics derived from the sampled predictions."""
+def run_events(rows: Sequence[dict], fps: float = 3.0,
+               min_pred_frames: int = 1) -> dict:
+    """Event-level drowsy/yawn metrics derived from the sampled predictions.
+
+    ``min_pred_frames`` applies the sustained-prediction rule: a run of
+    predicted frames shorter than this many samples is discarded before
+    matching against ground-truth events.  The default of 1 preserves the
+    original any-frame behaviour; the real-time drowsiness report uses 2
+    frames so its event counts match the final report.
+    """
     by_session: dict[str, list[dict]] = defaultdict(list)
     for row in rows:
         if row["task"] == "state":
@@ -494,6 +502,16 @@ def run_events(rows: Sequence[dict], fps: float = 3.0) -> dict:
             output.append((start, len(values) - 1))
         return output
 
+    def sustained(values: Sequence[int], minimum: int) -> list[int]:
+        if minimum <= 1:
+            return [int(value) for value in values]
+        output = [0] * len(values)
+        for start, end in runs(values):
+            if end - start + 1 >= minimum:
+                for index in range(start, end + 1):
+                    output[index] = 1
+        return output
+
     drowsy_detected = drowsy_before_end = drowsy_within_1s = 0
     drowsy_total = 0
     drowsy_lags: list[float] = []
@@ -508,12 +526,17 @@ def run_events(rows: Sequence[dict], fps: float = 3.0) -> dict:
         times = [row["timestamp"] for row in session_rows]
         gt_drowsy = [row["y_drowsy"] if row["m_drowsy"] else 0 for row in session_rows]
         gt_yawn = [row["y_yawning"] if row["m_yawning_loose"] else 0 for row in session_rows]
-        pred_drowsy = [1 if row["state_pred"] == "drowsy" else 0 for row in session_rows]
-        pred_yawn = [1 if row["state_pred"] == "yawning" else 0 for row in session_rows]
+        pred_drowsy = sustained(
+            [1 if row["state_pred"] == "drowsy" else 0 for row in session_rows],
+            min_pred_frames)
+        pred_yawn = sustained(
+            [1 if row["state_pred"] == "yawning" else 0 for row in session_rows],
+            min_pred_frames)
 
         drowsy_events = [event for event in runs(gt_drowsy)
                          if times[event[1]] - times[event[0]] >= 0.8]
-        yawn_events = runs(gt_yawn)
+        yawn_events = [event for event in runs(gt_yawn)
+                       if times[event[1]] - times[event[0]] >= 0.8]
         drowsy_total += len(drowsy_events)
         yawn_total += len(yawn_events)
 
