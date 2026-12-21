@@ -1,0 +1,62 @@
+{
+  "best_variant": "G2_face_eye_ebsqrt",
+  "best_useful_variant": "G2_face_eye_ebsqrt",
+  "best_variant_criteria": {
+    "matched_fa_targets_with_gain": [
+      0.1
+    ],
+    "matched_fa_gain": true,
+    "frame_macro_f1_delta": 0.007742328300833878,
+    "frame_ok": true,
+    "gaze_left_delta": 0.0,
+    "talking_delta": 0.020000000000000018,
+    "per_type_gain": true,
+    "own_threshold_event_recall_delta": 0.015151515151515138,
+    "fa_cost": -0.006993006993006978,
+    "frame_fpr_cost": -0.015610365282547611,
+    "fusion_useful": true
+  },
+  "variant_criteria": {
+    "G2_face_eye_ebsqrt": {
+      "matched_fa_targets_with_gain": [
+        0.1
+      ],
+      "matched_fa_gain": true,
+      "frame_macro_f1_delta": 0.007742328300833878,
+      "frame_ok": true,
+      "gaze_left_delta": 0.0,
+      "talking_delta": 0.020000000000000018,
+      "per_type_gain": true,
+      "own_threshold_event_recall_delta": 0.015151515151515138,
+      "fa_cost": -0.006993006993006978,
+      "frame_fpr_cost": -0.015610365282547611,
+      "fusion_useful": true
+    },
+    "G3_face_eye_mouth_ebsqrt": {
+      "matched_fa_targets_with_gain": [
+        0.1
+      ],
+      "matched_fa_gain": true,
+      "frame_macro_f1_delta": -0.059729019669293115,
+      "frame_ok": false,
+      "gaze_left_delta": 0.0,
+      "talking_delta": 0.040000000000000036,
+      "per_type_gain": true,
+      "own_threshold_event_recall_delta": 0.030303030303030276,
+      "fa_cost": 0.22377622377622375,
+      "frame_fpr_cost": 0.14985950671245704,
+      "fusion_useful": false
+    }
+  },
+  "fusion_useful": true,
+  "matched_fa_gain": true,
+  "per_type_gain": true,
+  "frame_ok": true,
+  "stage_bc_justified": true,
+  "f0_check": {
+    "available": false,
+    "match": false,
+    "note": "B2 summary not found"
+  },
+  "notes": []
+}

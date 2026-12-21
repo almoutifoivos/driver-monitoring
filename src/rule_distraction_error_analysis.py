@@ -35,7 +35,7 @@ for _path in (str(SRC_ROOT), str(THESIS_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from hybrid.alarm import event_mask  # noqa: E402
+from hybrid.alarm import event_mask, mixed_events_count  # noqa: E402
 from rule_cv import runs, safe_name  # noqa: E402
 
 PREDICTIONS_PATH = (
@@ -252,7 +252,7 @@ def analyze_target(
                 continue
             if not scorable[start:end + 1].any():
                 continue
-            if unobservable[start:end + 1].any():
+            if not mixed_events_count() and unobservable[start:end + 1].any():
                 continue
             start_frame = int(float(rows[start]["frame_index"]))
             end_frame = int(float(rows[end]["frame_index"]))

@@ -1,13 +1,15 @@
 """Comprehensive DMD benchmark: deployed CNN vs fold-majority baseline.
 
 Reads the saved out-of-fold predictions used by the final report and writes
-``outputs/final_report/dmd_benchmark_full.{md,csv}``.
+``results/report_tables/dmd_benchmark_full.{md,csv}``.
 
 Sources:
 * Drowsiness: ``results/drowsiness_realtime/records.csv``,
   primary protocol ``gated_ewma_raw_drowsy_z_yawning_f1_fpr05``.
-* Distraction: ``results/predictions_face_aux.csv``,
-  fixed 0.5 threshold on ``p_distracted_smooth``.
+* Distraction: ``results/distraction_final/predictions.csv``, final F6 gated
+  fusion, seed 42, camera-observable frames. Each fold's threshold is selected
+  without that fold's test drivers.
+* Speed: ``results/unified_speed.json`` from ``unified_speed.py``.
 * Baseline: most frequent *training* class of each fold, applied to the
   outer-test rows.
 """
@@ -22,9 +24,15 @@ from pathlib import Path
 
 import numpy as np
 
+from frame_level_mean_sd import (
+    SCOPED_OPERATING_POINT,
+    SCOPED_PREDICTIONS,
+    SCOPED_THRESHOLDS,
+    SCOPED_VARIANT,
+    load_training_majorities,
+)
 from plot_final_report_bundle import (
     DISTRACTION_CLASSES,
-    DISTRACTION_THRESHOLD,
     DROWSY_PROTOCOL,
     STATE_CLASSES,
     _fold_majorities,
@@ -34,7 +42,8 @@ from wfml_metrics import auroc, average_precision, cohen_kappa, multiclass_repor
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = PROJECT_ROOT.parent
 RESULTS = PROJECT_ROOT / "experiments" / "whole_frame_multilabel" / "results"
-OUT_DIR = REPO_ROOT / "outputs" / "final_report"
+OUT_DIR = RESULTS / "report_tables"
+DISTRACTION_SEED = "42"
 STATE_INDEX = {name: index for index, name in enumerate(STATE_CLASSES)}
 DIST_INDEX = {name: index for index, name in enumerate(DISTRACTION_CLASSES)}
 
@@ -66,28 +75,34 @@ def state_records():
 
 
 def distraction_records():
-    _, distraction_majority = _fold_majorities()
+    """Final CNN on the camera-observable frames of the outer-test drivers."""
+    thresholds = json.loads(SCOPED_THRESHOLDS.read_text(encoding="utf-8"))[
+        SCOPED_VARIANT][DISTRACTION_SEED]["nested"]
+    majority = load_training_majorities()
     model, baseline = [], []
-    with (RESULTS / "predictions_face_aux.csv").open(
-            newline="", encoding="utf-8") as handle:
+    with SCOPED_PREDICTIONS.open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
-            if row["task"] != "distraction" or row["m_distracted"] != "1":
+            if (row["variant"] != SCOPED_VARIANT or row["split"] != "test"
+                    or row["seed"] != DISTRACTION_SEED):
+                continue
+            if int(row["m_scorable"]) == 0:
                 continue
             fold = int(row["fold"])
             truth = int(row["y_distracted"])
-            score = float(row["p_distracted_smooth"])
+            score = float(row["p_smooth"])
+            threshold = float(thresholds[str(fold)][SCOPED_OPERATING_POINT])
             model.append({
                 "fold": fold,
                 "driver": row["driver"],
                 "truth": truth,
-                "pred": int(score >= DISTRACTION_THRESHOLD),
+                "pred": int(score >= threshold),
                 "scores": {"distracted": (truth, score)},
             })
             baseline.append({
                 "fold": fold,
                 "driver": row["driver"],
                 "truth": truth,
-                "pred": distraction_majority[fold],
+                "pred": majority[fold],
                 "scores": {},
             })
     return model, baseline
@@ -304,17 +319,21 @@ def main() -> None:
 
     event_path = RESULTS / "drowsiness_realtime" / "events.json"
     events = json.loads(event_path.read_text(encoding="utf-8"))[DROWSY_PROTOCOL]
-    latency_path = RESULTS / "latency.json"
-    latency = json.loads(latency_path.read_text(encoding="utf-8"))
-    realtime_path = RESULTS / "realtime.json"
-    realtime = json.loads(realtime_path.read_text(encoding="utf-8"))
+    speed = json.loads((RESULTS / "unified_speed.json").read_text(encoding="utf-8"))
+    base_classes = sorted({DISTRACTION_CLASSES[r["pred"]] for r in dist_base})
+    budget_ms = 1000.0 / speed["source_fps"]
 
     lines = [
         "# DMD benchmark: deployed CNN vs majority baseline",
         "",
         "Driver-disjoint 5-fold cross-validation. Values are mean ± sample SD.",
         "The majority baseline predicts the most frequent training class of each fold",
-        "(alert for state, distracted for distraction).",
+        f"(alert for state, {' / '.join(base_classes)} for distraction).",
+        "",
+        "Distraction is the final F6 gated face/eye/mouth model (seed 42) on the",
+        f"{len(dist_model):,} frames where the camera can see the activity. Each fold's",
+        "threshold is selected without that fold's test drivers. The mean over five",
+        "seeds is in `frame_level_3fps_mean_sd.md`.",
         "",
         "## Per-fold mean ± SD (n = 5)",
         "",
@@ -372,42 +391,29 @@ def main() -> None:
         "The majority baseline never predicts drowsy or yawning, so its event",
         "detection rate is 0.",
         "",
-        "## Latency / throughput (CPU, measured)",
+        "## Speed (CPU, measured)",
         "",
-        "| path | stride | p50 (ms) | p95 (ms) | processed FPS | real-time factor |",
-        "|---|---:|---:|---:|---:|---:|",
-    ]
-    for name, label in (("wfml", "WF-ML whole-frame"), ("v2", "V2 multi-crop")):
-        for stride in ("stride1", "stride3"):
-            entry = latency[name][stride]
-            lines.append(
-                f"| {label} | {stride.replace('stride', '')} | "
-                f"{entry['total_ms_p50']:.1f} | {entry['total_ms_p95']:.1f} | "
-                f"{entry['processed_fps']:.1f} | {entry['video_fps'] / 30.0:.2f}x |"
-            )
-    lines += [
+        "The deployed merged CNN on decoded DMD video, one sample at a time: face",
+        "detection and crops, then one shared backbone pass over the face, eye and",
+        "mouth crops with the drowsiness, yawning and distraction heads.",
         "",
-        "Hardware: AMD Ryzen 5 5600 (6C/12T), 32 GB, CPU-only, 6 PyTorch threads.",
-        "The distraction face-crop head was not separately latency-benchmarked.",
+        "| step | p50 (ms) | p95 (ms) |",
+        "|---|---:|---:|",
+        *(f"| {label} | {speed[key]['p50_ms']:.1f} | {speed[key]['p95_ms']:.1f} |"
+          for key, label in (("decode", "Video decode"),
+                             ("detect_and_crop", "Face detection and crops"),
+                             ("model_forward", "CNN (backbone and heads)"),
+                             ("total", "Total"))),
         "",
-        "### End-to-end video decode + model",
+        f"Achieved rate: {speed['achieved_fps']:.1f} samples per second over "
+        f"{speed['total']['n']} frames.",
+        f"Hardware: AMD Ryzen 5 5600 (6C/12T), 32 GB, CPU-only, "
+        f"{speed['hardware']['torch_threads']} PyTorch threads.",
         "",
-        "| path | p50 (ms) | p95 (ms) | achieved FPS | within 30 fps budget |",
-        "|---|---:|---:|---:|---:|",
-    ]
-    for name, label in (("whole_frame", "WF-ML whole-frame"), ("multi_crop", "V2 multi-crop")):
-        entry = realtime["results"][name]
-        lines.append(
-            f"| {label} | {entry['total']['p50_ms']:.1f} | "
-            f"{entry['total']['p95_ms']:.1f} | {entry['achieved_fps']:.1f} | "
-            f"{'yes' if entry['p95_within_budget'] else 'no'} |"
-        )
-    lines += [
-        "",
-        "**Sampling-rate note.** The DMS samples at 3 fps, so the per-sample",
-        "budget is 333 ms. Both paths have roughly 8-10x headroom at that rate.",
-        "If the requirement is every source frame at 30 fps, V2 is marginal on",
-        "this CPU: its end-to-end p50 is about 34 ms against a 33.6 ms budget.",
+        "**Sampling-rate note.** The system samples at 3 fps, a budget of 333 ms per",
+        f"sample, so it has about {1000.0 / 3.0 / speed['total']['p95_ms']:.0f}x headroom at p95. "
+        "Running on every source frame",
+        f"would need {budget_ms:.1f} ms per frame, which is close to the measured total.",
         "",
         "## Files",
         "",

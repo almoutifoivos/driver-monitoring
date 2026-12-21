@@ -1,0 +1,494 @@
+{
+  "F6_gated_ebsqrt": {
+    "42": {
+      "1": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.62,
+        "drivers": [
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "2": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.61,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "3": {
+        "scoped_f1": 0.51,
+        "scoped_fpr05": 0.64,
+        "scoped_fpr10": 0.56,
+        "scoped_event_fa30": 0.59,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_6",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gF_23",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "4": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.68,
+        "scoped_fpr10": 0.59,
+        "scoped_event_fa30": 0.63,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gC_13",
+          "gC_14",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_37"
+        ]
+      },
+      "5": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.65,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.61,
+        "drivers": [
+          "gA_1",
+          "gB_10",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_36"
+        ]
+      }
+    },
+    "43": {
+      "1": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.62,
+        "drivers": [
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "2": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.6,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "3": {
+        "scoped_f1": 0.5,
+        "scoped_fpr05": 0.64,
+        "scoped_fpr10": 0.56,
+        "scoped_event_fa30": 0.58,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_6",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gF_23",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "4": {
+        "scoped_f1": 0.54,
+        "scoped_fpr05": 0.68,
+        "scoped_fpr10": 0.59,
+        "scoped_event_fa30": 0.63,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gC_13",
+          "gC_14",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_37"
+        ]
+      },
+      "5": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.65,
+        "scoped_fpr10": 0.57,
+        "scoped_event_fa30": 0.61,
+        "drivers": [
+          "gA_1",
+          "gB_10",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_36"
+        ]
+      }
+    },
+    "44": {
+      "1": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.66,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.62,
+        "drivers": [
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "2": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.6,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "3": {
+        "scoped_f1": 0.51,
+        "scoped_fpr05": 0.64,
+        "scoped_fpr10": 0.56,
+        "scoped_event_fa30": 0.59,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_6",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gF_23",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "4": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.68,
+        "scoped_fpr10": 0.6,
+        "scoped_event_fa30": 0.63,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gC_13",
+          "gC_14",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_37"
+        ]
+      },
+      "5": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.66,
+        "scoped_fpr10": 0.57,
+        "scoped_event_fa30": 0.61,
+        "drivers": [
+          "gA_1",
+          "gB_10",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_36"
+        ]
+      }
+    },
+    "45": {
+      "1": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.62,
+        "drivers": [
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "2": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.6,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "3": {
+        "scoped_f1": 0.51,
+        "scoped_fpr05": 0.64,
+        "scoped_fpr10": 0.56,
+        "scoped_event_fa30": 0.58,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_6",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gF_23",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "4": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.68,
+        "scoped_fpr10": 0.6,
+        "scoped_event_fa30": 0.63,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gC_13",
+          "gC_14",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_37"
+        ]
+      },
+      "5": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.66,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.61,
+        "drivers": [
+          "gA_1",
+          "gB_10",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_36"
+        ]
+      }
+    },
+    "46": {
+      "1": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.62,
+        "drivers": [
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "2": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.67,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.61,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "3": {
+        "scoped_f1": 0.51,
+        "scoped_fpr05": 0.64,
+        "scoped_fpr10": 0.56,
+        "scoped_event_fa30": 0.58,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_6",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gF_23",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ]
+      },
+      "4": {
+        "scoped_f1": 0.53,
+        "scoped_fpr05": 0.68,
+        "scoped_fpr10": 0.59,
+        "scoped_event_fa30": 0.63,
+        "drivers": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_6",
+          "gB_7",
+          "gC_13",
+          "gC_14",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_37"
+        ]
+      },
+      "5": {
+        "scoped_f1": 0.52,
+        "scoped_fpr05": 0.66,
+        "scoped_fpr10": 0.58,
+        "scoped_event_fa30": 0.61,
+        "drivers": [
+          "gA_1",
+          "gB_10",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_36"
+        ]
+      }
+    }
+  }
+}

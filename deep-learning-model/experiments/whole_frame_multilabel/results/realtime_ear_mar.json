@@ -1,0 +1,48 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "mediapipe": "1.0.1",
+    "device": "cpu"
+  },
+  "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+  "start": 1800,
+  "frames_requested": 600,
+  "warmup": 10,
+  "results": {
+    "ear_mar": {
+      "method": "ear_mar",
+      "frames": 600,
+      "source_fps": 29.76,
+      "budget_ms": 33.60215053763441,
+      "total": {
+        "n": 600,
+        "mean_ms": 12.058804832825748,
+        "p50_ms": 11.657850001938641,
+        "p95_ms": 14.2037400015397,
+        "max_ms": 40.1430000201799
+      },
+      "decode": {
+        "n": 600,
+        "mean_ms": 2.200476499759437,
+        "p50_ms": 2.173799992306158,
+        "p95_ms": 2.494695017230697,
+        "max_ms": 7.338099996559322
+      },
+      "model": {
+        "n": 600,
+        "mean_ms": 9.85832833306631,
+        "p50_ms": 9.484249996603467,
+        "p95_ms": 11.857429987867361,
+        "max_ms": 37.52800001529977
+      },
+      "wall_s": 7.2361489000031725,
+      "achieved_fps": 82.91703339600114,
+      "real_time_factor": 2.78619063830649,
+      "p50_within_budget": true,
+      "p95_within_budget": true,
+      "mean_within_budget": true,
+      "setup_ms": 45.68780001136474
+    }
+  }
+}

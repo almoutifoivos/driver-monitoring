@@ -1123,7 +1123,7 @@ def distraction_event_f1(metrics: Mapping[str, object]) -> float:
     )
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def tune_state_decoders(
     rows: Sequence[dict],
     sessions: Sequence[str],
@@ -1170,7 +1170,7 @@ def tune_state_decoders(
     }
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def tune_fused_state_decoders(
     rows: Sequence[dict],
     sessions: Sequence[str],
@@ -1213,7 +1213,7 @@ def tune_fused_state_decoders(
     }
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def tune_distraction_decoder(
     rows: Sequence[dict],
     sessions: Sequence[str],
@@ -2515,7 +2515,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def run_fold(fold: int, config_path: Path, ablations: bool) -> dict:
     """Load and train one outer fold; folds do not depend on each other."""
     started = time.time()
@@ -2580,7 +2580,7 @@ def inner_checks(pooled: dict) -> list[dict]:
     ]
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def main() -> None:
     args = parse_args()
     aux = common.load_aux()

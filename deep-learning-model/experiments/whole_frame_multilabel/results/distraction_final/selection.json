@@ -1,0 +1,130 @@
+{
+  "criterion": "max pooled unique-inner-driver event recall at the global inner scoped_event_fa30 threshold, subject to inner event FA <= 0.30",
+  "selected_variant": "F6_gated_ebsqrt",
+  "selected_inner_recall": 0.6953405017921147,
+  "selected_inner_fa": 0.28774928774928776,
+  "selected_inner_macro_f1": 0.8018855345475964,
+  "candidates": [
+    {
+      "variant": "F6_gated_ebsqrt",
+      "threshold": 0.59,
+      "events": 279,
+      "event_recall": 0.6953405017921147,
+      "event_fa": 0.28774928774928776,
+      "frame_macro_f1": 0.8018855345475964
+    },
+    {
+      "variant": "F4_late_avg",
+      "threshold": 0.55,
+      "events": 279,
+      "event_recall": 0.6845878136200717,
+      "event_fa": 0.27350427350427353,
+      "frame_macro_f1": 0.7564417477081891
+    },
+    {
+      "variant": "F6_gated",
+      "threshold": 0.55,
+      "events": 279,
+      "event_recall": 0.6845878136200717,
+      "event_fa": 0.28774928774928776,
+      "frame_macro_f1": 0.8300920905649272
+    },
+    {
+      "variant": "F2_face_mouth",
+      "threshold": 0.56,
+      "events": 279,
+      "event_recall": 0.6845878136200717,
+      "event_fa": 0.29914529914529914,
+      "frame_macro_f1": 0.8092388882320306
+    },
+    {
+      "variant": "F6_gated_eb",
+      "threshold": 0.57,
+      "events": 279,
+      "event_recall": 0.6738351254480287,
+      "event_fa": 0.28774928774928776,
+      "frame_macro_f1": 0.8228323626109112
+    },
+    {
+      "variant": "F7_token",
+      "threshold": 0.56,
+      "events": 279,
+      "event_recall": 0.6666666666666666,
+      "event_fa": 0.2849002849002849,
+      "frame_macro_f1": 0.8517464711352345
+    },
+    {
+      "variant": "F3_face_eye_mouth",
+      "threshold": 0.55,
+      "events": 279,
+      "event_recall": 0.6594982078853047,
+      "event_fa": 0.29914529914529914,
+      "frame_macro_f1": 0.8044359357050673
+    },
+    {
+      "variant": "F0_face_linear_ebsqrt",
+      "threshold": 0.6,
+      "events": 279,
+      "event_recall": 0.6559139784946236,
+      "event_fa": 0.2792022792022792,
+      "frame_macro_f1": 0.8228780742796535
+    },
+    {
+      "variant": "F0_face_linear_eb",
+      "threshold": 0.58,
+      "events": 279,
+      "event_recall": 0.6379928315412187,
+      "event_fa": 0.27635327635327633,
+      "frame_macro_f1": 0.8362339887479334
+    },
+    {
+      "variant": "F1_face_eye",
+      "threshold": 0.57,
+      "events": 279,
+      "event_recall": 0.6344086021505376,
+      "event_fa": 0.2934472934472934,
+      "frame_macro_f1": 0.817238307734883
+    },
+    {
+      "variant": "F0_face_linear",
+      "threshold": 0.56,
+      "events": 279,
+      "event_recall": 0.6272401433691757,
+      "event_fa": 0.2934472934472934,
+      "frame_macro_f1": 0.8391287223974582
+    },
+    {
+      "variant": "F5_late_weighted",
+      "threshold": 0.53,
+      "events": 279,
+      "event_recall": 0.6236559139784946,
+      "event_fa": 0.28774928774928776,
+      "frame_macro_f1": 0.7841904456879201
+    }
+  ],
+  "outer_evaluation": {
+    "threshold": [
+      0.6096,
+      0.016196707484341804
+    ],
+    "frame_macro_f1": [
+      0.8062210492758665,
+      0.04158912210168517
+    ],
+    "event_event_recall": [
+      0.6468851470335883,
+      0.1011600712665776
+    ],
+    "event_false_alarm_rate": [
+      0.22326502230113943,
+      0.08444752971594686
+    ],
+    "frame_auc": [
+      0.9094608255652623,
+      0.011667234539540987
+    ],
+    "n_seeds": 5,
+    "n_cells": 25
+  },
+  "note": "Outer test folds were used only for the final evaluation, not for the selection. The candidate sweep is seed 42; the multi-seed check is reported in selection.md."
+}

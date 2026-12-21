@@ -1,0 +1,37 @@
+{
+  "per_head": {
+    "drowsy": {
+      "rule_expert_weights": 52,
+      "gate_weights": 41,
+      "rule_expert_parameters": 158,
+      "gate_parameters": 128,
+      "decoder_parameters": 4
+    },
+    "yawning": {
+      "rule_expert_weights": 52,
+      "gate_weights": 41,
+      "rule_expert_parameters": 158,
+      "gate_parameters": 128,
+      "decoder_parameters": 4
+    },
+    "distracted": {
+      "rule_expert_weights": 151,
+      "gate_weights": 44,
+      "rule_expert_parameters": 455,
+      "gate_parameters": 137,
+      "decoder_parameters": 4
+    }
+  },
+  "total_parameters_fold1": {
+    "rule_experts": 771,
+    "gates": 393,
+    "decoders": 12,
+    "all_three_heads": 1176
+  },
+  "decision_layer_latency": {
+    "samples": 2000,
+    "total_seconds": 0.24016819999087602,
+    "mean_us_per_sample": 120.08409999543801,
+    "note": "rule expert + gate + fusion + decoder only; excludes CNN and feature extraction"
+  }
+}

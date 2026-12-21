@@ -848,10 +848,9 @@ def evaluate_frozen_arms(
         )
         keep = np.asarray([
             aux[(row["session"], int(row["frame_index"]))]["m_scorable"] == 1
-            and aux[(row["session"], int(row["frame_index"]))]["y_unobservable"] == 0
             for row in dist_data.rows
         ], dtype=bool)
-        # Align with frame metrics: keep = scorable & ~unobservable.
+        # Same frames as the frame metrics.
         y = np.asarray([int(row["y_distracted"]) for row in dist_data.rows])[keep]
         calibration_rows.append({
             "task": "distraction", "head": "distracted", "fold": fold,
@@ -908,7 +907,7 @@ def evaluate_frozen_arms(
             )
         for i, row in enumerate(dist_data.rows):
             aux_row = aux[(row["session"], int(row["frame_index"]))]
-            if aux_row["m_scorable"] != 1 or aux_row["y_unobservable"] != 0:
+            if aux_row["m_scorable"] != 1:
                 continue
             truth = bool(int(row["y_distracted"]))
             cnn_ok = bool(cnn_pred_dist[i]) == truth
@@ -1153,8 +1152,8 @@ def write_summary(
         "frozen before this outer evaluation.",
         "",
         "Alarm = 3 samples in a row (drowsy) or 2 (yawning, distraction) at 3 fps, counted from the confirming sample; ground-truth",
-        "events and alert episodes >= 0.8 s. Distraction scope is camera-observable",
-        "and strict (307/813 events). The CNN-only (current decoder) and rule-only",
+        "events and alert episodes >= 0.8 s. Distraction counts events with at",
+        "least one visible frame, mixed events included (776/813 events). The CNN-only (current decoder) and rule-only",
         "rows reproduce the reported results of those systems (see sanity checks).",
         "",
     ]
@@ -1229,7 +1228,7 @@ def write_summary(
 
     lines += [
         "",
-        "## Distraction (pooled outer test, 14 drivers, 307/813 scoped events)",
+        "## Distraction (pooled outer test, 14 drivers, 776/813 scoped events)",
         "",
         "| System | Frame macro-F1 | Frame recall | Frame FPR | Event recall | Within 1 s | Coverage >=50% | Event FA | FA/min |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -1247,7 +1246,8 @@ def write_summary(
             f"{fmt(m.get('event_false_alarms_per_min'))} |"
         )
     if "distraction" in archived:
-        m = archived["distraction"]
+        # Rescored on the same events; the archived table left mixed events out.
+        m = result.get("archived_dual", {}).get("distraction") or archived["distraction"]
         lines.append(
             f"| {ARM_LABELS['hard_override_previous']} | {fmt(m.get('macro_f1'))} | "
             f"{fmt(m.get('recall'))} | {fmt(m.get('fpr'))} | "

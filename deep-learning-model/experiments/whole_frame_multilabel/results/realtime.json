@@ -1,0 +1,82 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "torch": "2.15.0+cpu",
+    "torch_threads": 6,
+    "device": "cpu",
+    "device_description": "CPU"
+  },
+  "video": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\raw\\dmd\\dmd\\gB\\9\\s5\\gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+  "start": 1800,
+  "frames_requested": 600,
+  "warmup": 10,
+  "results": {
+    "whole_frame": {
+      "method": "whole_frame",
+      "frames": 600,
+      "source_fps": 29.76,
+      "budget_ms": 33.60215053763441,
+      "total": {
+        "n": 600,
+        "mean_ms": 24.073934999178164,
+        "p50_ms": 23.287299991352484,
+        "p95_ms": 27.87837500945897,
+        "max_ms": 100.3614000219386
+      },
+      "decode": {
+        "n": 600,
+        "mean_ms": 2.2678851665114053,
+        "p50_ms": 2.236500004073605,
+        "p95_ms": 2.6001299760537218,
+        "max_ms": 3.3776999916881323
+      },
+      "model": {
+        "n": 600,
+        "mean_ms": 21.80604983266676,
+        "p50_ms": 21.06820000335574,
+        "p95_ms": 25.25029000244103,
+        "max_ms": 98.0664000089746
+      },
+      "wall_s": 14.44566960001248,
+      "achieved_fps": 41.53493860883276,
+      "real_time_factor": 1.3956632597054017,
+      "p50_within_budget": true,
+      "p95_within_budget": true,
+      "mean_within_budget": true
+    },
+    "multi_crop": {
+      "method": "multi_crop",
+      "frames": 600,
+      "source_fps": 29.76,
+      "budget_ms": 33.60215053763441,
+      "total": {
+        "n": 600,
+        "mean_ms": 34.56679283355091,
+        "p50_ms": 33.98715000366792,
+        "p95_ms": 38.380095000320566,
+        "max_ms": 78.6835000035353
+      },
+      "decode": {
+        "n": 600,
+        "mean_ms": 2.2984813333217367,
+        "p50_ms": 2.2741499997209758,
+        "p95_ms": 2.5667500129202376,
+        "max_ms": 5.275299976347014
+      },
+      "model": {
+        "n": 600,
+        "mean_ms": 32.268311500229174,
+        "p50_ms": 31.708750015241094,
+        "p95_ms": 35.97638501378242,
+        "max_ms": 76.43469999311492
+      },
+      "wall_s": 20.741230100014945,
+      "achieved_fps": 28.92788890084044,
+      "real_time_factor": 0.9720392775820039,
+      "p50_within_budget": false,
+      "p95_within_budget": false,
+      "mean_within_budget": false
+    }
+  }
+}

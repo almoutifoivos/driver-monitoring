@@ -1,0 +1,1072 @@
+{
+  "protocol": {
+    "folds": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\folds.json",
+    "manifest": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\manifest.csv",
+    "fpr_budget": 0.05,
+    "sample_fps": 3.0,
+    "event_min_event_seconds": 0.8,
+    "event_alarm_samples": {
+      "drowsy": 3,
+      "yawning": 2,
+      "distracted": 2
+    },
+    "search": {
+      "grid": {
+        "ear": [
+          0.1,
+          0.12,
+          0.14,
+          0.16,
+          0.18,
+          0.2,
+          0.22,
+          0.24,
+          0.26,
+          0.28,
+          0.3
+        ],
+        "mar": [
+          0.5,
+          0.55,
+          0.6,
+          0.65,
+          0.7,
+          0.75,
+          0.8
+        ],
+        "yawn_duration_s": [
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8
+        ],
+        "microsleep_duration_s": [
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8
+        ],
+        "perclos": [
+          0.2,
+          0.25,
+          0.3,
+          0.35,
+          0.4,
+          0.45,
+          0.5
+        ]
+      },
+      "samples": 240,
+      "seed": 42,
+      "refinement_rounds": 2
+    },
+    "modes": [
+      "native",
+      "3fps"
+    ]
+  },
+  "results": [
+    {
+      "mode": "native",
+      "folds": [
+        {
+          "fold": 1,
+          "test_drivers": [
+            "gF_23",
+            "gA_1"
+          ],
+          "inner_val_drivers": [
+            "gB_10",
+            "gC_14"
+          ],
+          "train_drivers": [
+            "gA_5",
+            "gB_6",
+            "gB_7",
+            "gB_9",
+            "gC_13",
+            "gE_28",
+            "gE_29",
+            "gZ_33",
+            "gZ_36",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gA/1/s5/gA_1_s5_2019-03-14T14;26;17+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-14T13;49;53+01;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gB/10/s5/gB_10_s5_2019-03-12T10;35;20+01;00_rgb_ann_drowsiness",
+            "dmd/gB/10/s5/gB_10_s5_2019-03-13T14;17;28+01;00_rgb_ann_drowsiness",
+            "dmd/gC/14/s5/gC_14_s5_2019-03-12T09;18;58+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.16,
+                "mar": 0.6,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.45,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1406,
+                "accuracy": 0.8997155049786629,
+                "macro_f1": 0.8635583354311341,
+                "fpr_any": 0.03718199608610567,
+                "drowsy_fpr": 0.02954341987466428,
+                "drowsy_fp_open_eyes": 0.03228962818003914,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.9052437902483901,
+                "alert_recall": 0.9628180039138943,
+                "alert_f1": 0.9331436699857752,
+                "alert_support": 1022,
+                "drowsy_precision": 0.8589743589743589,
+                "drowsy_recall": 0.6955017301038062,
+                "drowsy_f1": 0.7686424474187381,
+                "drowsy_support": 289,
+                "yawning_precision": 0.9411764705882353,
+                "yawning_recall": 0.8421052631578947,
+                "yawning_f1": 0.8888888888888888,
+                "yawning_support": 95
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.16,
+                "mar": 0.6,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.45,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1406,
+                "accuracy": 0.8997155049786629,
+                "macro_f1": 0.8635583354311341,
+                "fpr_any": 0.03718199608610567,
+                "drowsy_fpr": 0.02954341987466428,
+                "drowsy_fp_open_eyes": 0.03228962818003914,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.9052437902483901,
+                "alert_recall": 0.9628180039138943,
+                "alert_f1": 0.9331436699857752,
+                "alert_support": 1022,
+                "drowsy_precision": 0.8589743589743589,
+                "drowsy_recall": 0.6955017301038062,
+                "drowsy_f1": 0.7686424474187381,
+                "drowsy_support": 289,
+                "yawning_precision": 0.9411764705882353,
+                "yawning_recall": 0.8421052631578947,
+                "yawning_f1": 0.8888888888888888,
+                "yawning_support": 95
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "test_drivers": [
+            "gZ_33",
+            "gC_13",
+            "gC_14"
+          ],
+          "inner_val_drivers": [
+            "gE_29",
+            "gB_6"
+          ],
+          "train_drivers": [
+            "gA_1",
+            "gA_5",
+            "gB_10",
+            "gB_7",
+            "gB_9",
+            "gE_28",
+            "gF_23",
+            "gZ_36",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gC/13/s5/gC_13_s5_2019-03-12T10;03;00+01;00_rgb_ann_drowsiness",
+            "dmd/gC/14/s5/gC_14_s5_2019-03-12T09;18;58+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T09;29;07+02;00_rgb_ann_drowsiness",
+            "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T15;02;29+02;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gB/6/s5/gB_6_s5_2019-03-13T13;37;11+01;00_rgb_ann_drowsiness",
+            "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.3,
+                "mar": 0.65,
+                "yawn_duration_s": 0.3,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 808,
+                "accuracy": 0.9146039603960396,
+                "macro_f1": 0.8752884749782259,
+                "fpr_any": 0.039538714991762765,
+                "drowsy_fpr": 0.03545051698670606,
+                "drowsy_fp_open_eyes": 0.03789126853377265,
+                "drowsy_fp_yawns": 0.014285714285714285,
+                "alert_precision": 0.9298245614035088,
+                "alert_recall": 0.9604612850082372,
+                "alert_f1": 0.9448946515397083,
+                "alert_support": 607,
+                "drowsy_precision": 0.8,
+                "drowsy_recall": 0.732824427480916,
+                "drowsy_f1": 0.7649402390438247,
+                "drowsy_support": 131,
+                "yawning_precision": 0.9836065573770492,
+                "yawning_recall": 0.8571428571428571,
+                "yawning_f1": 0.916030534351145,
+                "yawning_support": 70
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.3,
+                "mar": 0.65,
+                "yawn_duration_s": 0.3,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 808,
+                "accuracy": 0.9146039603960396,
+                "macro_f1": 0.8752884749782259,
+                "fpr_any": 0.039538714991762765,
+                "drowsy_fpr": 0.03545051698670606,
+                "drowsy_fp_open_eyes": 0.03789126853377265,
+                "drowsy_fp_yawns": 0.014285714285714285,
+                "alert_precision": 0.9298245614035088,
+                "alert_recall": 0.9604612850082372,
+                "alert_f1": 0.9448946515397083,
+                "alert_support": 607,
+                "drowsy_precision": 0.8,
+                "drowsy_recall": 0.732824427480916,
+                "drowsy_f1": 0.7649402390438247,
+                "drowsy_support": 131,
+                "yawning_precision": 0.9836065573770492,
+                "yawning_recall": 0.8571428571428571,
+                "yawning_f1": 0.916030534351145,
+                "yawning_support": 70
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 3,
+          "test_drivers": [
+            "gB_10",
+            "gE_29",
+            "gB_7"
+          ],
+          "inner_val_drivers": [
+            "gZ_36",
+            "gA_5"
+          ],
+          "train_drivers": [
+            "gA_1",
+            "gB_6",
+            "gB_9",
+            "gC_13",
+            "gC_14",
+            "gE_28",
+            "gF_23",
+            "gZ_33",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gB/10/s5/gB_10_s5_2019-03-12T10;35;20+01;00_rgb_ann_drowsiness",
+            "dmd/gB/10/s5/gB_10_s5_2019-03-13T14;17;28+01;00_rgb_ann_drowsiness",
+            "dmd/gB/7/s5/gB_7_s5_2019-03-13T13;55;52+01;00_rgb_ann_drowsiness",
+            "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gA/5/s5/gA_5_s5_2019-03-13T09;06;49+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/36/s5/gZ_36_s5_2019-04-09T10;49;32+02;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.2,
+                "mar": 0.55,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.4,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 711,
+                "accuracy": 0.9479606188466948,
+                "macro_f1": 0.9069242124444273,
+                "fpr_any": 0.007029876977152899,
+                "drowsy_fpr": 0.006472491909385114,
+                "drowsy_fp_open_eyes": 0.007029876977152899,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.9448160535117057,
+                "alert_recall": 0.9929701230228472,
+                "alert_f1": 0.9682947729220224,
+                "alert_support": 569,
+                "drowsy_precision": 0.9411764705882353,
+                "drowsy_recall": 0.6881720430107527,
+                "drowsy_f1": 0.7950310559006211,
+                "drowsy_support": 93,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.9183673469387755,
+                "yawning_f1": 0.9574468085106383,
+                "yawning_support": 49
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.2,
+                "mar": 0.55,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.4,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 711,
+                "accuracy": 0.9479606188466948,
+                "macro_f1": 0.9069242124444273,
+                "fpr_any": 0.007029876977152899,
+                "drowsy_fpr": 0.006472491909385114,
+                "drowsy_fp_open_eyes": 0.007029876977152899,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.9448160535117057,
+                "alert_recall": 0.9929701230228472,
+                "alert_f1": 0.9682947729220224,
+                "alert_support": 569,
+                "drowsy_precision": 0.9411764705882353,
+                "drowsy_recall": 0.6881720430107527,
+                "drowsy_f1": 0.7950310559006211,
+                "drowsy_support": 93,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.9183673469387755,
+                "yawning_f1": 0.9574468085106383,
+                "yawning_support": 49
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 4,
+          "test_drivers": [
+            "gZ_36",
+            "gB_9",
+            "gE_28"
+          ],
+          "inner_val_drivers": [
+            "gA_1",
+            "gB_6"
+          ],
+          "train_drivers": [
+            "gA_5",
+            "gB_10",
+            "gB_7",
+            "gC_13",
+            "gC_14",
+            "gE_29",
+            "gF_23",
+            "gZ_33",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gB/9/s5/gB_9_s5_2019-03-07T16;31;48+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/36/s5/gZ_36_s5_2019-04-09T10;49;32+02;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gA/1/s5/gA_1_s5_2019-03-14T14;26;17+01;00_rgb_ann_drowsiness",
+            "dmd/gB/6/s5/gB_6_s5_2019-03-13T13;37;11+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.16,
+                "mar": 0.75,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 832,
+                "accuracy": 0.9507211538461539,
+                "macro_f1": 0.8779333976390612,
+                "fpr_any": 0.017142857142857144,
+                "drowsy_fpr": 0.015625,
+                "drowsy_fp_open_eyes": 0.015714285714285715,
+                "drowsy_fp_yawns": 0.014705882352941176,
+                "alert_precision": 0.9608938547486033,
+                "alert_recall": 0.9828571428571429,
+                "alert_f1": 0.9717514124293786,
+                "alert_support": 700,
+                "drowsy_precision": 0.8032786885245902,
+                "drowsy_recall": 0.765625,
+                "drowsy_f1": 0.784,
+                "drowsy_support": 64,
+                "yawning_precision": 0.9818181818181818,
+                "yawning_recall": 0.7941176470588235,
+                "yawning_f1": 0.8780487804878049,
+                "yawning_support": 68
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.16,
+                "mar": 0.75,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 832,
+                "accuracy": 0.9507211538461539,
+                "macro_f1": 0.8779333976390612,
+                "fpr_any": 0.017142857142857144,
+                "drowsy_fpr": 0.015625,
+                "drowsy_fp_open_eyes": 0.015714285714285715,
+                "drowsy_fp_yawns": 0.014705882352941176,
+                "alert_precision": 0.9608938547486033,
+                "alert_recall": 0.9828571428571429,
+                "alert_f1": 0.9717514124293786,
+                "alert_support": 700,
+                "drowsy_precision": 0.8032786885245902,
+                "drowsy_recall": 0.765625,
+                "drowsy_f1": 0.784,
+                "drowsy_support": 64,
+                "yawning_precision": 0.9818181818181818,
+                "yawning_recall": 0.7941176470588235,
+                "yawning_f1": 0.8780487804878049,
+                "yawning_support": 68
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 5,
+          "test_drivers": [
+            "gA_5",
+            "gB_6",
+            "gZ_37"
+          ],
+          "inner_val_drivers": [
+            "gC_14",
+            "gF_23"
+          ],
+          "train_drivers": [
+            "gA_1",
+            "gB_10",
+            "gB_7",
+            "gB_9",
+            "gC_13",
+            "gE_28",
+            "gE_29",
+            "gZ_33",
+            "gZ_36"
+          ],
+          "test_sessions": [
+            "dmd/gA/5/s5/gA_5_s5_2019-03-13T09;06;49+01;00_rgb_ann_drowsiness",
+            "dmd/gB/6/s5/gB_6_s5_2019-03-13T13;37;11+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/37/s5/gZ_37_s5_2019-04-29T12;06;35+02;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gC/14/s5/gC_14_s5_2019-03-12T09;18;58+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-14T13;49;53+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.26,
+                "mar": 0.7,
+                "yawn_duration_s": 0.5,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1423,
+                "accuracy": 0.9248067463106114,
+                "macro_f1": 0.8672053513515268,
+                "fpr_any": 0.023148148148148147,
+                "drowsy_fpr": 0.01627339300244101,
+                "drowsy_fp_open_eyes": 0.017592592592592594,
+                "drowsy_fp_yawns": 0.006711409395973154,
+                "alert_precision": 0.9286971830985915,
+                "alert_recall": 0.9768518518518519,
+                "alert_f1": 0.9521660649819494,
+                "alert_support": 1080,
+                "drowsy_precision": 0.8870056497175142,
+                "drowsy_recall": 0.8092783505154639,
+                "drowsy_f1": 0.8463611859838276,
+                "drowsy_support": 194,
+                "yawning_precision": 0.9454545454545454,
+                "yawning_recall": 0.697986577181208,
+                "yawning_f1": 0.8030888030888031,
+                "yawning_support": 149
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.26,
+                "mar": 0.7,
+                "yawn_duration_s": 0.5,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1423,
+                "accuracy": 0.9248067463106114,
+                "macro_f1": 0.8672053513515268,
+                "fpr_any": 0.023148148148148147,
+                "drowsy_fpr": 0.01627339300244101,
+                "drowsy_fp_open_eyes": 0.017592592592592594,
+                "drowsy_fp_yawns": 0.006711409395973154,
+                "alert_precision": 0.9286971830985915,
+                "alert_recall": 0.9768518518518519,
+                "alert_f1": 0.9521660649819494,
+                "alert_support": 1080,
+                "drowsy_precision": 0.8870056497175142,
+                "drowsy_recall": 0.8092783505154639,
+                "drowsy_f1": 0.8463611859838276,
+                "drowsy_support": 194,
+                "yawning_precision": 0.9454545454545454,
+                "yawning_recall": 0.697986577181208,
+                "yawning_f1": 0.8030888030888031,
+                "yawning_support": 149
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "mode": "3fps",
+      "folds": [
+        {
+          "fold": 1,
+          "test_drivers": [
+            "gF_23",
+            "gA_1"
+          ],
+          "inner_val_drivers": [
+            "gB_10",
+            "gC_14"
+          ],
+          "train_drivers": [
+            "gA_5",
+            "gB_6",
+            "gB_7",
+            "gB_9",
+            "gC_13",
+            "gE_28",
+            "gE_29",
+            "gZ_33",
+            "gZ_36",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gA/1/s5/gA_1_s5_2019-03-14T14;26;17+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-14T13;49;53+01;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gB/10/s5/gB_10_s5_2019-03-12T10;35;20+01;00_rgb_ann_drowsiness",
+            "dmd/gB/10/s5/gB_10_s5_2019-03-13T14;17;28+01;00_rgb_ann_drowsiness",
+            "dmd/gC/14/s5/gC_14_s5_2019-03-12T09;18;58+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.18,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.3,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1406,
+                "accuracy": 0.8698435277382646,
+                "macro_f1": 0.7751743353237832,
+                "fpr_any": 0.04794520547945205,
+                "drowsy_fpr": 0.044762757385854966,
+                "drowsy_fp_open_eyes": 0.04794520547945205,
+                "drowsy_fp_yawns": 0.010526315789473684,
+                "alert_precision": 0.879746835443038,
+                "alert_recall": 0.952054794520548,
+                "alert_f1": 0.9144736842105263,
+                "alert_support": 1022,
+                "drowsy_precision": 0.8023715415019763,
+                "drowsy_recall": 0.7024221453287197,
+                "drowsy_f1": 0.7490774907749077,
+                "drowsy_support": 289,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.49473684210526314,
+                "yawning_f1": 0.6619718309859155,
+                "yawning_support": 95
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.18,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.3,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1406,
+                "accuracy": 0.8698435277382646,
+                "macro_f1": 0.7751743353237832,
+                "fpr_any": 0.04794520547945205,
+                "drowsy_fpr": 0.044762757385854966,
+                "drowsy_fp_open_eyes": 0.04794520547945205,
+                "drowsy_fp_yawns": 0.010526315789473684,
+                "alert_precision": 0.879746835443038,
+                "alert_recall": 0.952054794520548,
+                "alert_f1": 0.9144736842105263,
+                "alert_support": 1022,
+                "drowsy_precision": 0.8023715415019763,
+                "drowsy_recall": 0.7024221453287197,
+                "drowsy_f1": 0.7490774907749077,
+                "drowsy_support": 289,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.49473684210526314,
+                "yawning_f1": 0.6619718309859155,
+                "yawning_support": 95
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "test_drivers": [
+            "gZ_33",
+            "gC_13",
+            "gC_14"
+          ],
+          "inner_val_drivers": [
+            "gE_29",
+            "gB_6"
+          ],
+          "train_drivers": [
+            "gA_1",
+            "gA_5",
+            "gB_10",
+            "gB_7",
+            "gB_9",
+            "gE_28",
+            "gF_23",
+            "gZ_36",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gC/13/s5/gC_13_s5_2019-03-12T10;03;00+01;00_rgb_ann_drowsiness",
+            "dmd/gC/14/s5/gC_14_s5_2019-03-12T09;18;58+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T09;29;07+02;00_rgb_ann_drowsiness",
+            "dmd/gZ/33/s5/gZ_33_s5_2019-04-04T15;02;29+02;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gB/6/s5/gB_6_s5_2019-03-13T13;37;11+01;00_rgb_ann_drowsiness",
+            "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.2,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.3,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 808,
+                "accuracy": 0.8910891089108911,
+                "macro_f1": 0.8376219616731606,
+                "fpr_any": 0.06754530477759473,
+                "drowsy_fpr": 0.0620384047267356,
+                "drowsy_fp_open_eyes": 0.06754530477759473,
+                "drowsy_fp_yawns": 0.014285714285714285,
+                "alert_precision": 0.9248366013071896,
+                "alert_recall": 0.9324546952224053,
+                "alert_f1": 0.9286300246103364,
+                "alert_support": 607,
+                "drowsy_precision": 0.7123287671232876,
+                "drowsy_recall": 0.7938931297709924,
+                "drowsy_f1": 0.7509025270758122,
+                "drowsy_support": 131,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.7142857142857143,
+                "yawning_f1": 0.8333333333333333,
+                "yawning_support": 70
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.14,
+                "mar": 0.6,
+                "yawn_duration_s": 0.3,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.4,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 808,
+                "accuracy": 0.8527227722772277,
+                "macro_f1": 0.7555016277043256,
+                "fpr_any": 0.044481054365733116,
+                "drowsy_fpr": 0.04283604135893648,
+                "drowsy_fp_open_eyes": 0.044481054365733116,
+                "drowsy_fp_yawns": 0.02857142857142857,
+                "alert_precision": 0.8656716417910447,
+                "alert_recall": 0.9555189456342669,
+                "alert_f1": 0.9083790133124511,
+                "alert_support": 607,
+                "drowsy_precision": 0.6847826086956522,
+                "drowsy_recall": 0.48091603053435117,
+                "drowsy_f1": 0.5650224215246636,
+                "drowsy_support": 131,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.6571428571428571,
+                "yawning_f1": 0.7931034482758621,
+                "yawning_support": 70
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 3,
+          "test_drivers": [
+            "gB_10",
+            "gE_29",
+            "gB_7"
+          ],
+          "inner_val_drivers": [
+            "gZ_36",
+            "gA_5"
+          ],
+          "train_drivers": [
+            "gA_1",
+            "gB_6",
+            "gB_9",
+            "gC_13",
+            "gC_14",
+            "gE_28",
+            "gF_23",
+            "gZ_33",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gB/10/s5/gB_10_s5_2019-03-12T10;35;20+01;00_rgb_ann_drowsiness",
+            "dmd/gB/10/s5/gB_10_s5_2019-03-13T14;17;28+01;00_rgb_ann_drowsiness",
+            "dmd/gB/7/s5/gB_7_s5_2019-03-13T13;55;52+01;00_rgb_ann_drowsiness",
+            "dmd/gE/29/s5/gE_29_s5_2019-03-15T13;51;09+01;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gA/5/s5/gA_5_s5_2019-03-13T09;06;49+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/36/s5/gZ_36_s5_2019-04-09T10;49;32+02;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.22,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.3,
+                "perclos": 0.45,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 711,
+                "accuracy": 0.909985935302391,
+                "macro_f1": 0.8139094225389369,
+                "fpr_any": 0.026362038664323375,
+                "drowsy_fpr": 0.024271844660194174,
+                "drowsy_fp_open_eyes": 0.026362038664323375,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.9187396351575456,
+                "alert_recall": 0.9736379613356766,
+                "alert_f1": 0.9453924914675769,
+                "alert_support": 569,
+                "drowsy_precision": 0.8076923076923077,
+                "drowsy_recall": 0.6774193548387096,
+                "drowsy_f1": 0.7368421052631579,
+                "drowsy_support": 93,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.6122448979591837,
+                "yawning_f1": 0.759493670886076,
+                "yawning_support": 49
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.22,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.3,
+                "perclos": 0.45,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 711,
+                "accuracy": 0.909985935302391,
+                "macro_f1": 0.8139094225389369,
+                "fpr_any": 0.026362038664323375,
+                "drowsy_fpr": 0.024271844660194174,
+                "drowsy_fp_open_eyes": 0.026362038664323375,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.9187396351575456,
+                "alert_recall": 0.9736379613356766,
+                "alert_f1": 0.9453924914675769,
+                "alert_support": 569,
+                "drowsy_precision": 0.8076923076923077,
+                "drowsy_recall": 0.6774193548387096,
+                "drowsy_f1": 0.7368421052631579,
+                "drowsy_support": 93,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.6122448979591837,
+                "yawning_f1": 0.759493670886076,
+                "yawning_support": 49
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 4,
+          "test_drivers": [
+            "gZ_36",
+            "gB_9",
+            "gE_28"
+          ],
+          "inner_val_drivers": [
+            "gA_1",
+            "gB_6"
+          ],
+          "train_drivers": [
+            "gA_5",
+            "gB_10",
+            "gB_7",
+            "gC_13",
+            "gC_14",
+            "gE_29",
+            "gF_23",
+            "gZ_33",
+            "gZ_37"
+          ],
+          "test_sessions": [
+            "dmd/gB/9/s5/gB_9_s5_2019-03-07T16;31;48+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/36/s5/gZ_36_s5_2019-04-09T10;49;32+02;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gA/1/s5/gA_1_s5_2019-03-14T14;26;17+01;00_rgb_ann_drowsiness",
+            "dmd/gB/6/s5/gB_6_s5_2019-03-13T13;37;11+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.12,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 832,
+                "accuracy": 0.9411057692307693,
+                "macro_f1": 0.8352945570683654,
+                "fpr_any": 0.002857142857142857,
+                "drowsy_fpr": 0.00390625,
+                "drowsy_fp_open_eyes": 0.002857142857142857,
+                "drowsy_fp_yawns": 0.014705882352941176,
+                "alert_precision": 0.9381720430107527,
+                "alert_recall": 0.9971428571428571,
+                "alert_f1": 0.9667590027700831,
+                "alert_support": 700,
+                "drowsy_precision": 0.925,
+                "drowsy_recall": 0.578125,
+                "drowsy_f1": 0.7115384615384616,
+                "drowsy_support": 64,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.7058823529411765,
+                "yawning_f1": 0.8275862068965517,
+                "yawning_support": 68
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.12,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.2,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 832,
+                "accuracy": 0.9411057692307693,
+                "macro_f1": 0.8352945570683654,
+                "fpr_any": 0.002857142857142857,
+                "drowsy_fpr": 0.00390625,
+                "drowsy_fp_open_eyes": 0.002857142857142857,
+                "drowsy_fp_yawns": 0.014705882352941176,
+                "alert_precision": 0.9381720430107527,
+                "alert_recall": 0.9971428571428571,
+                "alert_f1": 0.9667590027700831,
+                "alert_support": 700,
+                "drowsy_precision": 0.925,
+                "drowsy_recall": 0.578125,
+                "drowsy_f1": 0.7115384615384616,
+                "drowsy_support": 64,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.7058823529411765,
+                "yawning_f1": 0.8275862068965517,
+                "yawning_support": 68
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        },
+        {
+          "fold": 5,
+          "test_drivers": [
+            "gA_5",
+            "gB_6",
+            "gZ_37"
+          ],
+          "inner_val_drivers": [
+            "gC_14",
+            "gF_23"
+          ],
+          "train_drivers": [
+            "gA_1",
+            "gB_10",
+            "gB_7",
+            "gB_9",
+            "gC_13",
+            "gE_28",
+            "gE_29",
+            "gZ_33",
+            "gZ_36"
+          ],
+          "test_sessions": [
+            "dmd/gA/5/s5/gA_5_s5_2019-03-13T09;06;49+01;00_rgb_ann_drowsiness",
+            "dmd/gB/6/s5/gB_6_s5_2019-03-13T13;37;11+01;00_rgb_ann_drowsiness",
+            "dmd/gZ/37/s5/gZ_37_s5_2019-04-29T12;06;35+02;00_rgb_ann_drowsiness"
+          ],
+          "inner_sessions": [
+            "dmd/gC/14/s5/gC_14_s5_2019-03-12T09;18;58+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-11T10;19;19+01;00_rgb_ann_drowsiness",
+            "dmd/gF/23/s5/gF_23_s5_2019-03-14T13;49;53+01;00_rgb_ann_drowsiness"
+          ],
+          "baseline_state": "alert",
+          "selection": {
+            "macro_f1": {
+              "thresholds": {
+                "ear": 0.18,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.3,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1423,
+                "accuracy": 0.8917779339423753,
+                "macro_f1": 0.7995459608198802,
+                "fpr_any": 0.02962962962962963,
+                "drowsy_fpr": 0.026037428803905614,
+                "drowsy_fp_open_eyes": 0.02962962962962963,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.8957264957264958,
+                "alert_recall": 0.9703703703703703,
+                "alert_f1": 0.9315555555555557,
+                "alert_support": 1080,
+                "drowsy_precision": 0.815028901734104,
+                "drowsy_recall": 0.7268041237113402,
+                "drowsy_f1": 0.7683923705722071,
+                "drowsy_support": 194,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.5369127516778524,
+                "yawning_f1": 0.6986899563318777,
+                "yawning_support": 149
+              }
+            },
+            "fpr05": {
+              "thresholds": {
+                "ear": 0.18,
+                "mar": 0.5,
+                "yawn_duration_s": 0.2,
+                "microsleep_duration_s": 0.3,
+                "perclos": 0.5,
+                "perclos_window_s": 10.0
+              },
+              "inner": {
+                "frames_scored": 1423,
+                "accuracy": 0.8917779339423753,
+                "macro_f1": 0.7995459608198802,
+                "fpr_any": 0.02962962962962963,
+                "drowsy_fpr": 0.026037428803905614,
+                "drowsy_fp_open_eyes": 0.02962962962962963,
+                "drowsy_fp_yawns": 0.0,
+                "alert_precision": 0.8957264957264958,
+                "alert_recall": 0.9703703703703703,
+                "alert_f1": 0.9315555555555557,
+                "alert_support": 1080,
+                "drowsy_precision": 0.815028901734104,
+                "drowsy_recall": 0.7268041237113402,
+                "drowsy_f1": 0.7683923705722071,
+                "drowsy_support": 194,
+                "yawning_precision": 1.0,
+                "yawning_recall": 0.5369127516778524,
+                "yawning_f1": 0.6986899563318777,
+                "yawning_support": 149
+              },
+              "fallback_to_macro_f1": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

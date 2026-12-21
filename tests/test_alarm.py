@@ -17,7 +17,10 @@ from hybrid.alarm import (  # noqa: E402
     Alarms,
     alarm_mask,
     event_mask,
+    event_samples,
     event_scoring,
+    mixed_events_count,
+    scored_frame,
     selection_scoring,
     state_event_masks,
 )
@@ -101,6 +104,26 @@ class LiveEqualsOfflineTests(unittest.TestCase):
                     output.state, output.distracted, face_found=False)
             self.assertEqual(output.alarms, expected)
         self.assertTrue(output.alarms.distracted)
+
+
+class EventScopeTests(unittest.TestCase):
+    def test_mixed_events_count_in_reports_but_not_in_selection(self) -> None:
+        import numpy as np
+
+        scorable, hidden = np.array([True, True, False]), np.array([False, True, True])
+        self.assertEqual(scored_frame(scorable, hidden).tolist(), [True, True, False])
+        with event_scoring(1):
+            self.assertTrue(mixed_events_count())
+        with selection_scoring():
+            self.assertFalse(mixed_events_count())
+            self.assertEqual(
+                scored_frame(scorable, hidden).tolist(), [True, False, False])
+
+    def test_ear_mar_and_hybrid_selection_counts_mixed_events(self) -> None:
+        with selection_scoring(mixed=True):
+            self.assertTrue(mixed_events_count())
+            self.assertEqual(event_samples("distracted"), 2)
+        self.assertTrue(mixed_events_count())
 
 
 if __name__ == "__main__":

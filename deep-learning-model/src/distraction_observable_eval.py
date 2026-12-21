@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
-from alarm_rule import event_mask
+from alarm_rule import event_mask, mixed_events_count
 from distraction_improve import mean_sd, runs
 from wfml_config import RESULTS_DIR, SAMPLE_FPS
 from wfml_metrics import average_precision, auroc, multiclass_report
@@ -135,7 +135,11 @@ def frame_metrics(y: np.ndarray, pred: np.ndarray, scores: np.ndarray) -> dict:
 
 def scoped_event_metrics(rows: list[dict], prediction: np.ndarray,
                          scorable: dict[tuple[str, int], tuple[int, int]],
-                         strict: bool) -> dict:
+                         strict: bool | None = None) -> dict:
+    """Event metrics.  ``strict`` leaves out mixed events; by default they count,
+    except under ``selection_scoring``."""
+    if strict is None:
+        strict = not mixed_events_count()
     groups: dict[str, list[int]] = defaultdict(list)
     for index, row in enumerate(rows):
         groups[row["session"]].append(index)

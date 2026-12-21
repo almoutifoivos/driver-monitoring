@@ -4,7 +4,7 @@ Reads the saved outer evaluation written by ``src/rgh_eval.py`` in
 ``deep-learning-model/experiments/hybrid/eval/``. Nothing is refitted or
 evaluated again here, so the images always show the reported results.
 
-Writes two PNGs to ``outputs/final_report/`` (PNG-only):
+Writes two PNGs to ``outputs/final_report/offline/`` (PNG-only):
 * ``hybrid_tables.png``
 * ``hybrid_confusion_matrices.png``
 
@@ -29,7 +29,7 @@ import numpy as np  # noqa: E402
 
 THESIS_ROOT = Path(__file__).resolve().parents[1]
 EVAL_DIR = THESIS_ROOT / "deep-learning-model" / "experiments" / "hybrid" / "eval"
-OUT_DIR = THESIS_ROOT / "outputs" / "final_report"
+OUT_DIR = THESIS_ROOT / "outputs" / "final_report" / "offline"
 
 CNN_ARM = "cnn_current"
 RULE_ARM = "rule_current"
@@ -40,11 +40,37 @@ DISTRACTION_CLASSES = ("alert", "distracted")
 
 HEADER = "#2f4b7c"
 INK = "#1f2d3d"
-MUTED = "#4a5568"
 GRID = "#cfcfcf"
 STRIPE = "#f3f7fa"
 HIGHLIGHT = "#dce9f6"
 HIGHLIGHT_INK = "#1b3f6b"
+
+
+FRAME_TABLE = (THESIS_ROOT / "deep-learning-model" / "experiments" / "whole_frame_multilabel"
+               / "results" / "report_tables" / "frame_level_3fps_mean_sd.csv")
+
+
+def majority_baselines() -> dict[str, list[str]]:
+    """Majority-baseline frame rows ("drowsiness", "distraction") from the frame table.
+
+    They are scored on the same frames as every system here and depend only on
+    the labels; ``deep-learning-model/src/frame_level_mean_sd.py`` writes them.
+    """
+    if not FRAME_TABLE.is_file():
+        raise SystemExit(f"missing {FRAME_TABLE}: run frame_level_mean_sd.py first")
+    values: dict[str, dict[str, str]] = {}
+    with FRAME_TABLE.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            if row["model"].startswith("Majority baseline"):
+                values.setdefault(row["model"], {})[row["metric"]] = (
+                    f"{float(row['mean']):.3f} ± {float(row['sd']):.3f}")
+    output = {}
+    for label, cells in values.items():
+        task = "drowsiness" if "drowsiness" in label else "distraction"
+        output[task] = [label, cells["Accuracy"], cells["Macro-F1"], cells["FPR"]]
+    if set(output) != {"drowsiness", "distraction"}:
+        raise SystemExit(f"majority baselines missing in {FRAME_TABLE}")
+    return output
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -87,7 +113,7 @@ def frame_matrices(eval_dir: Path) -> tuple[np.ndarray, np.ndarray]:
               STATE_CLASSES.index(row["state_pred"])] += 1
     distraction = np.zeros((2, 2), dtype=np.int64)
     for row in read_csv(eval_dir / "rgh_predictions_distraction.csv"):
-        if int(row["m_scorable"]) and not int(row["y_unobservable"]):
+        if int(row["m_scorable"]):
             distraction[int(row["y_distracted"]), int(row["alarm"])] += 1
     return state, distraction
 
@@ -135,20 +161,23 @@ def draw_table(figure, rect, header, body, widths, *, header_height, fontsize) -
             cell.set_facecolor(HEADER)
             cell.set_text_props(color="white", fontweight="bold")
             continue
-        # Rows come in groups of three: CNN only, rule only, hybrid.
-        hybrid = row % 3 == 0
-        cell.set_facecolor(HIGHLIGHT if hybrid else (STRIPE if row % 3 == 2 else "white"))
+        label = body[row - 1][0]
+        hybrid = "Hybrid" in label
+        baseline = label.startswith("Majority baseline")
+        cell.set_facecolor(HIGHLIGHT if hybrid else (STRIPE if "EAR/MAR" in label else "white"))
         if col == 0:
             cell.PAD = 0.05
-            cell.set_text_props(ha="left", fontweight="bold",
+            cell.set_text_props(ha="left", fontweight="normal" if baseline else "bold",
+                                style="italic" if baseline else "normal",
                                 color=HIGHLIGHT_INK if hybrid else INK)
 
 
 def plot_tables(drowsy_folds: list[dict], distraction_folds: list[dict],
                 drowsy: dict, distracted: dict, hybrid_arm: str, out_dir: Path) -> None:
-    arms = ((CNN_ARM, "CNN only"), (RULE_ARM, "Rule only"),
-            (hybrid_arm, "RGH hybrid (selected)"))
+    arms = ((CNN_ARM, "CNN only"), (RULE_ARM, "EAR/MAR system"),
+            (hybrid_arm, "Hybrid"))
     frame_body, event_body = [], []
+    baselines = majority_baselines()
     for task, rows, keys in (
         ("Drowsiness", drowsy_folds, ("accuracy", "macro_f1", "fpr_any")),
         ("Distraction", distraction_folds, ("accuracy", "macro_f1", "fpr")),
@@ -156,6 +185,7 @@ def plot_tables(drowsy_folds: list[dict], distraction_folds: list[dict],
         for arm, label in arms:
             folds = fold_rows(rows, arm)
             frame_body.append([f"{task} — {label}", *(mean_sd(folds, key) for key in keys)])
+        frame_body.append(baselines[task.lower()])
     for event, rows, total, keys in (
         ("Drowsy", drowsy_folds, count(drowsy, "event_drowsy_events"),
          ("event_drowsy_recall", "event_drowsy_within_1s_rate",
@@ -168,16 +198,12 @@ def plot_tables(drowsy_folds: list[dict], distraction_folds: list[dict],
     ):
         for arm, label in arms:
             folds = fold_rows(rows, arm)
-            event_body.append([f"{event} — {label}", str(total),
+            event_body.append([f"{event} — {label}",
                                *(mean_sd(folds, key) for key in keys)])
 
     figure = plt.figure(figsize=(15.4, 12.2), facecolor="white")
-    figure.text(0.5, 0.978, "Hybrid (RGH) — Frame-level and Event-level Results on DMD",
+    figure.text(0.5, 0.955, "Hybrid - Frame and Event Level",
                 ha="center", va="center", fontsize=19, fontweight="bold", color=INK)
-    figure.text(0.5, 0.950,
-                "Driver-disjoint 5-fold outer evaluation · values are per-fold mean ± "
-                "sample SD (n = 5 folds) · RGH = CNN fused with the live rule system",
-                ha="center", va="center", fontsize=12, color=MUTED)
     figure.text(0.01, 0.912, "Frame-level metrics", va="center", fontsize=15,
                 fontweight="bold", color=INK)
     draw_table(figure, [0.01, 0.632, 0.98, 0.262],
@@ -186,19 +212,11 @@ def plot_tables(drowsy_folds: list[dict], distraction_folds: list[dict],
     figure.text(0.01, 0.590, "Event-level metrics", va="center", fontsize=15,
                 fontweight="bold", color=INK)
     draw_table(figure, [0.01, 0.092, 0.98, 0.480],
-               ["Event", "Total events (n)", "Event recall\n(mean ± SD)",
+               ["Event", "Event recall\n(mean ± SD)",
                 "Within 1 s\n(mean ± SD)", "False alarms\n(mean ± SD)"], event_body,
-               [0.31, 0.13, 0.19, 0.185, 0.185], header_height=0.115, fontsize=12)
-    figure.text(
-        0.5, 0.044,
-        "Rule only = live rule system. Frame FPR is alert FPR (any non-alert) for drowsiness "
-        "and false-positive rate for distraction.\n"
-        "False alarms are event-type-specific alert-episode rates (drowsy / yawning / distraction).\n"
-        "Alarm = 3 samples in a row (drowsy) or 2 (yawning, distraction) at 3 fps; ground-truth events and "
-        "alert episodes ≥ 0.8 s. Distraction scope is camera-observable and strict "
-        f"({count(distracted, 'scoped_events')} / {count(distracted, 'scoped_events_total')} events).",
-        ha="center", va="center", fontsize=10.5, color=MUTED, linespacing=1.6)
-    figure.savefig(out_dir / "hybrid_tables.png", dpi=220, facecolor="white")
+               [0.46, 0.18, 0.18, 0.18], header_height=0.115, fontsize=12)
+    figure.savefig(out_dir / "hybrid_tables.png", dpi=220, facecolor="white",
+                   bbox_inches="tight", pad_inches=0.25)
     plt.close(figure)
 
 
@@ -212,10 +230,8 @@ def draw_matrix(axis, matrix: np.ndarray, rows, cols, title: str) -> None:
     axis.set_title(title, fontsize=14, fontweight="bold", color=INK, pad=11)
     for (i, j), value in np.ndenumerate(matrix):
         color = "white" if share[i, j] > 0.55 else INK
-        axis.text(j, i - 0.10, f"{100 * share[i, j]:.1f}%", ha="center", va="center",
+        axis.text(j, i, f"{100 * share[i, j]:.1f}%", ha="center", va="center",
                   fontsize=13.5, fontweight="bold", color=color)
-        axis.text(j, i + 0.19, f"({value:,})", ha="center", va="center",
-                  fontsize=10.5, color=color)
     for spine in axis.spines.values():
         spine.set_visible(False)
 
@@ -232,38 +248,21 @@ def plot_matrices(state: np.ndarray, distraction: np.ndarray,
     figure, axes = plt.subplots(2, 2, figsize=(15.4, 12.6), facecolor="white")
     figure.subplots_adjust(left=0.10, right=0.97, top=0.885, bottom=0.135,
                            wspace=0.22, hspace=0.36)
-    figure.text(0.5, 0.976, "Hybrid (RGH) — Confusion Matrices on DMD",
+    figure.text(0.5, 0.955, "Hybrid - Frame and Event Level",
                 ha="center", va="center", fontsize=19, fontweight="bold", color=INK)
-    figure.text(0.5, 0.946,
-                "Row-normalised confusion matrices (percent and pooled counts) for the "
-                "frozen hybrid: CNN fused with the live rule system",
-                ha="center", va="center", fontsize=12, color=MUTED)
     draw_matrix(axes[0, 0], state, STATE_CLASSES, STATE_CLASSES,
                 "Frame level — Drowsiness state")
     draw_matrix(axes[0, 1], distraction, DISTRACTION_CLASSES, DISTRACTION_CLASSES,
                 "Frame level — Distraction")
-    predicted = ("Predicted\nevent", "Predicted\nalert")
-    draw_matrix(axes[1, 0], drowsy_events, ("Drowsy event", "Alert episode"), predicted,
-                "Event level — Drowsiness")
-    draw_matrix(axes[1, 1], distraction_events, ("Distracted event", "Alert episode"),
-                predicted, "Event level — Distraction")
+    # Every matrix: alert first.
+    draw_matrix(axes[1, 0], drowsy_events[::-1, ::-1], ("Alert episode", "Drowsy event"),
+                ("Predicted\nalert", "Predicted\ndrowsy"), "Event level — Drowsiness")
+    draw_matrix(axes[1, 1], distraction_events[::-1, ::-1],
+                ("Alert episode", "Distracted event"),
+                ("Predicted\nalert", "Predicted\ndistracted"), "Event level — Distraction")
 
-    episodes = count(drowsy, "event_alert_episodes")
-    any_alarm = count(drowsy, "event_false_alarms_any")
-    yawns = count(drowsy, "event_yawning_events")
-    found = count(drowsy, "event_yawning_detected")
-    figure.text(
-        0.5, 0.038,
-        f"Frame matrices use pooled out-of-fold predictions (drowsiness n = {state.sum():,}; "
-        f"distraction n = {distraction.sum():,} strict scoped frames).\n"
-        f"Event matrices use pooled outer-fold counts (drowsy events n = {drowsy_events[0].sum()}; "
-        f"alert episodes n = {episodes}; distracted events n = {distraction_events[0].sum()}; "
-        f"distraction alert episodes n = {distraction_events[1].sum()}).\n"
-        "The drowsiness event matrix covers drowsy events and false drowsy alarms only. "
-        f"Yawning events detected: {found}/{yawns} ({100 * found / yawns:.1f}%); "
-        f"false alarms of either type: {any_alarm}/{episodes} ({100 * any_alarm / episodes:.1f}%).",
-        ha="center", va="center", fontsize=10.5, color=MUTED, linespacing=1.6)
-    figure.savefig(out_dir / "hybrid_confusion_matrices.png", dpi=220, facecolor="white")
+    figure.savefig(out_dir / "hybrid_confusion_matrices.png", dpi=220, facecolor="white",
+                   bbox_inches="tight", pad_inches=0.25)
     plt.close(figure)
 
 

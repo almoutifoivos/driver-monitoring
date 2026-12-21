@@ -407,7 +407,7 @@ def total_distraction(rows: list[dict], scorable: dict) -> dict:
     # The alarms are already confirmed, so each one counts from its own sample.
     with event_scoring(1):
         report = scoped_event_metrics(
-            rows, np.asarray([row["alarm"] for row in rows]), scorable, strict=True)
+            rows, np.asarray([row["alarm"] for row in rows]), scorable)
     alert = sum(row["y_distracted"] == 0 for row in rows) / 3.0 / 60.0
     by_session = defaultdict(list)
     for row in rows:
@@ -441,6 +441,66 @@ def state_scores(items: list[dict], system: str) -> dict:
     f1 = 2 * np.diag(matrix) / (matrix.sum(0) + matrix.sum(1))
     return {"samples": int(matrix.sum()), "macro_f1": float(f1.mean()),
             "matrix": matrix.tolist()}
+
+
+def drowsiness_episodes(item: dict, rows: list[dict], raised: dict,
+                        fps: float = 29.76) -> dict:
+    """Alert periods of at least 0.8 s, and those with an alarm in them."""
+    closed, yawn = drowsiness_truth(item, fps)
+    rows = [row for row in rows if row["frame"] < len(closed)]
+    frames = np.asarray([row["frame"] for row in rows])
+    spans = [(a, b) for a, b in runs(~(closed | yawn))
+             if (b - a + 1) / fps >= EVENT_MIN_EVENT_SECONDS]
+    output = {"episodes": len(spans)}
+    for kind in ("drowsy", "yawning"):
+        alarm = frames[np.asarray(raised[kind][:len(rows)], dtype=bool)]
+        output[kind] = sum(
+            bool(((alarm >= a) & (alarm <= b)).any()) for a, b in spans)
+    return output
+
+
+def confusion(videos: list[dict], sessions: list[dict], table: list[dict],
+              labels: dict, scorable: dict, system: str) -> dict:
+    """Live confusion matrices of one system with the main alarm rule.
+
+    Events: rows event / alert period, columns alarm / no alarm.  Samples: rows
+    truth, columns decision.  An alarm that lasts into an alert period counts
+    there, as in the offline matrices.
+    """
+    total = {row["alarm"]: row for row in table if row["system"] == system
+             and row["rule"] == "main" and row["fold"] == "all"}
+    periods = []
+    for item in videos:
+        rows = decisions(system, item)
+        periods.append(drowsiness_episodes(
+            item, rows, alarms(rows, dict(ALARM_SAMPLES))))
+    events = {}
+    for kind in HEADS:
+        row = total[kind]
+        if kind == "distracted":
+            episodes, flagged = row["episodes"], row["episodes_flagged"]
+        else:
+            episodes = sum(part["episodes"] for part in periods)
+            flagged = sum(part[kind] for part in periods)
+        events[kind] = [[row["found"], row["events"] - row["found"]],
+                        [flagged, episodes - flagged]]
+    by_fold = defaultdict(lambda: np.zeros((2, 2), dtype=int))
+    for item in sessions:
+        for row in decisions(system, item):
+            key = (item["session"], row["frame"])
+            if key in labels and scorable[key][0]:
+                by_fold[item["fold"]][labels[key][0], int(bool(row["distracted"]))] += 1
+    samples = sum(by_fold.values())
+    folds = sorted({item["fold"] for item in videos})
+    return {"events": events, "distraction_samples": samples.tolist(),
+            "drowsiness_samples": state_scores(videos, system)["matrix"],
+            # Per test fold, for the frame-level mean and SD.
+            "distraction_samples_by_fold": {
+                str(fold): matrix.tolist() for fold, matrix in sorted(by_fold.items())},
+            "drowsiness_samples_by_fold": {
+                str(fold): state_scores(
+                    [item for item in videos if item["fold"] == fold], system)["matrix"]
+                for fold in folds}}
 
 
 def cnn_offline_match(items: list[dict]) -> dict:
@@ -556,6 +616,9 @@ def report(items: list[dict], systems: tuple[str, ...]) -> None:
                         "episodes": "", "episodes_flagged": "", **values})
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     write_csv(OUT_DIR / "live_alarms.csv", table)
+    (OUT_DIR / "confusion.json").write_text(json.dumps({
+        system: confusion(videos, sessions, table, labels, scorable, system)
+        for system in systems}, indent=2, default=int), encoding="utf-8")
     checks = {
         "cnn_videos_live_vs_offline": cnn_video_match(videos),
         "cnn_distraction_live_vs_offline": cnn_offline_match(sessions),
@@ -587,7 +650,7 @@ def summary(table: list[dict], checks: dict, systems: tuple[str, ...]) -> list[s
         "- **Delay:** from the start of the event to the alarm, for events found.",
     ]
     titles = {"drowsy": "Drowsy (16 videos)", "yawning": "Yawning (16 videos)",
-              "distracted": "Distraction (65 sessions, camera-observable events)"}
+              "distracted": "Distraction (65 sessions, visible and mixed events)"}
     for kind in HEADS:
         lines += [
             "", f"## {titles[kind]}", "",

@@ -1,0 +1,10 @@
+# Generated data for the WF-ML experiment (large, reproducible from raw/)
+frames/
+crops/
+features/
+manifest_shards/
+_tmp/
+checkpoints/
+*.log
+
+# Keep the report, config, fold file, manifest, summary and result tables.

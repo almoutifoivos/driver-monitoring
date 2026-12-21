@@ -1,0 +1,17 @@
+# Downloaded pretrained weights and HuggingFace cache
+weights/
+
+# Raw public datasets (tens of GB)
+raw/
+
+# Built datasets (crops are large and can be regenerated from raw/)
+data/
+data_*/
+
+# Trained checkpoints and generated reports
+checkpoints/
+outputs/
+
+# Python
+__pycache__/
+*.py[cod]

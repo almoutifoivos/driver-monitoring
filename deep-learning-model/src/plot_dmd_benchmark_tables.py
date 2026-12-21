@@ -18,7 +18,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = PROJECT_ROOT.parent
 OUT_DIR = REPO_ROOT / "outputs" / "final_report"
-CSV_PATH = OUT_DIR / "dmd_benchmark_full.csv"
+CSV_PATH = (REPO_ROOT / "deep-learning-model" / "experiments" / "whole_frame_multilabel"
+            / "results" / "report_tables" / "dmd_benchmark_full.csv")
 
 
 def load_rows():

@@ -16,6 +16,8 @@ from hybrid.alarm import (  # noqa: E402,F401
     event_mask,
     event_samples,
     event_scoring,
+    mixed_events_count,
+    scored_frame,
     selection_scoring,
     state_event_masks,
 )

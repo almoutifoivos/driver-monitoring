@@ -92,13 +92,17 @@ def _whole_run_mask(active: Sequence[bool], samples: int) -> list[bool]:
 class event_scoring(ContextDecorator):
     """Change how ``event_mask`` counts alarms, as a ``with`` block or decorator."""
 
-    _stack: list[tuple[dict[str, int], bool]] = [(dict(ALARM_SAMPLES), False)]
+    # (samples per alarm, whole-run counting, mixed distraction events count)
+    _stack: list[tuple[dict[str, int], bool, bool]] = [
+        (dict(ALARM_SAMPLES), False, True)]
 
     def __init__(self, samples: Mapping[str, int] | int, *,
-                 whole_run: bool = False) -> None:
+                 whole_run: bool = False, mixed: bool | None = None) -> None:
         if isinstance(samples, int):
             samples = dict.fromkeys(KINDS, samples)
-        self.setting = ({**ALARM_SAMPLES, **samples}, bool(whole_run))
+        if mixed is None:
+            mixed = not whole_run
+        self.setting = ({**ALARM_SAMPLES, **samples}, bool(whole_run), bool(mixed))
 
     def __enter__(self) -> "event_scoring":
         self._stack.append(self.setting)
@@ -108,13 +112,39 @@ class event_scoring(ContextDecorator):
         self._stack.pop()
 
 
-def selection_scoring() -> event_scoring:
+def selection_scoring(mixed: bool = False) -> event_scoring:
     """Scoring used when the models and thresholds were chosen.
 
     Any code that picks a model, threshold or rule setting must use it, so
-    that the choices stay the same as before the shared alarm rule.
+    that the choices stay the same as before the shared alarm rule.  The CNN
+    keeps ``mixed=False``, its earlier scope (its selection data hold no frame
+    with a hidden cue, so mixed events already counted through their visible
+    frames).  The EAR/MAR system and the hybrid are chosen with ``mixed=True``:
+    on the same 776 visible and mixed events as the reports.
     """
-    return event_scoring(2, whole_run=True)
+    return event_scoring(2, whole_run=True, mixed=mixed)
+
+
+def mixed_events_count() -> bool:
+    """Whether distraction events that are only partly visible are counted.
+
+    The reports count every distraction event with at least one frame whose cue
+    the camera can see: fully visible and mixed events (776 of 813).  Only fully
+    undetectable events are left out.  See ``selection_scoring`` for the scope
+    used when settings were chosen.
+    """
+    return event_scoring._stack[-1][2]
+
+
+def scored_frame(scorable, unobservable):
+    """Distraction frames that count, for single values or numpy arrays.
+
+    ``scorable``: alert, or a visible cue.  ``unobservable``: there is (also) a
+    cue outside the camera's view.
+    """
+    if mixed_events_count():
+        return scorable
+    return scorable & (unobservable == 0)
 
 
 def event_samples(kind: str) -> int:
@@ -124,7 +154,7 @@ def event_samples(kind: str) -> int:
 
 def event_mask(active: Sequence[bool], kind: str) -> list[bool]:
     """Alarm mask of one session for the event tables."""
-    samples, whole_run = event_scoring._stack[-1]
+    samples, whole_run, _ = event_scoring._stack[-1]
     mask = _whole_run_mask if whole_run else alarm_mask
     return mask(active, samples[kind])
 
@@ -151,6 +181,8 @@ __all__ = [
     "event_mask",
     "event_samples",
     "event_scoring",
+    "mixed_events_count",
+    "scored_frame",
     "selection_scoring",
     "state_event_masks",
 ]

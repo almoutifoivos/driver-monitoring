@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from alarm_rule import event_mask
+from alarm_rule import event_mask, mixed_events_count, scored_frame
 from distraction_improve import runs
 from distraction_scoped_threshold_eval import (
     global_inner,
@@ -106,15 +106,15 @@ def counts_for_session(rows: list[dict], threshold: float) -> dict:
     truth = np.asarray([row["y_distracted"] == 1 for row in rows], dtype=bool)
     pred = np.asarray(event_mask(
         [row["p_smooth"] >= threshold for row in rows], "distracted"), dtype=bool)
-    scorable = np.asarray([row["m_scorable"] == 1 and row["y_unobservable"] == 0
-                           for row in rows], dtype=bool)
     unobservable = np.asarray([row["y_unobservable"] == 1 for row in rows], dtype=bool)
+    scorable = scored_frame(
+        np.asarray([row["m_scorable"] == 1 for row in rows], dtype=bool), unobservable)
 
     events = detected = episodes = false_alarms = 0
     for start, end in runs(truth):
         if times[end] - times[start] < MIN_EVENT_SECONDS:
             continue
-        if unobservable[start:end + 1].any():
+        if not mixed_events_count() and unobservable[start:end + 1].any():
             continue
         if not scorable[start:end + 1].any():
             continue

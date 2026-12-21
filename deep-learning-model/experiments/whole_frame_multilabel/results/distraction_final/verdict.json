@@ -1,0 +1,125 @@
+{
+  "model": "F6_gated_ebsqrt",
+  "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\checkpoints\\distraction_final\\f6_gated_ebsqrt.pt",
+  "scope": "visible and mixed events, 776/813 events",
+  "selection": "Selected on pooled unique inner drivers only (max inner event recall at the global inner scoped_event_fa30 threshold, subject to inner event FA <= 0.30); outer test folds used only for the final evaluation. See selection.md.",
+  "event_rule": "alarm = 2 samples in a row, counted from the second; truth >= 0.8 s",
+  "operating_point": "scoped_event_fa30",
+  "seeds": 5,
+  "cv": {
+    "scoped_event_fa30": {
+      "threshold": {
+        "mean": 0.6096,
+        "sd": 0.016196707484341804,
+        "sd_basis": "fold"
+      },
+      "frame_macro_f1": {
+        "mean": 0.7665149794941536,
+        "sd": 0.04370585784633999,
+        "sd_basis": "fold"
+      },
+      "frame_recall": {
+        "mean": 0.6364980959495753,
+        "sd": 0.09180114651201715,
+        "sd_basis": "fold"
+      },
+      "frame_fpr": {
+        "mean": 0.07122521984339607,
+        "sd": 0.026382244852202266,
+        "sd_basis": "fold"
+      },
+      "frame_auc": {
+        "mean": 0.894224283064386,
+        "sd": 0.014097365061998424,
+        "sd_basis": "fold"
+      },
+      "event_event_recall": {
+        "mean": 0.6615298979336031,
+        "sd": 0.05884728154538088,
+        "sd_basis": "fold"
+      },
+      "event_within_1s": {
+        "mean": 0.341987282551133,
+        "sd": 0.048461416061213736,
+        "sd_basis": "fold"
+      },
+      "event_coverage_50": {
+        "mean": 0.3050732270871016,
+        "sd": 0.05875870190092976,
+        "sd_basis": "fold"
+      },
+      "event_false_alarm_rate": {
+        "mean": 0.21748017814016757,
+        "sd": 0.0848712042207653,
+        "sd_basis": "fold"
+      },
+      "event_false_alarms_per_min": {
+        "mean": 1.843805506349162,
+        "sd": 0.8461485980863499,
+        "sd_basis": "fold"
+      }
+    },
+    "scoped_f1": {
+      "threshold": {
+        "mean": 0.522,
+        "sd": 0.009128709291752777,
+        "sd_basis": "fold"
+      },
+      "frame_macro_f1": {
+        "mean": 0.8151420650348258,
+        "sd": 0.013112524388340653,
+        "sd_basis": "fold"
+      },
+      "frame_recall": {
+        "mean": 0.7759547277157465,
+        "sd": 0.04248762761646607,
+        "sd_basis": "fold"
+      },
+      "frame_fpr": {
+        "mean": 0.1364953240055943,
+        "sd": 0.03974967569156806,
+        "sd_basis": "fold"
+      },
+      "frame_auc": {
+        "mean": 0.894224283064386,
+        "sd": 0.014097365061998424,
+        "sd_basis": "fold"
+      },
+      "event_event_recall": {
+        "mean": 0.8206136360861153,
+        "sd": 0.07322583747923256,
+        "sd_basis": "fold"
+      },
+      "event_within_1s": {
+        "mean": 0.5572985716182012,
+        "sd": 0.09576568102094768,
+        "sd_basis": "fold"
+      },
+      "event_coverage_50": {
+        "mean": 0.45583548367942256,
+        "sd": 0.060256968955921406,
+        "sd_basis": "fold"
+      },
+      "event_false_alarm_rate": {
+        "mean": 0.4190981258598067,
+        "sd": 0.11231359028575774,
+        "sd_basis": "fold"
+      },
+      "event_false_alarms_per_min": {
+        "mean": 3.5373233477604957,
+        "sd": 1.200509132975868,
+        "sd_basis": "fold"
+      }
+    }
+  },
+  "all_driver_fit": {
+    "rows": 35144,
+    "positives": 19074,
+    "best_epoch": 20,
+    "inner_auc": 0.9268139936936384,
+    "threshold": 0.592,
+    "note": "All-driver deployment fit. Threshold 0.592 is the mean global inner scoped_event_fa30 threshold over five seeds; it pools drivers of all folds, so it is for deployment only. The CV result is the held-out estimate; its thresholds exclude each fold's test drivers."
+  },
+  "threshold_selection": "selected for each fold without that fold's test drivers",
+  "caveat": "The main operating point misses 33.8% of scoped events; 21.7% of alert episodes contain a false alarm (1.84/min). Across folds (mean of five seeds) event recall ranges from 0.597 to 0.758 and the event FA rate from 0.067 to 0.320. At a 10% FA budget recall is 0.443. Visible and mixed events are scored (776/813); the 37 fully undetectable events are not. Finalist selected on pooled unique inner drivers only; outer folds used only for evaluation. 14 drivers; no external validation."
+}

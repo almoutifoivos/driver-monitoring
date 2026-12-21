@@ -80,6 +80,8 @@ from hybrid import CausalPoseCalibrator, fit_pose_fallback  # noqa: E402
 from hybrid.alarm import (  # noqa: E402
     ALARM_SAMPLES,
     event_mask,
+    mixed_events_count,
+    scored_frame,
     selection_scoring,
 )
 
@@ -695,7 +697,7 @@ def sampled_session(session: Session) -> tuple[np.ndarray, np.ndarray, np.ndarra
 def frame_metrics(truth: np.ndarray, prediction: np.ndarray,
                   scorable: np.ndarray, unobservable: np.ndarray,
                   visible: np.ndarray | None = None) -> dict:
-    keep = scorable & ~unobservable
+    keep = scored_frame(scorable, unobservable)
     if visible is not None:
         keep = keep & np.asarray(visible, dtype=bool)
     y = truth[keep].astype(np.int64)
@@ -727,8 +729,10 @@ def frame_metrics(truth: np.ndarray, prediction: np.ndarray,
 
 def scoped_event_metrics(rows: Sequence[dict], prediction: np.ndarray,
                          scorable: dict[tuple[str, int], tuple[int, int]],
-                         strict: bool = True) -> dict:
+                         strict: bool | None = None) -> dict:
     """Same event rule as ``distraction_observable_eval.scoped_event_metrics``."""
+    if strict is None:
+        strict = not mixed_events_count()
     groups: dict[str, list[int]] = defaultdict(list)
     for index, row in enumerate(rows):
         groups[row["session"]].append(index)
@@ -806,7 +810,7 @@ def combined_metrics(sessions: Sequence[Session],
         for row in rows
     }
     frame = frame_metrics(truth, prediction, scorable, unobservable)
-    event = scoped_event_metrics(rows, prediction, scorable_lookup, strict=True)
+    event = scoped_event_metrics(rows, prediction, scorable_lookup)
     return frame, event
 
 
@@ -949,7 +953,7 @@ def evaluate_fold(fold: int, test_sessions: Sequence[Session],
         store.fold_frame[fold] = frame_metrics(
             truth, prediction, scorable, unobservable)
         store.fold_event[fold] = scoped_event_metrics(
-            rows, prediction, scorable_lookup, strict=True)
+            rows, prediction, scorable_lookup)
 
         offset = 0
         for session in test_sessions:

@@ -1,0 +1,56 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "torch": "2.15.0+cpu",
+    "torch_threads": 6,
+    "device": "cpu",
+    "device_description": "CPU",
+    "samples": 60
+  },
+  "wfml": {
+    "stride1": {
+      "preprocess_ms_p50": 9.488499999861233,
+      "backbone_ms_p50": 17.06124999327585,
+      "head_ms_p50": 0.0577000027988106,
+      "total_ms_p50": 26.62745000270661,
+      "total_ms_p95": 31.667094980366524,
+      "processed_fps": 35.54911984704675,
+      "video_fps": 35.549119847046754
+    },
+    "stride3": {
+      "preprocess_ms_p50": 8.640900006867014,
+      "backbone_ms_p50": 16.923199989832938,
+      "head_ms_p50": 0.05904999852646142,
+      "total_ms_p50": 25.63934998761397,
+      "total_ms_p95": 29.675140006293077,
+      "processed_fps": 38.65279547232051,
+      "video_fps": 38.65279547232051
+    },
+    "input_size": 448,
+    "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\wfml_final\\best.pt"
+  },
+  "v2": {
+    "stride1": {
+      "preprocess_ms_p50": 16.996399994241074,
+      "backbone_ms_p50": 19.424300000537187,
+      "heads_ms_p50": 0.1202999847009778,
+      "total_ms_p50": 36.40769998310134,
+      "total_ms_p95": 40.270550016430185,
+      "processed_fps": 27.342388856600095,
+      "video_fps": 27.805819176203485
+    },
+    "stride3": {
+      "preprocess_ms_p50": 17.715200010570697,
+      "backbone_ms_p50": 19.845699993311428,
+      "heads_ms_p50": 0.12354999489616603,
+      "total_ms_p50": 37.21419999783393,
+      "total_ms_p95": 41.467534977709875,
+      "processed_fps": 26.536612497224272,
+      "video_fps": 26.536612497224272
+    },
+    "input_size": 224,
+    "checkpoint_dir": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\v2\\fold_1",
+    "notes": "One shared backbone, two crop passes (eye and mouth) plus four heads. The deployment benchmark now loads the merged single-backbone checkpoint instead of four full models."
+  }
+}

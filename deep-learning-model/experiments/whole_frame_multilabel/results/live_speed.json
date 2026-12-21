@@ -1,0 +1,110 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+  "device": "cpu",
+  "video": "gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+  "source_fps": 29.76,
+  "decisions_per_second": 2.98,
+  "systems": {
+    "cnn": {
+      "frames": 1756,
+      "seconds": 60.0,
+      "busy_per_frame": {
+        "n": 1756,
+        "mean_ms": 5.1,
+        "p50_ms": 2.14,
+        "p95_ms": 31.18,
+        "p99_ms": 32.57,
+        "max_ms": 49.54
+      },
+      "max_fps": 196.1,
+      "latency_decision_frame": {
+        "n": 176,
+        "mean_ms": 29.79,
+        "p50_ms": 29.47,
+        "p95_ms": 31.54,
+        "p99_ms": 41.51,
+        "max_ms": 48.01
+      },
+      "frames_picked_up_late": 6,
+      "max_lag_ms": 16.8,
+      "lag_at_end_ms": 0.0,
+      "first_frame_ms": 70.5
+    },
+    "rules": {
+      "frames": 1756,
+      "seconds": 60.0,
+      "busy_per_frame": {
+        "n": 1756,
+        "mean_ms": 12.89,
+        "p50_ms": 12.72,
+        "p95_ms": 14.83,
+        "p99_ms": 16.67,
+        "max_ms": 19.63
+      },
+      "max_fps": 77.6,
+      "latency_decision_frame": {
+        "n": 176,
+        "mean_ms": 11.73,
+        "p50_ms": 11.54,
+        "p95_ms": 13.56,
+        "p99_ms": 15.0,
+        "max_ms": 16.78
+      },
+      "frames_picked_up_late": 0,
+      "max_lag_ms": 0.0,
+      "lag_at_end_ms": 0.0,
+      "first_frame_ms": 111.1
+    },
+    "hybrid": {
+      "frames": 1756,
+      "seconds": 60.0,
+      "busy_per_frame": {
+        "n": 1756,
+        "mean_ms": 16.5,
+        "p50_ms": 14.27,
+        "p95_ms": 37.41,
+        "p99_ms": 42.97,
+        "max_ms": 64.38
+      },
+      "max_fps": 60.6,
+      "latency_decision_frame": {
+        "n": 176,
+        "mean_ms": 36.16,
+        "p50_ms": 35.59,
+        "p95_ms": 46.09,
+        "p99_ms": 58.6,
+        "max_ms": 62.64
+      },
+      "frames_picked_up_late": 158,
+      "max_lag_ms": 31.8,
+      "lag_at_end_ms": 0.0,
+      "first_frame_ms": 67.3
+    },
+    "hybrid_saving_video": {
+      "frames": 1756,
+      "seconds": 60.0,
+      "busy_per_frame": {
+        "n": 1756,
+        "mean_ms": 21.68,
+        "p50_ms": 19.89,
+        "p95_ms": 42.79,
+        "p99_ms": 45.97,
+        "max_ms": 61.64
+      },
+      "max_fps": 46.1,
+      "latency_decision_frame": {
+        "n": 176,
+        "mean_ms": 41.41,
+        "p50_ms": 41.05,
+        "p95_ms": 45.19,
+        "p99_ms": 58.25,
+        "max_ms": 58.37
+      },
+      "frames_picked_up_late": 195,
+      "max_lag_ms": 27.5,
+      "lag_at_end_ms": 0.0,
+      "first_frame_ms": 100.4
+    }
+  }
+}

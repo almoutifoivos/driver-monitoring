@@ -86,7 +86,7 @@ from distraction_diagnosis_report import (
     counts_for_session,
     pooled_metrics,
 )
-from alarm_rule import ALARM_SAMPLES, event_mask
+from alarm_rule import ALARM_SAMPLES, event_mask, mixed_events_count
 from distraction_improve import MLP, runs
 from distraction_observable_eval import scoped_event_metrics
 from distraction_scoped_threshold_eval import (
@@ -847,10 +847,9 @@ def duration_event_counts(records: list[dict], threshold: float
                 continue
             scorable = any(
                 session_rows[i]["m_scorable"] == 1
-                and session_rows[i]["y_unobservable"] == 0
                 for i in range(start, end + 1)
             )
-            mixed = any(session_rows[i]["y_unobservable"] == 1
+            mixed = not mixed_events_count() and any(session_rows[i]["y_unobservable"] == 1
                         for i in range(start, end + 1))
             if not scorable or mixed:
                 continue
@@ -955,10 +954,9 @@ def per_type_counts(
                 continue
             scorable = any(
                 session_rows[i]["m_scorable"] == 1
-                and session_rows[i]["y_unobservable"] == 0
                 for i in range(start, end + 1)
             )
-            mixed = any(session_rows[i]["y_unobservable"] == 1
+            mixed = not mixed_events_count() and any(session_rows[i]["y_unobservable"] == 1
                         for i in range(start, end + 1))
             if not scorable or mixed:
                 continue

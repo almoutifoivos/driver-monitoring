@@ -10,7 +10,7 @@ distraction rule branch is the deterministic threshold rule
 drivers; its frozen outer predictions are read from
 ``deep-learning-model/outputs/rule_based_cv/distraction/pose_mouth_predictions.csv``.
 
-Writes four PNGs to ``outputs/final_report/`` (PNG-only):
+Writes four PNGs to ``outputs/final_report/offline/`` (PNG-only):
 * ``rule_based_frame_level_numbers.png``
 * ``rule_based_event_level_numbers.png``
 * ``rule_based_frame_level_matrix.png``
@@ -54,7 +54,34 @@ SELECTED_CONFIG = (
     DEEP_ROOT / "experiments" / "rule_based_cv" / "rule_features"
     / "selected_config.json"
 )
-OUT_DIR = THESIS_ROOT / "outputs" / "final_report"
+OUT_DIR = THESIS_ROOT / "outputs" / "final_report" / "offline"
+
+
+FRAME_TABLE = (THESIS_ROOT / "deep-learning-model" / "experiments" / "whole_frame_multilabel"
+               / "results" / "report_tables" / "frame_level_3fps_mean_sd.csv")
+
+
+def majority_baselines() -> dict[str, list[str]]:
+    """Majority-baseline frame rows ("drowsiness", "distraction") from the frame table.
+
+    They are scored on the same frames as every system here and depend only on
+    the labels; ``deep-learning-model/src/frame_level_mean_sd.py`` writes them.
+    """
+    if not FRAME_TABLE.is_file():
+        raise SystemExit(f"missing {FRAME_TABLE}: run frame_level_mean_sd.py first")
+    values: dict[str, dict[str, str]] = {}
+    with FRAME_TABLE.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            if row["model"].startswith("Majority baseline"):
+                values.setdefault(row["model"], {})[row["metric"]] = (
+                    f"{float(row['mean']):.3f} ± {float(row['sd']):.3f}")
+    output = {}
+    for label, cells in values.items():
+        task = "drowsiness" if "drowsiness" in label else "distraction"
+        output[task] = [label, cells["Accuracy"], cells["Macro-F1"], cells["FPR"]]
+    if set(output) != {"drowsiness", "distraction"}:
+        raise SystemExit(f"majority baselines missing in {FRAME_TABLE}")
+    return output
 DATA_DUMP = (
     DEEP_ROOT / "experiments" / "rule_based_cv" / "rule_features"
     / "final_report_data.json"
@@ -179,7 +206,7 @@ def _dist_frame_metrics(rows: list[dict], preds: np.ndarray, aux: dict) -> dict:
     for row, pred in zip(rows, preds):
         key = (row["session"], int(row["frame_index"]))
         entry = aux[key]
-        if not entry["m_scorable"] or entry["y_unobservable"]:
+        if not entry["m_scorable"]:
             continue
         y.append(int(row["y_distracted"]))
         p.append(int(pred))
@@ -297,7 +324,7 @@ def frame_confusion_distraction(
     for fold in dist_folds:
         for row, pred in zip(fold["rows"], fold["preds"]):
             entry = aux[(row["session"], int(row["frame_index"]))]
-            if not entry["m_scorable"] or entry["y_unobservable"]:
+            if not entry["m_scorable"]:
                 continue
             matrix[int(row["y_distracted"]), int(pred)] += 1
     return matrix
@@ -322,15 +349,10 @@ def draw_matrix(axis, matrix: np.ndarray, row_labels, col_labels, title):
         for j in range(matrix.shape[1]):
             color = "white" if normalized[i, j] > 0.55 else "black"
             axis.text(
-                j, i - 0.14,
+                j, i,
                 f"{100.0 * normalized[i, j]:.1f}%",
                 ha="center", va="center", fontsize=10.5,
                 fontweight="bold", color=color,
-            )
-            axis.text(
-                j, i + 0.20,
-                f"({int(matrix[i, j]):,})",
-                ha="center", va="center", fontsize=8.0, color=color,
             )
     for spine in axis.spines.values():
         spine.set_visible(False)
@@ -352,34 +374,42 @@ def _style_table(table, header_rows=1, fontsize=9.2):
 
 
 def plot_frame_numbers(data: dict) -> None:
+    baselines = majority_baselines()
     drowsy = data["drowsiness"]
     dist = data["distraction"]
     body = [
-        ["Drowsiness — Rule-based",
+        ["Drowsiness — EAR/MAR system",
          _fmt_ms(drowsy["fold_ms"]["accuracy"]),
          _fmt_ms(drowsy["fold_ms"]["macro_f1"]),
          _fmt_ms(drowsy["fold_ms"]["fpr_any"])],
-        ["Distraction — Rule-based",
+        baselines["drowsiness"],
+        ["Distraction — EAR/MAR system",
          _fmt_ms(dist["fold_ms"]["accuracy"]),
          _fmt_ms(dist["fold_ms"]["macro_f1"]),
          _fmt_ms(dist["fold_ms"]["fpr"])],
+        baselines["distraction"],
     ]
     header = ["Model", "Accuracy", "Macro-F1", "FPR"]
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
-    figure, axis = plt.subplots(figsize=(10.4, 3.2), facecolor="white")
+    figure, axis = plt.subplots(figsize=(12.4, 4.4), facecolor="white")
     axis.set_axis_off()
     table = axis.table(
         cellText=body, colLabels=header, cellLoc="center",
-        colWidths=[0.44, 0.19, 0.19, 0.18],
+        colWidths=[0.49, 0.17, 0.17, 0.17],
         bbox=[0.01, 0.04, 0.98, 0.90],
     )
     _style_table(table, fontsize=10.4)
-    for row in (1, 2):
+    for row in range(1, len(body) + 1):
+        baseline = body[row - 1][0].startswith("Majority baseline")
         for col in range(4):
             cell = table[row, col]
             cell.set_facecolor("white")
             if col == 0:
-                cell.set_text_props(ha="left", fontweight="bold")
+                cell.set_text_props(ha="left",
+                                    fontweight="normal" if baseline else "bold",
+                                    style="italic" if baseline else "normal")
+    axis.set_title("EAR/MAR system - Frame Level", fontsize=15, fontweight="bold",
+                   color="#1f2d3d", pad=6)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     figure.savefig(
         OUT_DIR / "rule_based_frame_level_numbers.png",
@@ -394,21 +424,21 @@ def plot_event_numbers(data: dict) -> None:
     dm = drowsy["fold_ms"]
     pm = dist["fold_ms"]
     body = [
-        ["Drowsy — Rule-based", "144",
+        ["Drowsy — EAR/MAR system",
          _fmt_ms(dm["event_drowsy_recall"]),
          _fmt_ms(dm["event_drowsy_within_1s_rate"]),
          _fmt_ms(dm["event_drowsy_false_alarm_rate"])],
-        ["Yawning — Rule-based", "76",
+        ["Yawning — EAR/MAR system",
          _fmt_ms(dm["event_yawning_recall"]),
          _fmt_ms(dm["event_yawning_within_1s_rate"]),
          _fmt_ms(dm["event_yawning_false_alarm_rate"])],
-        ["Distracted — Rule-based", "307",
+        ["Distracted — EAR/MAR system",
          _fmt_ms(pm["event_recall"]),
          _fmt_ms(pm["event_within_1s"]),
          _fmt_ms(pm["event_false_alarm_rate"])],
     ]
     header = [
-        "Event", "Total events (n)", "Event recall\n(mean ± SD)",
+        "Event", "Event recall\n(mean ± SD)",
         "Within 1 s\n(mean ± SD)", "False alarms\n(mean ± SD)",
     ]
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
@@ -416,16 +446,18 @@ def plot_event_numbers(data: dict) -> None:
     axis.set_axis_off()
     table = axis.table(
         cellText=body, colLabels=header, cellLoc="center",
-        colWidths=[0.31, 0.15, 0.18, 0.18, 0.18],
+        colWidths=[0.37, 0.21, 0.21, 0.21],
         bbox=[0.01, 0.04, 0.98, 0.90],
     )
     _style_table(table, fontsize=10.2)
     for row in range(1, 4):
-        for col in range(5):
+        for col in range(4):
             cell = table[row, col]
             cell.set_facecolor("#eef4fa" if row % 2 == 0 else "white")
             if col == 0:
                 cell.set_text_props(ha="left", fontweight="bold")
+    axis.set_title("EAR/MAR system - Event Level", fontsize=15, fontweight="bold",
+                   color="#1f2d3d", pad=6)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     figure.savefig(
         OUT_DIR / "rule_based_event_level_numbers.png",
@@ -444,23 +476,10 @@ def plot_frame_matrix(data: dict) -> None:
     draw_matrix(axes[1], dist_matrix, DISTRACTION_CLASSES, DISTRACTION_CLASSES,
                 "Distraction")
     figure.suptitle(
-        "Rule-based — Frame-level Confusion Matrices on DMD",
+        "EAR/MAR system - Frame Level",
         fontsize=15.5, fontweight="bold", y=1.02,
     )
-    figure.text(
-        0.5, 0.955,
-        "Row-normalised confusion matrices (percent and pooled counts) for the "
-        "inner-selected rule-based method",
-        ha="center", fontsize=9.8, color="#444444",
-    )
-    figure.text(
-        0.5, -0.03,
-        "Rows = true class, columns = predicted class; diagonal = recall. "
-        "Distraction rule = head pose or mouth activity, on strict "
-        "camera-observable scorable frames.",
-        ha="center", va="top", fontsize=8.2, color="#555555",
-    )
-    figure.tight_layout(rect=(0, 0.02, 1, 0.94))
+    figure.tight_layout(rect=(0, 0, 1, 0.96))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     figure.savefig(
         OUT_DIR / "rule_based_frame_level_matrix.png",
@@ -470,36 +489,26 @@ def plot_frame_matrix(data: dict) -> None:
 
 
 def plot_event_matrix(data: dict) -> None:
-    state_matrix = np.asarray(data["drowsiness"]["event_matrix"], dtype=np.int64)
-    dist_matrix = np.asarray(data["distraction"]["event_matrix"], dtype=np.int64)
-    rows_state = ["Drowsy event", "Yawning event", "Alert episode"]
-    cols_state = ["Predicted\ndrowsy", "Predicted\nyawning", "Predicted\nalert"]
-    rows_dist = ["Distracted event", "Alert episode"]
-    cols_dist = ["Predicted\ndistracted", "Predicted\nalert"]
+    # Every matrix: alert first, then drowsy, then yawning (stored drowsy,
+    # yawning, alert) / distracted.
+    order = [2, 0, 1]
+    state_matrix = np.asarray(
+        data["drowsiness"]["event_matrix"], dtype=np.int64)[order][:, order]
+    dist_matrix = np.asarray(data["distraction"]["event_matrix"], dtype=np.int64)[::-1, ::-1]
+    rows_state = ["Alert episode", "Drowsy event", "Yawning event"]
+    cols_state = ["Predicted\nalert", "Predicted\ndrowsy", "Predicted\nyawning"]
+    rows_dist = ["Alert episode", "Distracted event"]
+    cols_dist = ["Predicted\nalert", "Predicted\ndistracted"]
 
     figure, axes = plt.subplots(1, 2, figsize=(12.4, 5.2),
                                gridspec_kw={"width_ratios": [1.25, 1.0]})
     draw_matrix(axes[0], state_matrix, rows_state, cols_state, "Drowsiness")
     draw_matrix(axes[1], dist_matrix, rows_dist, cols_dist, "Distraction")
     figure.suptitle(
-        "Rule-based — Event-level Confusion Matrices on DMD",
+        "EAR/MAR system - Event Level",
         fontsize=15.5, fontweight="bold", y=1.02,
     )
-    figure.text(
-        0.5, 0.955,
-        "Row-normalised event matrices (percent and pooled counts) for the "
-        "inner-selected rule-based method",
-        ha="center", fontsize=9.8, color="#444444",
-    )
-    figure.text(
-        0.5, -0.03,
-        "Rows = true event/episode, columns = predicted event class; diagonal = recall. "
-        "Alarm = 3 samples in a row (drowsy) or 2 (yawning, distraction), counted from the "
-        "confirming sample; ground-truth events/episodes >= 0.8 s.\n"
-        "Distraction rule = head pose or mouth activity.",
-        ha="center", va="top", fontsize=8.2, color="#555555",
-    )
-    figure.tight_layout(rect=(0, 0.02, 1, 0.94))
+    figure.tight_layout(rect=(0, 0, 1, 0.96))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     figure.savefig(
         OUT_DIR / "rule_based_event_level_matrix.png",

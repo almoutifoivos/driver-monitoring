@@ -354,7 +354,7 @@ def _median(values: Sequence[float]) -> float:
     return 0.5 * (ordered[middle - 1] + ordered[middle])
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fold", type=int, default=4, choices=(1, 2, 3, 4, 5))

@@ -1,0 +1,159 @@
+{
+  "format": "rule_temporal_fix_v1",
+  "protocol": "Pre-declared causal temporal candidate family selected on global inner-validation drivers only under event FA <= 0.30; no outer test rows read during selection. Outer evaluated once after freeze.",
+  "grid": {
+    "yaw": [
+      10.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      35.0,
+      40.0
+    ],
+    "pitch": [
+      10.0,
+      15.0,
+      18.0,
+      20.0,
+      25.0,
+      30.0,
+      35.0
+    ],
+    "duration": [
+      0.25,
+      0.35,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "hold_s": [
+      0.0,
+      0.35,
+      0.67,
+      1.0
+    ]
+  },
+  "baseline_params": [
+    40.0,
+    20.0,
+    0.5,
+    0.0
+  ],
+  "candidate_params": {
+    "yaw_threshold": 40.0,
+    "pitch_threshold": 25.0,
+    "duration_s": 0.25,
+    "hold_s": 0.35
+  },
+  "candidate_params_tuple": [
+    40.0,
+    25.0,
+    0.25,
+    0.35
+  ],
+  "inner_baseline_metrics": {
+    "frame": {
+      "rows": 18140,
+      "positives": 8955,
+      "accuracy": 0.5251929437706725,
+      "macro_f1": 0.4420915002488577,
+      "precision": 0.5782967032967034,
+      "recall": 0.1410385259631491,
+      "fpr": 0.10027218290691345,
+      "alert_precision": 0.5179242918024568,
+      "alert_recall": 0.8997278170930866
+    },
+    "event": {
+      "scoped_events": 169,
+      "scoped_events_total": 446,
+      "detected": 88,
+      "event_recall": 0.5207100591715976,
+      "event_within_1s": 0.3076923076923077,
+      "event_coverage_50": 0.2781065088757396,
+      "alert_episodes": 406,
+      "false_alarms": 110,
+      "event_false_alarm_rate": 0.270935960591133,
+      "event_false_alarms_per_min": 2.1556886227544902,
+      "alert_seconds": 3061.6666666666674,
+      "median_lag": 0.6721000000000004
+    }
+  },
+  "inner_candidate_metrics": {
+    "frame": {
+      "rows": 18140,
+      "positives": 8955,
+      "accuracy": 0.5342337375964719,
+      "macro_f1": 0.45847278515422973,
+      "precision": 0.6054166666666667,
+      "recall": 0.16225572305974317,
+      "fpr": 0.10310288513881329,
+      "alert_precision": 0.5233799237611182,
+      "alert_recall": 0.8968971148611867
+    },
+    "event": {
+      "scoped_events": 169,
+      "scoped_events_total": 446,
+      "detected": 124,
+      "event_recall": 0.7337278106508875,
+      "event_within_1s": 0.4556213017751479,
+      "event_coverage_50": 0.3431952662721893,
+      "alert_episodes": 406,
+      "false_alarms": 120,
+      "event_false_alarm_rate": 0.2955665024630542,
+      "event_false_alarms_per_min": 2.3516603157321714,
+      "alert_seconds": 3061.6666666666674,
+      "median_lag": 0.6721000000000004
+    }
+  },
+  "inner_criteria": {
+    "baseline_inner_event_recall": 0.5207100591715976,
+    "candidate_inner_event_recall": 0.7337278106508875,
+    "baseline_inner_event_fa": 0.270935960591133,
+    "candidate_inner_event_fa": 0.2955665024630542,
+    "baseline_inner_macro_f1": 0.4420915002488577,
+    "candidate_inner_macro_f1": 0.45847278515422973,
+    "event_recall_improves": true,
+    "event_fa_within_budget": true,
+    "macro_f1_non_regression": true,
+    "fa_budget": 0.3
+  },
+  "accepted": true,
+  "candidate_rank": 1,
+  "candidates_evaluated": 980,
+  "inner_baseline_failure": {
+    "mode": "inner_baseline",
+    "model": "rule_absolute_baseline",
+    "scoped_events": 169,
+    "detected": 88,
+    "event_recall": 0.5207100591715976,
+    "scoped_positive_frames": 8955,
+    "frame_hits": 1150,
+    "frame_recall": 0.12841987716359576,
+    "missed": 81,
+    "missed_without_pose_threshold_crossing": 31,
+    "missed_with_pose_threshold_crossing": 50,
+    "missed_with_zero_visible_frames": 0,
+    "missed_no_pose_no_raw_alarm": 25,
+    "missed_pose_crossing_no_raw_alarm": 19,
+    "missed_raw_alarm_but_not_sustained": 37
+  },
+  "inner_candidate_failure": {
+    "mode": "inner_candidate",
+    "model": "rule_temporal_candidate",
+    "scoped_events": 169,
+    "detected": 124,
+    "event_recall": 0.7337278106508875,
+    "scoped_positive_frames": 8955,
+    "frame_hits": 1279,
+    "frame_recall": 0.1428252372975991,
+    "missed": 45,
+    "missed_without_pose_threshold_crossing": 29,
+    "missed_with_pose_threshold_crossing": 16,
+    "missed_with_zero_visible_frames": 0,
+    "missed_no_pose_no_raw_alarm": 22,
+    "missed_pose_crossing_no_raw_alarm": 1,
+    "missed_raw_alarm_but_not_sustained": 22
+  },
+  "promoted_to_main": true
+}

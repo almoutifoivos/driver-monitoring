@@ -317,7 +317,7 @@ def distraction_metrics_from_arrays(
         for row in rows
     }
     frame = rdc.frame_metrics(y, pred, scorable, unobservable)
-    event = rdc.scoped_event_metrics(rows, pred, lookup, strict=True)
+    event = rdc.scoped_event_metrics(rows, pred, lookup)
     metrics = {**frame, **event}
     if include_visible:
         import dual_metrics

@@ -1,0 +1,56 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "torch": "2.15.0+cpu",
+    "torch_threads": 6,
+    "device": "cpu",
+    "device_description": "CPU",
+    "samples": 60
+  },
+  "wfml": {
+    "stride1": {
+      "preprocess_ms_p50": 8.030200027860701,
+      "backbone_ms_p50": 14.480849960818887,
+      "head_ms_p50": 0.05419994704425335,
+      "total_ms_p50": 22.381150047294796,
+      "total_ms_p95": 24.757470033364367,
+      "processed_fps": 43.16036908482267,
+      "video_fps": 43.16036908482267
+    },
+    "stride3": {
+      "preprocess_ms_p50": 8.108949987217784,
+      "backbone_ms_p50": 14.522949990350753,
+      "head_ms_p50": 0.05439994856715202,
+      "total_ms_p50": 22.21410011406988,
+      "total_ms_p95": 24.1671999625396,
+      "processed_fps": 44.826093807091,
+      "video_fps": 44.826093807091
+    },
+    "input_size": 448,
+    "checkpoint": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\wfml\\fold_1.pt"
+  },
+  "v2": {
+    "stride1": {
+      "preprocess_ms_p50": 15.833499957807362,
+      "backbone_ms_p50": 15.82059997599572,
+      "heads_ms_p50": 0.0985999358817935,
+      "total_ms_p50": 31.79659997113049,
+      "total_ms_p95": 36.64271996822208,
+      "processed_fps": 30.642556748770307,
+      "video_fps": 31.16192211739353
+    },
+    "stride3": {
+      "preprocess_ms_p50": 14.903750037774444,
+      "backbone_ms_p50": 15.439299982972443,
+      "heads_ms_p50": 0.09715004125609994,
+      "total_ms_p50": 30.52594990003854,
+      "total_ms_p95": 33.81066995789297,
+      "processed_fps": 32.37249606462819,
+      "video_fps": 32.37249606462818
+    },
+    "input_size": 224,
+    "checkpoint_dir": "C:\\Users\\almou\\Desktop\\thesis\\deep-learning-model\\experiments\\whole_frame_multilabel\\checkpoints\\v2\\fold_1",
+    "notes": "Two backbone passes (eye and mouth) plus four heads. The current demo may run four full models; that is roughly 2x the backbone cost."
+  }
+}

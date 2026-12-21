@@ -27,6 +27,9 @@ Protocol:
 * Step B (final): thresholds from all non-test drivers of each fold, written to
   ``pose_mouth_rule.json`` before the fold's test drivers are scored, once.
 
+Settings are chosen on every distraction event with a visible frame (fully
+visible and mixed events), the same events as the reports.
+
 No setting or budget of a fold uses its test drivers.  Two did before: pitch,
 dwell and hold were chosen on inner drivers pooled over the folds, and the frame
 FPR budget (0.133) was the published rule's FPR on the test drivers.  The budget
@@ -61,7 +64,7 @@ for _path in (str(THESIS_ROOT), str(THESIS_ROOT / "src")):
     sys.path.insert(0, _path)
 
 import rule_distraction_cv as rdc  # noqa: E402
-from hybrid.alarm import selection_scoring  # noqa: E402
+from hybrid.alarm import mixed_events_count, selection_scoring  # noqa: E402
 from hybrid.features import CausalScalarCalibrator  # noqa: E402
 from hybrid.rule_live import RuleBasedSystem  # noqa: E402
 from rule_distraction_error_analysis import (  # noqa: E402
@@ -235,8 +238,10 @@ class Scorer:
         self._pose: dict[tuple, np.ndarray] = {}
         self._mouth: dict[tuple, np.ndarray] = {}
         # Event and alert-episode intervals per session (global row indices),
-        # with the same eligibility rules as rdc.scoped_event_metrics.
+        # with the same eligibility rules as rdc.scoped_event_metrics: all
+        # events with a visible frame, and the fully visible ones only.
         self.events: list[list[tuple[int, int]]] = []
+        self.visible_events: list[list[tuple[int, int]]] = []
         self.episodes: list[list[tuple[int, int]]] = []
         for session, offset in zip(sessions, self.offsets):
             truth = session.truth.astype(bool)
@@ -248,7 +253,10 @@ class Scorer:
             self.events.append([
                 (offset + a, offset + b) for a, b in rdc.runs(truth)
                 if long_enough(a, b) and session.scorable[a:b + 1].any()
-                and not session.unobservable[a:b + 1].any()
+            ])
+            self.visible_events.append([
+                (start, end) for start, end in self.events[-1]
+                if not self.unobservable[start:end + 1].any()
             ])
             self.episodes.append([
                 (offset + a, offset + b) for a, b in rdc.runs(~truth)
@@ -305,7 +313,8 @@ class Scorer:
             hits = sum(total[b + 1] > total[a] for a, b in spans)
             return float(hits) / max(len(spans), 1)
 
-        return rate(self.events), rate(self.episodes)
+        events = self.events if mixed_events_count() else self.visible_events
+        return rate(events), rate(self.episodes)
 
     def full(self, prediction: np.ndarray,
              ids: Sequence[int]) -> tuple[dict, dict]:
@@ -360,7 +369,7 @@ def select_pose(scorer: Scorer, drivers: set[str]) -> tuple[float, ...]:
     return max(POSE_GRID, key=objective)
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def select(scorer: Scorer, drivers: set[str]) -> dict:
     """Best candidate on ``drivers`` under the pre-declared criteria."""
     ids = scorer.session_ids(drivers)
@@ -426,7 +435,7 @@ def check_scope_and_baseline(scorer: Scorer) -> tuple[dict, dict]:
     return frame, event
 
 
-@selection_scoring()
+@selection_scoring(mixed=True)
 def check_rule(scorer: Scorer, selected: Sequence[Params],
                ids: Sequence[int]) -> None:
     """Streaming parity, causality and fast/official event-metric parity.
@@ -539,7 +548,7 @@ def main() -> None:
     fill_pose_grid(scorer)
     print(f"head-pose grid: {len(POSE_GRID)} settings ({time.time() - started:.0f} s)")
     current = scorer.pose(CURRENT_PARAMS)
-    current_frame, current_event = check_scope_and_baseline(scorer)
+    check_scope_and_baseline(scorer)
 
     fold_ids = sorted(int(key) for key in folds["folds"])
     splits = {}
@@ -561,7 +570,7 @@ def main() -> None:
             {d for d, f in inner_fold.items() if f == fold}))
         held_out[mask] = scorer.predict(choice["params"])[mask]
     inner_ids = scorer.session_ids(set(inner_fold))
-    with selection_scoring():
+    with selection_scoring(mixed=True):
         inner_current = scorer.full(current, inner_ids)
         inner_new = scorer.full(held_out, inner_ids)
     print(f"step A held-out inner macro-F1: {inner_current[0]['macro_f1']:.3f} "
@@ -633,6 +642,7 @@ def main() -> None:
         per_fold[fold] = (scorer.full(current, ids), scorer.full(outer, ids))
     everything = list(range(len(sessions)))
     new_frame, new_event = scorer.full(outer, everything)
+    current_frame, current_event = scorer.full(current, everything)
     never = set(folds["drivers"]) - set(inner_fold)
     never_ids = scorer.session_ids(never)
     masks = _load_annotation_masks()
@@ -708,6 +718,8 @@ def main() -> None:
         metric_row(proposed, *scorer.full(outer, never_ids)),
         "",
         "## Go/no-go check: train drivers -> held-out inner drivers",
+        "",
+        "Scored as when the rule was chosen: visible and mixed events.",
         "", *METRIC_HEADER,
         metric_row(published, *inner_current),
         metric_row(proposed, *inner_new),

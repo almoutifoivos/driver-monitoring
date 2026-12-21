@@ -37,7 +37,7 @@ import numpy as np
 import torch
 
 from distraction_improve import WINDOW
-from alarm_rule import selection_scoring
+from alarm_rule import scored_frame, selection_scoring
 from distraction_observable_eval import (
     frame_metrics,
     load_reference,
@@ -193,12 +193,12 @@ def evaluate(rows: list[dict], scorable: dict[tuple[str, int], tuple[int, int]],
             ]
             mask = np.asarray([value[0] for value in values], dtype=bool)
             unobservable = np.asarray([value[1] for value in values], dtype=bool)
-            keep = np.where(mask & ~unobservable)[0]
+            keep = np.where(scored_frame(mask, unobservable))[0]
             if not len(keep):
                 continue
             y = np.asarray([row["y_distracted"] for row in fold_rows], dtype=np.int64)[keep]
             frame = frame_metrics(y, pred[keep], scores[keep])
-            event = scoped_event_metrics(fold_rows, pred, scorable, strict=True)
+            event = scoped_event_metrics(fold_rows, pred, scorable)
             output.append({
                 "model": model,
                 "threshold_scope": threshold_scope,

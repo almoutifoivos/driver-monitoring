@@ -23,7 +23,12 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from hybrid.alarm import event_mask, state_event_masks
+from hybrid.alarm import (
+    event_mask,
+    mixed_events_count,
+    scored_frame,
+    state_event_masks,
+)
 
 STATE_CLASSES = ("alert", "drowsy", "yawning")
 STATE_INDEX = {name: index for index, name in enumerate(STATE_CLASSES)}
@@ -428,7 +433,7 @@ def distraction_dual_metrics(
         for row in rows
     }
     frame_full = rdc.frame_metrics(y, pred, scorable, unobservable)
-    event_full = rdc.scoped_event_metrics(rows, pred, lookup, strict=True)
+    event_full = rdc.scoped_event_metrics(rows, pred, lookup)
     frame_visible = rdc.frame_metrics(
         y, pred, scorable, unobservable, visible=vis
     )
@@ -469,7 +474,7 @@ def distraction_dual_metrics(
                 continue
             if not mask_sess[start:end + 1].any():
                 continue
-            if unobs_sess[start:end + 1].any():
+            if not mixed_events_count() and unobs_sess[start:end + 1].any():
                 continue
             totals["events"] += 1
             full_inside = pred_sess[start:end + 1]
@@ -538,8 +543,8 @@ def distraction_dual_metrics(
     }
     full_event_recall = float(event_full.get("event_recall", float("nan")))
     visible_event_recall = visible_event["visible_event_recall"]
-    frames_total = int(np.sum(scorable & ~unobservable))
-    frames_visible = int(np.sum(scorable & ~unobservable & vis))
+    frames_total = int(np.sum(scored_frame(scorable, unobservable)))
+    frames_visible = int(np.sum(scored_frame(scorable, unobservable) & vis))
     accounting = {
         "frames_total": frames_total,
         "frames_visible": frames_visible,

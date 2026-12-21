@@ -1,0 +1,43 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "torch": "2.15.0+cpu",
+    "torch_threads": 6,
+    "device": "cpu"
+  },
+  "model": "merged CNN (shared backbone; drowsiness, yawning and distraction heads)",
+  "video": "gB_9_s5_2019-03-07T16;31;48+01;00_rgb_face.mp4",
+  "start_frame": 1800,
+  "frames_requested": 600,
+  "source_fps": 29.76,
+  "decode": {
+    "n": 600,
+    "mean_ms": 2.290830002942433,
+    "p50_ms": 2.264700015075505,
+    "p95_ms": 2.5542550021782517,
+    "max_ms": 5.558699951507151
+  },
+  "detect_and_crop": {
+    "n": 600,
+    "mean_ms": 14.26027083400792,
+    "p50_ms": 14.400699990801513,
+    "p95_ms": 15.47781492699869,
+    "max_ms": 35.36330000497401
+  },
+  "model_forward": {
+    "n": 600,
+    "mean_ms": 14.970391998843601,
+    "p50_ms": 15.177400026004761,
+    "p95_ms": 16.368155064992607,
+    "max_ms": 41.85019992291927
+  },
+  "total": {
+    "n": 600,
+    "mean_ms": 31.521492835793953,
+    "p50_ms": 31.44195000641048,
+    "p95_ms": 33.41988499159925,
+    "max_ms": 58.98799991700798
+  },
+  "achieved_fps": 31.724385809052126
+}

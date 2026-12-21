@@ -1,0 +1,82 @@
+{
+  "cnn_videos_live_vs_offline": {
+    "frames": 6985,
+    "frames_without_live_score": 0,
+    "max_difference_drowsy": 0.00011520168685907883,
+    "max_difference_yawning": 0.0001350687351227009,
+    "max_difference_distracted": 4.9272108077980104e-05
+  },
+  "cnn_distraction_live_vs_offline": {
+    "frames": 39630,
+    "median_difference": 4.750800132763411e-06,
+    "p99_difference": 2.0569147529603252e-05,
+    "max_difference": 3.550810241698121e-05,
+    "changed_decisions": 0,
+    "offline_frames_without_live_score": 0
+  },
+  "drowsiness_frames_live": {
+    "cnn": {
+      "samples": 8829,
+      "macro_f1": 0.6751097640955788,
+      "matrix": [
+        [
+          5743,
+          729,
+          118
+        ],
+        [
+          385,
+          606,
+          3
+        ],
+        [
+          501,
+          81,
+          663
+        ]
+      ]
+    },
+    "rules": {
+      "samples": 8829,
+      "macro_f1": 0.688553808691338,
+      "matrix": [
+        [
+          5783,
+          714,
+          93
+        ],
+        [
+          228,
+          761,
+          5
+        ],
+        [
+          536,
+          133,
+          576
+        ]
+      ]
+    },
+    "hybrid": {
+      "samples": 8829,
+      "macro_f1": 0.6901470535252345,
+      "matrix": [
+        [
+          5754,
+          753,
+          83
+        ],
+        [
+          184,
+          807,
+          3
+        ],
+        [
+          537,
+          148,
+          560
+        ]
+      ]
+    }
+  }
+}

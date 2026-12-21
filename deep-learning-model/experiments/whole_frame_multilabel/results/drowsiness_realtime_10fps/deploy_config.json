@@ -1,0 +1,51 @@
+{
+  "scope": "V2 multi-crop, drowsiness branch, real-time decision layer",
+  "primary_protocol": "z_expanding_f1_fpr05",
+  "sampling_profile": "10fps",
+  "window_frames": 5,
+  "sample_fps": 10.0,
+  "warmup_frames": 100,
+  "ewma_half_life_frames": 150.0,
+  "folds": {
+    "1": {
+      "threshold_drowsy": 1.05,
+      "threshold_yawning": 2.1,
+      "fallback_mean_drowsy": 0.37733384030575806,
+      "fallback_std_drowsy": 0.17187192712584345,
+      "fallback_mean_yawning": 0.44780165333876193,
+      "fallback_std_yawning": 0.15402640520873273
+    },
+    "2": {
+      "threshold_drowsy": 1.84,
+      "threshold_yawning": 1.81,
+      "fallback_mean_drowsy": 0.34449917264402863,
+      "fallback_std_drowsy": 0.16185886951810136,
+      "fallback_mean_yawning": 0.4181076663457684,
+      "fallback_std_yawning": 0.17900535790132602
+    },
+    "3": {
+      "threshold_drowsy": 1.41,
+      "threshold_yawning": 1.97,
+      "fallback_mean_drowsy": 0.5093598610895221,
+      "fallback_std_drowsy": 0.17852639958681962,
+      "fallback_mean_yawning": 0.32653073984513276,
+      "fallback_std_yawning": 0.1962241390022506
+    },
+    "4": {
+      "threshold_drowsy": 2.15,
+      "threshold_yawning": 1.73,
+      "fallback_mean_drowsy": 0.27730474039694286,
+      "fallback_std_drowsy": 0.19667784374104277,
+      "fallback_mean_yawning": 0.4203798538456525,
+      "fallback_std_yawning": 0.181511814307039
+    },
+    "5": {
+      "threshold_drowsy": 1.37,
+      "threshold_yawning": 1.63,
+      "fallback_mean_drowsy": 0.26745273577863593,
+      "fallback_std_drowsy": 0.16152467015644129,
+      "fallback_mean_yawning": 0.5562450911599511,
+      "fallback_std_yawning": 0.16255779372168522
+    }
+  }
+}

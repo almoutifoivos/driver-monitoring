@@ -1,0 +1,104 @@
+[
+  {
+    "check": "drowsiness CNN current per-fold accuracy",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness CNN current per-fold macro_f1",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness CNN current per-fold drowsy_recall",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness CNN current per-fold yawning_f1",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness CNN current per-fold fpr_any",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness live rules per-fold accuracy",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness live rules per-fold macro_f1",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness live rules per-fold fpr_any",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness live rules per-fold drowsy_recall",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "drowsiness live rules per-fold yawning_f1",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "distraction CNN current per-fold macro_f1",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "distraction CNN current per-fold recall",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "distraction CNN current per-fold fpr",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "distraction CNN current per-fold event_recall",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "distraction CNN current per-fold event_within_1s",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "distraction CNN current per-fold event_false_alarm_rate",
+    "compared": 5,
+    "max_abs_diff": 0.0,
+    "passed": true
+  },
+  {
+    "check": "distraction live rules per-row predictions",
+    "compared": 39630,
+    "max_abs_diff": 0,
+    "passed": true
+  }
+]

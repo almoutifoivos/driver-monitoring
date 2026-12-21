@@ -1,0 +1,257 @@
+{
+  "drowsiness": {
+    "pooled": {
+      "accuracy": 0.9388710149166423,
+      "macro_f1": 0.89912626911629,
+      "drowsy_f1": 0.8419388830347736,
+      "drowsy_precision": 0.9500594530321046,
+      "drowsy_recall": 0.7559129612109745,
+      "drowsy_fpr": 0.007265179034769071,
+      "yawning_f1": 0.8940397350993378,
+      "yawning_precision": 0.8585055643879174,
+      "yawning_recall": 0.9326424870466321,
+      "fpr_any": 0.023260284505959246,
+      "event_drowsy_events": 144.0,
+      "event_drowsy_detected": 132.0,
+      "event_drowsy_recall": 0.9166666666666666,
+      "event_drowsy_within_1s_rate": 0.3194444444444444,
+      "event_yawning_events": 76.0,
+      "event_yawning_detected": 55.0,
+      "event_yawning_recall": 0.7236842105263158,
+      "event_yawning_within_1s_rate": 0.5131578947368421,
+      "event_alert_episodes": 209.0,
+      "event_false_alarms_drowsy": 4.0,
+      "event_false_alarms_yawning": 14.0,
+      "event_false_alarms_any": 18.0,
+      "event_drowsy_false_alarm_rate": 0.019138755980861243,
+      "event_yawning_false_alarm_rate": 0.06698564593301436,
+      "event_false_alarm_rate": 0.0861244019138756,
+      "event_false_alarms_per_min": 0.5155725588415083
+    },
+    "fold_ms": {
+      "accuracy": [
+        0.9425905975882937,
+        0.02254915579538271
+      ],
+      "macro_f1": [
+        0.902812111936948,
+        0.01817522764482937
+      ],
+      "drowsy_f1": [
+        0.8459151251932988,
+        0.03614148073542449
+      ],
+      "drowsy_precision": [
+        0.9558519466167547,
+        0.03198046105568079
+      ],
+      "drowsy_recall": [
+        0.7632038362511938,
+        0.07673319531934324
+      ],
+      "drowsy_fpr": [
+        0.006932306858369915,
+        0.005555046810276696
+      ],
+      "yawning_f1": [
+        0.8994741603469762,
+        0.050822676466518474
+      ],
+      "yawning_precision": [
+        0.8761410506190649,
+        0.09142132250832788
+      ],
+      "yawning_recall": [
+        0.9287725888713517,
+        0.03093822052827836
+      ],
+      "fpr_any": [
+        0.02149225966686462,
+        0.013705846759032827
+      ],
+      "event_drowsy_events": [
+        28.8,
+        15.706686474237651
+      ],
+      "event_drowsy_detected": [
+        26.4,
+        14.604793733565701
+      ],
+      "event_drowsy_recall": [
+        0.9150697077167665,
+        0.07189770179851122
+      ],
+      "event_drowsy_within_1s_rate": [
+        0.323296324766913,
+        0.13855284854225328
+      ],
+      "event_yawning_events": [
+        15.2,
+        4.868264577855234
+      ],
+      "event_yawning_detected": [
+        11.0,
+        2.7386127875258306
+      ],
+      "event_yawning_recall": [
+        0.7431882591093117,
+        0.0813899997896596
+      ],
+      "event_yawning_within_1s_rate": [
+        0.5301720647773279,
+        0.15517684914049126
+      ],
+      "event_alert_episodes": [
+        41.8,
+        17.484278652549552
+      ],
+      "event_false_alarms_drowsy": [
+        0.8,
+        1.7888543819998317
+      ],
+      "event_false_alarms_yawning": [
+        2.8,
+        3.3466401061363023
+      ],
+      "event_false_alarms_any": [
+        3.6,
+        3.5777087639996634
+      ],
+      "event_drowsy_false_alarm_rate": [
+        0.013114754098360656,
+        0.02932548167212839
+      ],
+      "event_yawning_false_alarm_rate": [
+        0.062221962240973365,
+        0.08751403731531522
+      ],
+      "event_false_alarm_rate": [
+        0.07533671633933402,
+        0.08691148434405563
+      ],
+      "event_false_alarms_per_min": [
+        0.4960028466126265,
+        0.5384869695929482
+      ]
+    },
+    "frame_matrix": [
+      [
+        5081,
+        38,
+        83
+      ],
+      [
+        252,
+        799,
+        6
+      ],
+      [
+        35,
+        4,
+        540
+      ]
+    ],
+    "event_matrix": [
+      [
+        132,
+        5,
+        7
+      ],
+      [
+        6,
+        55,
+        15
+      ],
+      [
+        4,
+        14,
+        191
+      ]
+    ]
+  },
+  "distraction": {
+    "pooled": {
+      "accuracy": 0.619280673799226,
+      "macro_f1": 0.5994271878721827,
+      "precision": 0.8452583070579675,
+      "recall": 0.36541889483065954,
+      "fpr": 0.07940261356565027,
+      "scoped_events": 776.0,
+      "detected": 355.0,
+      "event_recall": 0.4574742268041237,
+      "event_within_1s": 0.16108247422680413,
+      "event_coverage_50": 0.15335051546391754,
+      "alert_episodes": 751.0,
+      "false_alarms": 224.0,
+      "event_false_alarm_rate": 0.2982689747003995,
+      "event_false_alarms_per_min": 2.5090230242688243
+    },
+    "fold_ms": {
+      "accuracy": [
+        0.620495051651624,
+        0.03822396262345268
+      ],
+      "macro_f1": [
+        0.6002816083238377,
+        0.0406826236363845
+      ],
+      "precision": [
+        0.850148158112417,
+        0.07816253435372164
+      ],
+      "recall": [
+        0.3675636803067082,
+        0.04778730533619872
+      ],
+      "fpr": [
+        0.07765437658596018,
+        0.04075373101460955
+      ],
+      "event_recall": [
+        0.45285217149949714,
+        0.06563740253853997
+      ],
+      "event_within_1s": [
+        0.14770268317969137,
+        0.08559269591302707
+      ],
+      "event_coverage_50": [
+        0.15011279048908266,
+        0.04739878162449904
+      ],
+      "event_false_alarm_rate": [
+        0.28431079069421017,
+        0.12640249125607753
+      ],
+      "event_false_alarms_per_min": [
+        2.42515144010263,
+        1.2763581883958832
+      ]
+    },
+    "frame_matrix": [
+      [
+        14794,
+        1276
+      ],
+      [
+        12104,
+        6970
+      ]
+    ],
+    "event_matrix": [
+      [
+        355,
+        421
+      ],
+      [
+        224,
+        527
+      ]
+    ]
+  },
+  "methods": {
+    "drowsiness": "rule_enriched_no_blink",
+    "distraction": "rule_pose_mouth_perfold",
+    "distraction_objective": "head_pose_or_mouth_threshold"
+  }
+}

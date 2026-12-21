@@ -1,0 +1,76 @@
+{
+  "native": {
+    "mode": "native",
+    "absolute_global": {
+      "event_recall": 0.5207100591715976,
+      "event_false_alarm_rate": 0.270935960591133,
+      "frame_macro_f1": 0.4420915002488577,
+      "fallback": false,
+      "params": [
+        40.0,
+        20.0,
+        0.5
+      ]
+    },
+    "relative_global": {
+      "event_recall": 0.48520710059171596,
+      "event_false_alarm_rate": 0.29310344827586204,
+      "frame_macro_f1": 0.44904164789329065,
+      "fallback": false,
+      "params": [
+        40.0,
+        15.0,
+        1.0
+      ]
+    },
+    "fa_budget": 0.3,
+    "feasible": true,
+    "improves_event_recall": false,
+    "improves_event_fa": false,
+    "improves_frame_macro_f1": true,
+    "reduces_per_driver_variance": false,
+    "absolute_perfold_recall_sd": 0.08143124027648571,
+    "relative_perfold_recall_sd": 0.15273109183208952,
+    "absolute_perfold_fa_sd": 0.021607076615448705,
+    "relative_perfold_fa_sd": 0.23983478589200993,
+    "keep_relative": false,
+    "interpretation": "Keep absolute rule; relative-pose rule is diagnostic only"
+  },
+  "3fps": {
+    "mode": "3fps",
+    "absolute_global": {
+      "event_recall": 0.40828402366863903,
+      "event_false_alarm_rate": 0.2684729064039409,
+      "frame_macro_f1": 0.42005669506207194,
+      "fallback": false,
+      "params": [
+        35.0,
+        20.0,
+        0.5
+      ]
+    },
+    "relative_global": {
+      "event_recall": 0.5325443786982249,
+      "event_false_alarm_rate": 0.2955665024630542,
+      "frame_macro_f1": 0.4602943744940692,
+      "fallback": false,
+      "params": [
+        35.0,
+        10.0,
+        0.75
+      ]
+    },
+    "fa_budget": 0.3,
+    "feasible": true,
+    "improves_event_recall": true,
+    "improves_event_fa": false,
+    "improves_frame_macro_f1": true,
+    "reduces_per_driver_variance": true,
+    "absolute_perfold_recall_sd": 0.08319778733275418,
+    "relative_perfold_recall_sd": 0.059806872791534404,
+    "absolute_perfold_fa_sd": 0.019178342469141234,
+    "relative_perfold_fa_sd": 0.012036658432695612,
+    "keep_relative": true,
+    "interpretation": "Keep relative-pose rule on inner criteria"
+  }
+}

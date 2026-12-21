@@ -1,0 +1,100 @@
+{
+  "model": "F6_gated_ebsqrt",
+  "views": [
+    "face224",
+    "eye224",
+    "mouth224"
+  ],
+  "dims": [
+    1280,
+    1280,
+    1280
+  ],
+  "l2_normalize_views": true,
+  "threshold": 0.592,
+  "weight_mode": "inv_sqrt",
+  "target": "y_observable, unobservable-only positives masked",
+  "event_rule": "predicted >= 2 frames, truth >= 0.8 s",
+  "operating_point": "scoped_event_fa30",
+  "scope": "observable-only, 307/813 events",
+  "selection": {
+    "criterion": "max pooled unique-inner-driver event recall at the global inner scoped_event_fa30 threshold, subject to inner event FA <= 0.30",
+    "selected_variant": "F6_gated_ebsqrt",
+    "inner_event_recall": 0.695,
+    "inner_event_fa": 0.288,
+    "note": "Selected on pooled unique inner drivers only; outer test folds used only for the final evaluation. See results/distraction_final/selection.md."
+  },
+  "seed": 42,
+  "training_rows": 35144,
+  "positives": 19074,
+  "inner_rows": 3512,
+  "best_epoch": 20,
+  "inner_auc": 0.9268139936936384,
+  "gates": [
+    0.5944221019744873,
+    0.20397348701953888,
+    0.20160448551177979
+  ],
+  "cv": {
+    "threshold": {
+      "mean": 0.6095999999999999,
+      "sd": 0.016196707484341804,
+      "sd_basis": "fold"
+    },
+    "frame_macro_f1": {
+      "mean": 0.7665149794941536,
+      "sd": 0.04370585784633999,
+      "sd_basis": "fold"
+    },
+    "frame_recall": {
+      "mean": 0.6364980959495753,
+      "sd": 0.09180114651201715,
+      "sd_basis": "fold"
+    },
+    "frame_fpr": {
+      "mean": 0.07122521984339607,
+      "sd": 0.026382244852202266,
+      "sd_basis": "fold"
+    },
+    "frame_auc": {
+      "mean": 0.8942242830643861,
+      "sd": 0.014097365061998424,
+      "sd_basis": "fold"
+    },
+    "event_event_recall": {
+      "mean": 0.6615298979336031,
+      "sd": 0.05884728154538088,
+      "sd_basis": "fold"
+    },
+    "event_within_1s": {
+      "mean": 0.341987282551133,
+      "sd": 0.048461416061213736,
+      "sd_basis": "fold"
+    },
+    "event_coverage_50": {
+      "mean": 0.3050732270871016,
+      "sd": 0.05875870190092976,
+      "sd_basis": "fold"
+    },
+    "event_false_alarm_rate": {
+      "mean": 0.2174801781401676,
+      "sd": 0.08487120422076531,
+      "sd_basis": "fold"
+    },
+    "event_false_alarms_per_min": {
+      "mean": 1.8438055063491623,
+      "sd": 0.8461485980863499,
+      "sd_basis": "fold"
+    },
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "n_folds": 5,
+    "n_cells": 25
+  },
+  "note": "All-driver deployment fit. Threshold 0.592 is the mean global inner scoped_event_fa30 threshold over five seeds; it pools drivers of all folds, so it is for deployment only. The CV result is the held-out estimate; its thresholds exclude each fold's test drivers."
+}

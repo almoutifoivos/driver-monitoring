@@ -1,0 +1,308 @@
+{
+  "folds": {
+    "1": {
+      "split_drivers": {
+        "train": [
+          "gA_5",
+          "gB_6",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gE_28",
+          "gE_29",
+          "gZ_33",
+          "gZ_36",
+          "gZ_37"
+        ],
+        "inner": [
+          "gB_10",
+          "gC_14"
+        ],
+        "test": [
+          "gA_1",
+          "gF_23"
+        ]
+      },
+      "state_train_drivers": [
+        "gA_5",
+        "gB_6",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_29",
+        "gZ_33",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "nested_groups": [
+        [
+          "gA_5",
+          "gE_29"
+        ],
+        [
+          "gB_6",
+          "gZ_33"
+        ],
+        [
+          "gB_7",
+          "gZ_36"
+        ],
+        [
+          "gB_9",
+          "gZ_37"
+        ],
+        [
+          "gC_13"
+        ]
+      ],
+      "base_best_epochs": {
+        "drowsy": 2,
+        "yawning": 1
+      },
+      "parity_rows": 2781,
+      "parity_max_abs_z_diff": 0.0
+    },
+    "2": {
+      "split_drivers": {
+        "train": [
+          "gA_1",
+          "gA_5",
+          "gB_10",
+          "gB_7",
+          "gB_9",
+          "gE_28",
+          "gF_23",
+          "gZ_36",
+          "gZ_37"
+        ],
+        "inner": [
+          "gB_6",
+          "gE_29"
+        ],
+        "test": [
+          "gC_13",
+          "gC_14",
+          "gZ_33"
+        ]
+      },
+      "state_train_drivers": [
+        "gA_1",
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gF_23",
+        "gZ_36",
+        "gZ_37"
+      ],
+      "nested_groups": [
+        [
+          "gA_1",
+          "gF_23"
+        ],
+        [
+          "gA_5",
+          "gZ_36"
+        ],
+        [
+          "gB_10",
+          "gZ_37"
+        ],
+        [
+          "gB_7"
+        ],
+        [
+          "gB_9"
+        ]
+      ],
+      "base_best_epochs": {
+        "drowsy": 2,
+        "yawning": 11
+      },
+      "parity_rows": 2664,
+      "parity_max_abs_z_diff": 0.0
+    },
+    "3": {
+      "split_drivers": {
+        "train": [
+          "gA_1",
+          "gB_6",
+          "gB_9",
+          "gC_13",
+          "gC_14",
+          "gE_28",
+          "gF_23",
+          "gZ_33",
+          "gZ_37"
+        ],
+        "inner": [
+          "gA_5",
+          "gZ_36"
+        ],
+        "test": [
+          "gB_10",
+          "gB_7",
+          "gE_29"
+        ]
+      },
+      "state_train_drivers": [
+        "gA_1",
+        "gB_6",
+        "gB_9",
+        "gC_13",
+        "gC_14",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "nested_groups": [
+        [
+          "gA_1",
+          "gF_23"
+        ],
+        [
+          "gB_6",
+          "gZ_33"
+        ],
+        [
+          "gB_9",
+          "gZ_37"
+        ],
+        [
+          "gC_13"
+        ],
+        [
+          "gC_14"
+        ]
+      ],
+      "base_best_epochs": {
+        "drowsy": 3,
+        "yawning": 2
+      },
+      "parity_rows": 2455,
+      "parity_max_abs_z_diff": 0.0
+    },
+    "4": {
+      "split_drivers": {
+        "train": [
+          "gA_5",
+          "gB_10",
+          "gB_7",
+          "gC_13",
+          "gC_14",
+          "gE_29",
+          "gF_23",
+          "gZ_33",
+          "gZ_37"
+        ],
+        "inner": [
+          "gA_1",
+          "gB_6"
+        ],
+        "test": [
+          "gB_9",
+          "gE_28",
+          "gZ_36"
+        ]
+      },
+      "state_train_drivers": [
+        "gA_5",
+        "gB_10",
+        "gB_7",
+        "gC_13",
+        "gC_14",
+        "gE_29",
+        "gF_23",
+        "gZ_33",
+        "gZ_37"
+      ],
+      "nested_groups": [
+        [
+          "gA_5",
+          "gE_29"
+        ],
+        [
+          "gB_10",
+          "gF_23"
+        ],
+        [
+          "gB_7",
+          "gZ_33"
+        ],
+        [
+          "gC_13",
+          "gZ_37"
+        ],
+        [
+          "gC_14"
+        ]
+      ],
+      "base_best_epochs": {
+        "drowsy": 2,
+        "yawning": 2
+      },
+      "parity_rows": 1573,
+      "parity_max_abs_z_diff": 0.0
+    },
+    "5": {
+      "split_drivers": {
+        "train": [
+          "gA_1",
+          "gB_10",
+          "gB_7",
+          "gB_9",
+          "gC_13",
+          "gE_28",
+          "gE_29",
+          "gZ_33",
+          "gZ_36"
+        ],
+        "inner": [
+          "gC_14",
+          "gF_23"
+        ],
+        "test": [
+          "gA_5",
+          "gB_6",
+          "gZ_37"
+        ]
+      },
+      "state_train_drivers": [
+        "gA_1",
+        "gB_10",
+        "gB_7",
+        "gB_9",
+        "gC_13",
+        "gE_29",
+        "gZ_33",
+        "gZ_36"
+      ],
+      "nested_groups": [
+        [
+          "gA_1",
+          "gE_29"
+        ],
+        [
+          "gB_10",
+          "gZ_33"
+        ],
+        [
+          "gB_7",
+          "gZ_36"
+        ],
+        [
+          "gB_9"
+        ],
+        [
+          "gC_13"
+        ]
+      ],
+      "base_best_epochs": {
+        "drowsy": 8,
+        "yawning": 9
+      },
+      "parity_rows": 2545,
+      "parity_max_abs_z_diff": 0.0
+    }
+  }
+}
