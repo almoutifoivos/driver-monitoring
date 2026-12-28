@@ -37,64 +37,60 @@
   ],
   "cv": {
     "threshold": {
-      "mean": 0.6095999999999999,
-      "sd": 0.016196707484341804,
+      "mean": 0.6119999999999999,
+      "sd": 0.014832396974191338,
       "sd_basis": "fold"
     },
     "frame_macro_f1": {
-      "mean": 0.7665149794941536,
-      "sd": 0.04370585784633999,
+      "mean": 0.7676316635033936,
+      "sd": 0.04528591079631346,
       "sd_basis": "fold"
     },
     "frame_recall": {
-      "mean": 0.6364980959495753,
-      "sd": 0.09180114651201715,
+      "mean": 0.6372045474330892,
+      "sd": 0.0958437369538678,
       "sd_basis": "fold"
     },
     "frame_fpr": {
-      "mean": 0.07122521984339607,
-      "sd": 0.026382244852202266,
+      "mean": 0.07024105090197548,
+      "sd": 0.02706230760243268,
       "sd_basis": "fold"
     },
     "frame_auc": {
-      "mean": 0.8942242830643861,
-      "sd": 0.014097365061998424,
+      "mean": 0.8946095250363463,
+      "sd": 0.01576430832108245,
       "sd_basis": "fold"
     },
     "event_event_recall": {
-      "mean": 0.6615298979336031,
-      "sd": 0.05884728154538088,
+      "mean": 0.6623239185356318,
+      "sd": 0.07175997314746453,
       "sd_basis": "fold"
     },
     "event_within_1s": {
-      "mean": 0.341987282551133,
-      "sd": 0.048461416061213736,
+      "mean": 0.340257119355374,
+      "sd": 0.054196325495520434,
       "sd_basis": "fold"
     },
     "event_coverage_50": {
-      "mean": 0.3050732270871016,
-      "sd": 0.05875870190092976,
+      "mean": 0.3009116920430521,
+      "sd": 0.06549041142537655,
       "sd_basis": "fold"
     },
     "event_false_alarm_rate": {
-      "mean": 0.2174801781401676,
-      "sd": 0.08487120422076531,
+      "mean": 0.215217162734952,
+      "sd": 0.08746116768985009,
       "sd_basis": "fold"
     },
     "event_false_alarms_per_min": {
-      "mean": 1.8438055063491623,
-      "sd": 0.8461485980863499,
+      "mean": 1.8213331306704206,
+      "sd": 0.8690026774237125,
       "sd_basis": "fold"
     },
     "seeds": [
-      42,
-      43,
-      44,
-      45,
-      46
+      42
     ],
     "n_folds": 5,
-    "n_cells": 25
+    "n_cells": 5
   },
   "note": "All-driver deployment fit. Threshold 0.592 is the mean global inner scoped_event_fa30 threshold over five seeds; it pools drivers of all folds, so it is for deployment only. The CV result is the held-out estimate; its thresholds exclude each fold's test drivers."
 }

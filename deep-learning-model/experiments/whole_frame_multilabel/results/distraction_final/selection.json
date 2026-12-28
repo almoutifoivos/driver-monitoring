@@ -104,27 +104,26 @@
   ],
   "outer_evaluation": {
     "threshold": [
-      0.6096,
-      0.016196707484341804
+      0.612,
+      0.01483239697419134
     ],
     "frame_macro_f1": [
-      0.8062210492758665,
-      0.04158912210168517
+      0.7676316635033935,
+      0.04528591079631346
     ],
     "event_event_recall": [
-      0.6468851470335883,
-      0.1011600712665776
+      0.6623239185356318,
+      0.07175997314746453
     ],
     "event_false_alarm_rate": [
-      0.22326502230113943,
-      0.08444752971594686
+      0.215217162734952,
+      0.08746116768985009
     ],
     "frame_auc": [
-      0.9094608255652623,
-      0.011667234539540987
+      0.8946095250363464,
+      0.01576430832108245
     ],
-    "n_seeds": 5,
-    "n_cells": 25
+    "n_folds": 5
   },
-  "note": "Outer test folds were used only for the final evaluation, not for the selection. The candidate sweep is seed 42; the multi-seed check is reported in selection.md."
+  "note": "Outer test folds were used only for the final evaluation, not for the selection."
 }

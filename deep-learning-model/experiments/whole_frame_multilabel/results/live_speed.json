@@ -75,7 +75,28 @@
       "frames_picked_up_late": 0,
       "max_lag_ms": 0.0,
       "lag_at_end_ms": 0.0,
-      "first_frame_ms": 60.0
+      "first_frame_ms": 60.0,
+      "cost": {
+        "cpu_percent_as_run": 95.1,
+        "cpu_percent_as_run_runs": [
+          95.1
+        ],
+        "cpu_percent_no_idle_wait": 95.3,
+        "cpu_percent_no_idle_wait_runs": [
+          94.9,
+          99.3,
+          95.3
+        ],
+        "memory_mb": 233.9,
+        "memory_mb_runs": [
+          234.0,
+          233.9,
+          233.7,
+          234.6
+        ],
+        "seconds_per_run": 15.1,
+        "window": false
+      }
     },
     "rules_3fps": {
       "frames": 1756,
@@ -146,7 +167,28 @@
       "frames_picked_up_late": 24,
       "max_lag_ms": 9.8,
       "lag_at_end_ms": 0.0,
-      "first_frame_ms": 61.5
+      "first_frame_ms": 61.5,
+      "cost": {
+        "cpu_percent_as_run": 426.0,
+        "cpu_percent_as_run_runs": [
+          426.0
+        ],
+        "cpu_percent_no_idle_wait": 116.0,
+        "cpu_percent_no_idle_wait_runs": [
+          116.0,
+          122.6,
+          108.3
+        ],
+        "memory_mb": 579.2,
+        "memory_mb_runs": [
+          579.3,
+          578.6,
+          579.5,
+          579.0
+        ],
+        "seconds_per_run": 15.1,
+        "window": false
+      }
     },
     "hybrid_3fps": {
       "frames": 1756,
