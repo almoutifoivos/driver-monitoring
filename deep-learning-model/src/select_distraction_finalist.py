@@ -146,7 +146,7 @@ def select(records: list[dict]) -> dict:
 
 
 def final_cv_metrics() -> dict:
-    """Aggregate the final 5-seed CV rows (outer evaluation only)."""
+    """Aggregate the five folds of the final model (outer evaluation only)."""
     path = FINAL_DIR / "summary.csv"
     if not path.is_file():
         return {}
@@ -160,8 +160,7 @@ def final_cv_metrics() -> dict:
     for key in ("threshold", "frame_macro_f1", "event_event_recall",
                 "event_false_alarm_rate", "frame_auc"):
         output[key] = mean_sd([float(row[key]) for row in rows])
-    output["n_seeds"] = len({row["seed"] for row in rows})
-    output["n_cells"] = len(rows)
+    output["n_folds"] = len(rows)
     return output
 
 
@@ -213,9 +212,9 @@ def write_selection(records: list[dict], selected: dict,
     ]
     if cv:
         lines += [
-            f"Driver-disjoint 5-fold CV, seeds 42–46, {cv['n_cells']} held-out "
-            "fold × seed cells.  Each fold's threshold was selected without "
-            "its test drivers (`distraction_nested_threshold.py`).",
+            f"Driver-disjoint CV, {cv['n_folds']} held-out folds.  Each fold's "
+            "threshold was selected without its test drivers "
+            "(`distraction_nested_threshold.py`).",
             "",
             "| Metric | Value |",
             "|---|---:|",
@@ -233,12 +232,8 @@ def write_selection(records: list[dict], selected: dict,
         "",
         "## Caveat",
         "",
-        "The candidate table uses seed 42 for the inner selection because the "
-        "full variant sweep was run for seed 42.  The multi-seed check compares "
-        "the selected model with the face-only baseline on inner event recall: "
-        "F6_gated_ebsqrt is 0.739–0.752 across seeds 42–46, versus 0.634–0.670 "
-        "for F0 face-only.  The exact `ebsqrt` vs plain gated margin is small; "
-        "the fusion-over-face result is the robust part.",
+        "The exact `ebsqrt` vs plain gated margin is small; the "
+        "fusion-over-face result is the robust part.",
         "",
     ]
     text = "\n".join(lines)
@@ -257,8 +252,7 @@ def write_selection(records: list[dict], selected: dict,
         "outer_evaluation": cv,
         "note": (
             "Outer test folds were used only for the final evaluation, not for "
-            "the selection. The candidate sweep is seed 42; the multi-seed "
-            "check is reported in selection.md."
+            "the selection."
         ),
     }
     (out / "selection.json").write_text(

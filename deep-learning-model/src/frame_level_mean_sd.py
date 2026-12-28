@@ -178,8 +178,8 @@ def scoped_frame_metrics() -> tuple[dict[str, tuple[float, float]],
                 "p_smooth": float(row["p_smooth"]),
             })
 
-    per_seed_fold = []
-    baseline_seed_fold = []
+    per_fold = []
+    baseline_per_fold = []
     for seed in sorted({row["seed"] for row in rows}):
         for fold in sorted({row["fold"] for row in rows if row["seed"] == seed}):
             threshold = float(thresholds[SCOPED_VARIANT][str(seed)]["nested"]
@@ -197,7 +197,7 @@ def scoped_frame_metrics() -> tuple[dict[str, tuple[float, float]],
                 continue
             y = np.asarray([row["y_distracted"] for row in fold_rows],
                            dtype=np.int64)[keep]
-            per_seed_fold.append({
+            per_fold.append({
                 "seed": seed, "fold": fold,
                 **frame_metrics(y, prediction[keep], scores[keep]),
             })
@@ -205,22 +205,16 @@ def scoped_frame_metrics() -> tuple[dict[str, tuple[float, float]],
             baseline_prediction = np.full(len(keep), majority, dtype=np.int64)
             baseline = frame_metrics(
                 y, baseline_prediction, baseline_prediction.astype(np.float64))
-            baseline_seed_fold.append({
+            baseline_per_fold.append({
                 "seed": seed, "fold": fold,
                 "accuracy": baseline["accuracy"],
                 "macro_f1": baseline["macro_f1"],
                 "fpr": baseline["fpr"],
             })
 
-    def average_by_fold(cell_rows: list[dict]) -> list[dict]:
-        output = []
-        for fold in sorted({row["fold"] for row in cell_rows}):
-            subset = [row for row in cell_rows if row["fold"] == fold]
-            output.append({
-                key: stats.mean([row[key] for row in subset])
-                for key in ("accuracy", "macro_f1", "fpr")
-            })
-        return output
+    if len(per_fold) != 5:
+        raise SystemExit(f"expected the five folds of the final model, "
+                         f"got {len(per_fold)} rows in {SCOPED_PREDICTIONS}")
 
     def mean_sd(fold_rows: list[dict], key: str) -> tuple[float, float]:
         values = [row[key] for row in fold_rows]
@@ -230,9 +224,9 @@ def scoped_frame_metrics() -> tuple[dict[str, tuple[float, float]],
                 stats.stdev(values) if len(values) > 1 else 0.0)
 
     return (
-        {key: mean_sd(per_seed_fold, key)
+        {key: mean_sd(per_fold, key)
          for key in ("accuracy", "macro_f1", "fpr")},
-        {key: mean_sd(baseline_seed_fold, key)
+        {key: mean_sd(baseline_per_fold, key)
          for key in ("accuracy", "macro_f1", "fpr")},
     )
 
@@ -426,9 +420,8 @@ def main() -> None:
     lines = [
         "# Frame-level metrics at 3 fps (mean ± SD)",
         "",
-        "Driver-disjoint 5-fold cross-validation. CNN drowsiness values are mean ±",
-        "sample SD across the five outer folds. CNN distraction values are mean ±",
-        "sample SD across the 25 held-out fold×seed cells (5 folds × 5 seeds).",
+        "Driver-disjoint 5-fold cross-validation. Values are mean ± sample SD",
+        "across the five outer folds.",
         "The majority baselines predict the most frequent class: alert for",
         f"drowsiness and, for distraction, {majority_name}.",
         "",

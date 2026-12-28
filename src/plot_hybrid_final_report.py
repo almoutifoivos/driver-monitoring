@@ -213,8 +213,9 @@ def plot_tables(drowsy_folds: list[dict], distraction_folds: list[dict],
                 fontweight="bold", color=INK)
     draw_table(figure, [0.01, 0.092, 0.98, 0.480],
                ["Event", "Event recall\n(mean ± SD)",
-                "Within 1 s\n(mean ± SD)", "False alarms\n(mean ± SD)"], event_body,
-               [0.46, 0.18, 0.18, 0.18], header_height=0.115, fontsize=12)
+                "Within 1 s\n(mean ± SD)",
+                "Alert periods with a\nfalse alarm (mean ± SD)"], event_body,
+               [0.43, 0.18, 0.18, 0.21], header_height=0.115, fontsize=12)
     figure.savefig(out_dir / "hybrid_tables.png", dpi=220, facecolor="white",
                    bbox_inches="tight", pad_inches=0.25)
     plt.close(figure)
@@ -238,28 +239,37 @@ def draw_matrix(axis, matrix: np.ndarray, rows, cols, title: str) -> None:
 
 def plot_matrices(state: np.ndarray, distraction: np.ndarray,
                   drowsy: dict, distracted: dict, out_dir: Path) -> None:
-    drowsy_events = event_matrix(
-        count(drowsy, "event_drowsy_events"), count(drowsy, "event_drowsy_detected"),
-        count(drowsy, "event_alert_episodes"), count(drowsy, "event_false_alarms_drowsy"))
-    distraction_events = event_matrix(
-        count(distracted, "scoped_events"), count(distracted, "detected"),
-        count(distracted, "alert_episodes"), count(distracted, "false_alarms"))
+    events = {
+        "Drowsy": event_matrix(
+            count(drowsy, "event_drowsy_events"), count(drowsy, "event_drowsy_detected"),
+            count(drowsy, "event_alert_episodes"),
+            count(drowsy, "event_false_alarms_drowsy")),
+        "Yawning": event_matrix(
+            count(drowsy, "event_yawning_events"), count(drowsy, "event_yawning_detected"),
+            count(drowsy, "event_alert_episodes"),
+            count(drowsy, "event_false_alarms_yawning")),
+        "Distracted": event_matrix(
+            count(distracted, "scoped_events"), count(distracted, "detected"),
+            count(distracted, "alert_episodes"), count(distracted, "false_alarms")),
+    }
 
-    figure, axes = plt.subplots(2, 2, figsize=(15.4, 12.6), facecolor="white")
-    figure.subplots_adjust(left=0.10, right=0.97, top=0.885, bottom=0.135,
-                           wspace=0.22, hspace=0.36)
+    figure = plt.figure(figsize=(15.4, 12.6), facecolor="white")
+    top = figure.add_gridspec(1, 2, left=0.10, right=0.97, top=0.885, bottom=0.565,
+                              wspace=0.22)
+    bottom = figure.add_gridspec(1, 3, left=0.10, right=0.97, top=0.455, bottom=0.135,
+                                 wspace=0.38)
     figure.text(0.5, 0.955, "Hybrid - Frame and Event Level",
                 ha="center", va="center", fontsize=19, fontweight="bold", color=INK)
-    draw_matrix(axes[0, 0], state, STATE_CLASSES, STATE_CLASSES,
+    draw_matrix(figure.add_subplot(top[0]), state, STATE_CLASSES, STATE_CLASSES,
                 "Frame level — Drowsiness state")
-    draw_matrix(axes[0, 1], distraction, DISTRACTION_CLASSES, DISTRACTION_CLASSES,
+    draw_matrix(figure.add_subplot(top[1]), distraction,
+                DISTRACTION_CLASSES, DISTRACTION_CLASSES,
                 "Frame level — Distraction")
     # Every matrix: alert first.
-    draw_matrix(axes[1, 0], drowsy_events[::-1, ::-1], ("Alert episode", "Drowsy event"),
-                ("Predicted\nalert", "Predicted\ndrowsy"), "Event level — Drowsiness")
-    draw_matrix(axes[1, 1], distraction_events[::-1, ::-1],
-                ("Alert episode", "Distracted event"),
-                ("Predicted\nalert", "Predicted\ndistracted"), "Event level — Distraction")
+    for column, (alarm, matrix) in enumerate(events.items()):
+        draw_matrix(figure.add_subplot(bottom[column]), matrix[::-1, ::-1],
+                    ("Alert\nperiod", f"{alarm}\nevent"), ("No alarm", "Alarm"),
+                    f"Event level — {alarm}")
 
     figure.savefig(out_dir / "hybrid_confusion_matrices.png", dpi=220, facecolor="white",
                    bbox_inches="tight", pad_inches=0.25)

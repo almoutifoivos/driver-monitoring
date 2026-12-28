@@ -73,7 +73,7 @@ def stratified_inner(rows: list[dict], labels: np.ndarray, fraction: float,
 
 
 def load_cv_metrics() -> dict:
-    """Read the finalist's 5-seed CV row from the saved summary."""
+    """Read the five CV folds of the final model from the saved summary."""
     import csv
     import math
 

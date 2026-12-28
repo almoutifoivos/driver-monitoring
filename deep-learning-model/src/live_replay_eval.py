@@ -409,7 +409,7 @@ def total_drowsiness(parts: list[dict], kind: str) -> dict:
     }
 
 
-def total_distraction(rows: list[dict], scorable: dict) -> dict:
+def total_distraction(rows: list[dict], scorable: dict, samples: int) -> dict:
     # The alarms are already confirmed, so each one counts from its own sample.
     with event_scoring(1):
         report = scoped_event_metrics(
@@ -421,7 +421,8 @@ def total_distraction(rows: list[dict], scorable: dict) -> dict:
     false = 0
     for session in by_session.values():
         truth = np.asarray([row["y_distracted"] == 1 for row in session])
-        false += sum(not truth[a:b + 1].any() and not (a and truth[a - 1])
+        # False: neither the alarm nor the samples that confirm it touch an event.
+        false += sum(not truth[max(0, a - samples + 1):b + 1].any()
                      for a, b in runs([row["alarm"] for row in session]))
     return {
         "events": report["events"], "found": report["detected"],
@@ -612,7 +613,8 @@ def report(items: list[dict], systems: tuple[str, ...]) -> None:
                 for kind in HEADS:
                     if kind == "distracted":
                         values = total_distraction(
-                            [row for f in chosen for row in frames[f]], scorable)
+                            [row for f in chosen for row in frames[f]], scorable,
+                            samples[kind])
                     else:
                         values = total_drowsiness(
                             [part for f in chosen for part in parts[f]], kind)

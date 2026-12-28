@@ -1,12 +1,13 @@
 """Build the final-only distraction results bundle and figures.
 
-Source: the 5-seed F6_gated_ebsqrt run in ``fusion_eventbal_multiseed``.
+Source: the final F6_gated_ebsqrt training in ``fusion_eventbal_multiseed``
+(``SEED``), over all five folds. It is the model of the live CNN and the hybrid.
 Output:
     experiments/whole_frame_multilabel/results/distraction_final/
     experiments/whole_frame_multilabel/results/report_tables/distraction_final/
     outputs/final_report/offline/ (PNG only)
 
-Only the final model is copied.  No previous variant rows are retained.
+Only the final model is copied.  No other variant or repeated training is kept.
 No model is trained here.
 
 The archived run applied one threshold, selected on drivers that are test
@@ -20,6 +21,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import textwrap
 from collections import defaultdict
 from pathlib import Path
 
@@ -73,8 +75,8 @@ METRICS = (
     ("event_event_recall", "Event recall"),
     ("event_within_1s", "Within 1 s"),
     ("event_coverage_50", "Coverage ≥50%"),
-    ("event_false_alarm_rate", "Event FA rate"),
-    ("event_false_alarms_per_min", "FA/min"),
+    ("event_false_alarm_rate", "Alert periods with a false alarm"),
+    ("event_false_alarms_per_min", "Flagged alert periods / min"),
 )
 
 
@@ -97,17 +99,14 @@ def filter_rows(rows: list[dict], **conditions: str) -> list[dict]:
             if all(row.get(key) == value for key, value in conditions.items())]
 
 
-def filter_variant_json(path: Path, variant: str) -> dict:
+def final_model_json(path: Path) -> dict:
+    """The final model's entry only, without other variants or trainings."""
     doc = json.loads(path.read_text(encoding="utf-8"))
-    return {variant: doc[variant]} if variant in doc else {}
+    return {MODEL: {str(SEED): doc[MODEL][str(SEED)]}}
 
 
 def aggregate(rows: list[dict], operating_point: str) -> dict:
-    """Mean and sample SD across the held-out fold x seed cells.
-
-    The reported uncertainty is the fold-level spread (5 folds x 5 seeds),
-    not the seed-to-seed spread of the per-fold means.
-    """
+    """Mean and sample SD across the five held-out folds."""
     subset = [
         row for row in rows
         if row["threshold_scope"] == SCOPE_NAME
@@ -118,8 +117,7 @@ def aggregate(rows: list[dict], operating_point: str) -> dict:
         values = [float(row[key]) for row in subset
                   if math.isfinite(float(row[key]))]
         output[key] = mean_sd(values)
-    output["n_seeds"] = len({int(row["seed"]) for row in subset})
-    output["n_cells"] = len(subset)
+    output["n_folds"] = len(subset)
     output["sd_basis"] = "fold"
     return output
 
@@ -219,16 +217,18 @@ def matched_recalls() -> dict[float, float]:
 
 
 def copy_filtered_results() -> tuple[list[dict], dict]:
-    archived = filter_rows(read_csv(SOURCE / "summary.csv"), model=MODEL)
+    archived = filter_rows(read_csv(SOURCE / "summary.csv"), model=MODEL,
+                           seed=str(SEED))
     if not archived:
         raise SystemExit(f"no {MODEL} rows in {SOURCE / 'summary.csv'}")
     if not NESTED_THRESHOLDS.is_file():
         raise SystemExit(f"run distraction_nested_threshold.py first: "
                          f"missing {NESTED_THRESHOLDS}")
-    nested = json.loads(NESTED_THRESHOLDS.read_text(encoding="utf-8"))[MODEL]
+    nested = final_model_json(NESTED_THRESHOLDS)[MODEL]
     FINAL_RESULTS.mkdir(parents=True, exist_ok=True)
 
-    predictions = filter_rows(read_csv(SOURCE / "predictions.csv"), variant=MODEL)
+    predictions = filter_rows(read_csv(SOURCE / "predictions.csv"), variant=MODEL,
+                              seed=str(SEED))
     for row in predictions:
         cuts = nested[row["seed"]][row["fold"]]
         for point in SAVED_POINTS:
@@ -243,18 +243,18 @@ def copy_filtered_results() -> tuple[list[dict], dict]:
     write_csv(FINAL_RESULTS / "per_type.csv", per_type)
 
     # ``global`` is kept only as the source of the deployed threshold.
-    thresholds = filter_variant_json(SOURCE / "thresholds.json", MODEL)
+    thresholds = final_model_json(SOURCE / "thresholds.json")
     for seed, folds in nested.items():
         thresholds[MODEL][seed][SCOPE_NAME] = folds
     (FINAL_RESULTS / "thresholds.json").write_text(
         json.dumps(thresholds, indent=2, default=float), encoding="utf-8")
     (FINAL_RESULTS / "training.json").write_text(
-        json.dumps(filter_variant_json(SOURCE / "training.json", MODEL),
+        json.dumps(final_model_json(SOURCE / "training.json"),
                    indent=2, default=float), encoding="utf-8")
 
     matched = matched_fa_rows(predictions)
     matched_fields = ["variant", "target_fa", "actual_fa", "event_recall",
-                      "frame_macro_f1", "threshold_mean", "n_seeds"]
+                      "frame_macro_f1", "threshold_mean"]
     write_csv(FINAL_RESULTS / "matched_fa.csv", matched, matched_fields)
 
     model_card = json.loads((CHECKPOINT / "model_card.json").read_text(encoding="utf-8"))
@@ -280,8 +280,8 @@ def write_duration_md(duration: list[dict]) -> None:
         "# Final model — event recall by duration",
         "",
         f"`{MODEL}`, `scoped_event_fa30` threshold {THRESHOLD_TEXT}. Event rule: "
-        f"{EVENT_RULE}. Counts are summed over seeds 42–46 "
-        f"({len({row['seed'] for row in duration})} x {SCORED_EVENTS} events).",
+        f"{EVENT_RULE}. Counts are summed over the five folds "
+        f"({SCORED_EVENTS} events).",
         "",
         "| Duration | Detected / events | Recall |",
         "|---|---:|---:|",
@@ -301,8 +301,8 @@ def write_summary_md(summary: list[dict], metrics: dict[str, dict]) -> None:
         "# Final distraction model — CV results",
         "",
         f"`{MODEL}`: gated face/eye/mouth fusion with inverse-square-root "
-        "event-duration positive weights.  Driver-disjoint 5-fold CV, seeds "
-        f"42–46; thresholds {THRESHOLD_TEXT}.  The held-out "
+        "event-duration positive weights.  Driver-disjoint 5-fold CV; "
+        f"thresholds {THRESHOLD_TEXT}.  The held-out "
         f"estimate is over **{SCORED_EVENTS} / {TOTAL_EVENTS}** events, visible "
         "and mixed.  Event rule: alarm = 2 samples in a row, counted from the second; truth ≥0.8 s.",
         "",
@@ -312,12 +312,11 @@ def write_summary_md(summary: list[dict], metrics: dict[str, dict]) -> None:
         "The outer test folds were used only for the final evaluation.  See "
         "`selection.md`.",
         "",
-        "Values are mean ± sample SD across the **25 held-out fold×seed "
-        "cells** (5 folds × 5 seeds).",
+        "Values are mean ± sample SD across the **five held-out folds**.",
         "",
         "| Operating point | Threshold | Frame macro-F1 | Frame recall | "
         "Frame FPR | Frame AUC | Event recall | Within 1 s | Coverage ≥50% | "
-        "Event FA rate | FA/min |",
+        "Alert periods with a false alarm | Flagged alert periods / min |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for op in OPERATING_POINTS:
@@ -327,10 +326,8 @@ def write_summary_md(summary: list[dict], metrics: dict[str, dict]) -> None:
     lines += [
         "",
         "The deployable event-level point is `scoped_event_fa30`; `scoped_f1` "
-        "is the frame-optimal point and has high event FA.  The fold SD is the "
-        "deployment-relevant spread; the smaller seed-only SD is not used as "
-        "the uncertainty estimate.  Matched-FA oracle diagnostic (threshold "
-        "chosen on test labels): event recall "
+        "is the frame-optimal point and has high event FA.  Matched-FA oracle "
+        "diagnostic (threshold chosen on test labels): event recall "
         + ", ".join(f"{recall:.3f} at {target:.0%} FA"
                     for target, recall in sorted(matched_recalls().items(),
                                                  reverse=True))
@@ -357,8 +354,8 @@ def caveat_numbers(metrics: dict[str, dict], summary: list[dict]) -> str:
     return (
         f"The main operating point misses {100 * (1 - recall[0]):.1f}% of scoped "
         f"events; {100 * alarms[0]:.1f}% of alert episodes contain a false alarm "
-        f"({deploy['event_false_alarms_per_min'][0]:.2f}/min). Across folds (mean "
-        f"of five seeds) event recall ranges from {low[0]:.3f} to {high[0]:.3f} and "
+        f"({deploy['event_false_alarms_per_min'][0]:.2f} flagged alert periods/min). "
+        f"Across folds, event recall ranges from {low[0]:.3f} to {high[0]:.3f} and "
         f"the event FA rate from {low[1]:.3f} to {high[1]:.3f}."
     )
 
@@ -377,7 +374,7 @@ def write_verdict(metrics: dict[str, dict], model_card: dict,
         ),
         "event_rule": EVENT_RULE,
         "operating_point": "scoped_event_fa30",
-        "seeds": metrics["scoped_event_fa30"]["n_seeds"],
+        "folds": metrics["scoped_event_fa30"]["n_folds"],
         "cv": {
             op: {
                 key: {"mean": values[0], "sd": values[1], "sd_basis": "fold"}
@@ -435,9 +432,10 @@ def write_table(metrics: dict[str, dict]) -> None:
     figure, axis = plt.subplots(figsize=(18.0, 3.0))
     axis.set_axis_off()
     table = axis.table(
-        cellText=body, colLabels=header, cellLoc="center",
-        colWidths=[0.205, 0.080, 0.095, 0.080, 0.075, 0.075, 0.090,
-                   0.080, 0.080, 0.090, 0.070],
+        cellText=body, cellLoc="center",
+        colLabels=[textwrap.fill(label, 16) for label in header],
+        colWidths=[0.190, 0.076, 0.088, 0.078, 0.075, 0.075, 0.080,
+                   0.075, 0.088, 0.090, 0.085],
         bbox=[0.0, 0.02, 1.0, 0.88],
     )
     table.auto_set_font_size(False)
@@ -463,7 +461,7 @@ def write_table(metrics: dict[str, dict]) -> None:
     lines = [
         "# Final distraction model — operating points",
         "",
-        "Seeds 42–46, mean ± sample SD across the 25 held-out fold×seed cells; "
+        "Mean ± sample SD across the five held-out folds; "
         f"{SCORED_EVENTS}/{TOTAL_EVENTS} events (visible and mixed). Thresholds are "
         f"{THRESHOLD_TEXT}.",
         "",
@@ -525,9 +523,8 @@ def draw_event_matrix(counts: dict, cuts: dict[int, float]) -> None:
     axis.imshow(normalized, cmap="Blues", vmin=0.0, vmax=1.0)
     axis.set_xticks(range(2))
     axis.set_yticks(range(2))
-    axis.set_xticklabels(["Predicted\nalert", "Predicted\ndistracted"],
-                         fontsize=9.2)
-    axis.set_yticklabels(["Alert\nepisode", "Distracted\nevent"], fontsize=9.2)
+    axis.set_xticklabels(["No alarm", "Alarm"], fontsize=9.2)
+    axis.set_yticklabels(["Alert\nperiod", "Distracted\nevent"], fontsize=9.2)
     axis.set_ylabel("True event", fontsize=9.5)
     axis.set_title("CNN - Event Level", fontsize=12, fontweight="bold",
                    color="#1f2d3d")
@@ -613,23 +610,21 @@ drivers and is not used live.
 
 ## Evaluation
 
-Driver-disjoint 5-fold CV, seeds 42–46. Thresholds are {THRESHOLD_TEXT}
+Driver-disjoint 5-fold CV. Thresholds are {THRESHOLD_TEXT}
 (`src/distraction_nested_threshold.py`).
 Visible and mixed events: **{SCORED_EVENTS} / {TOTAL_EVENTS}**. Event rule:
 {EVENT_RULE}.
 
-| Operating point | Frame macro-F1 | Event recall | Event FA rate |
+| Operating point | Frame macro-F1 | Event recall | Alert periods with a false alarm |
 |---|---:|---:|---:|
 | Deployable · scoped_event_fa30 | {fmt_pair(*deploy['frame_macro_f1'])} | {fmt_pair(*deploy['event_event_recall'])} | {fmt_pair(*deploy['event_false_alarm_rate'])} |
 | Frame-optimal · scoped_f1 | {fmt_pair(*frame_opt['frame_macro_f1'])} | {fmt_pair(*frame_opt['event_event_recall'])} | {fmt_pair(*frame_opt['event_false_alarm_rate'])} |
 
-Values are mean ± sample SD across the 25 held-out fold×seed cells. The fold
-SD is the deployment-relevant spread; it is not the smaller seed-to-seed SD of
-the per-fold means.
+Values are mean ± sample SD across the five held-out folds.
 
 Full table: `distraction_final_metrics.png` / `.csv` / `.md`.
 Event-level confusion matrix: `confusion_distraction_final_event.png`
-(seed 42, {counts['detected']}/{counts['events']} detected,
+(all folds together: {counts['detected']}/{counts['events']} detected,
 {counts['false_alarms']}/{counts['episodes']} alert episodes with a false alarm).
 Frame-level matrix: `confusion_distraction_final_frame.png`.
 
@@ -656,8 +651,8 @@ fusion family over the face-only baseline. See `selection.md`.
   event-duration weights; negatives weight 1.
 - Selection: pooled unique inner drivers only; outer test folds used only for
   the final evaluation. The exact weighting margin is small; see `selection.md`.
-- All-driver head (not used live), threshold **0.592** (mean `scoped_event_fa30` over five seeds, pooled
-  over drivers of all folds). It is for this all-driver fit only; the CV above
+- All-driver head (not used live), threshold **0.592** (`scoped_event_fa30`, chosen on
+  drivers of all folds). It is for this all-driver fit only; the CV above
   uses per-fold thresholds.
 - All-driver fit: {model_card['training_rows']} rows, {model_card['positives']}
   positives, inner subset {model_card['inner_rows']}, best epoch
@@ -704,7 +699,7 @@ validation.
 ..\\venv-dl\\Scripts\\python.exe src\\train_fold_distraction_f6.py
 ```
 
-The table and matrices are built from the 5-seed CV scores and the
+The table and matrices are built from the CV scores of the final model and the
 thresholds from `src\\distraction_nested_threshold.py`.
 `src\\build_final_distraction_report.py` is the local builder for those
 artifacts and reads `results/distraction_diagnosis/fusion_eventbal_multiseed/`.

@@ -1,11 +1,11 @@
 """Distraction thresholds that never use the drivers they are tested on.
 
-The multi-seed CV run picks one "global" threshold from the pooled inner
+The original CV run picks one "global" threshold from the pooled inner
 drivers of all five folds.  Most of those drivers are test drivers of another
 fold, so that threshold has seen the test data.  This script replaces it for
 the held-out evaluation.
 
-For every seed and outer fold, the thresholds are selected on all drivers that
+For every outer fold, the thresholds are selected on all drivers that
 are not in the fold's test set:
 
 * the fold's two inner drivers, scored by the fold model (saved CV scores);
@@ -40,7 +40,7 @@ import numpy as np
 from wfml_config import FOLDS_PATH, RESULTS_DIR
 
 MODEL = "F6_gated_ebsqrt"
-SEEDS = (42, 43, 44, 45, 46)
+SEEDS = (42,)  # the final model
 FOLDS = (1, 2, 3, 4, 5)
 GROUPS = 5
 EPOCHS = 20

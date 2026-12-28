@@ -128,11 +128,12 @@ def draw_sections(name: str, title: str, sections: list[tuple]) -> None:
 
 def draw_speed() -> None:
     document = json.loads(SPEED.read_text(encoding="utf-8"))
-    # All rows are timed at 3 FPS.  The detection figures use the EAR/MAR system
-    # and the hybrid with rules on every frame (``rules`` and ``hybrid``).
-    labels = {"cnn": "CNN at 3 FPS",
-              "rules_3fps": "EAR/MAR system at 3 FPS",
-              "hybrid_3fps": "Hybrid at 3 FPS"}
+    # First the versions behind the detection figures, then the faster option.
+    labels = {"cnn": "CNN, 3 FPS",
+              "rules": "EAR/MAR system, every frame",
+              "hybrid": "Hybrid, rules on every frame",
+              "rules_3fps": "Faster option: EAR/MAR system, 3 FPS",
+              "hybrid_3fps": "Faster option: Hybrid, rules at 3 FPS"}
     rows = []
     for system, label in labels.items():
         value = document["systems"][system]
@@ -150,9 +151,13 @@ def draw_speed() -> None:
          ["System", "Maximum\nFPS", "Mean time per\nframe (ms)",
           "Latency (ms)\nmedian", "Latency (ms)\n95%", "Latency (ms)\nmaximum",
           "CPU load\nas run", "CPU load, no\nidle waiting", "Memory\n(MB)"],
-         rows, [0.21, 0.09, 0.12, 0.105, 0.105, 0.105, 0.085, 0.105, 0.075], set(),
-         height=3.5,
-         note="FPS and latency: the EAR/MAR system also draws its window. CPU load and "
+         rows, [0.29, 0.08, 0.11, 0.095, 0.095, 0.095, 0.075, 0.095, 0.065], set(),
+         height=4.9,
+         note="The detection results come from the first three rows. The faster option "
+              "analyses 3 frames per second and detects fewer events.\n"
+              "Maximum FPS counts all video frames, although the CNN analyses only 1 in 10. "
+              "Latency: the frames on which a decision is made (3 per second).\n"
+              "FPS and latency: the EAR/MAR system also draws its window. CPU load and "
               "memory: separate runs without a window, video decoding included.\n"
               "CPU load is in % of one core (100% = one full core). No idle waiting: the "
               "PyTorch threads sleep between decisions instead of spinning.\n"
@@ -285,15 +290,15 @@ def main() -> None:
         [("Frame level", ["Model", "Accuracy", "Macro-F1", "FPR"], frame_rows(),
           [0.46, 0.18, 0.18, 0.18], set()),
          ("Event level", ["Alarm", "Events found", "Event recall\n(mean ± SD)",
-                          "Within 1 s\n(mean ± SD)", "Median\ndelay (s)", "False\nalarms",
+                          "Within 1 s\n(mean ± SD)", "Median\ndelay (s)", "False alarms\n(count)",
                           "False alarms / min\n(mean ± SD)"],
-          main_rows, [0.26, 0.14, 0.14, 0.14, 0.09, 0.07, 0.16], set())])
+          main_rows, [0.25, 0.13, 0.135, 0.135, 0.09, 0.10, 0.16], set())])
     draw("realtime_2_vs_3_samples.png",
          "CNN, EAR/MAR system and Hybrid - Event Level, 2 vs 3 Samples (Real-time)",
          ["Alarm", "Events found\n2 samples", "Events found\n3 samples",
-          "False alarms\n2 samples", "False alarms\n3 samples",
+          "False alarms (count)\n2 samples", "False alarms (count)\n3 samples",
           "Median delay (s)\n2 samples", "Median delay (s)\n3 samples"],
-         compare_rows, [0.25, 0.12, 0.12, 0.11, 0.11, 0.145, 0.145], bold)
+         compare_rows, [0.25, 0.105, 0.105, 0.145, 0.145, 0.125, 0.125], bold)
 
 
 if __name__ == "__main__":

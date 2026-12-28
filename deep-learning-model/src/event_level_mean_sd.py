@@ -287,10 +287,8 @@ def distraction_scoped_fold_metrics() -> tuple[list[dict], list[dict], float]:
 
     An event is scored if at least one of its frames has a camera-observable
     cue; fully unobservable events are excluded and mixed events are included.
-    Rates are averaged across the five seeds within each fold and summarised
-    with the sample SD across the 25 held-out fold×seed cells.  Counts are
-    taken from the first seed (42) so the confusion-matrix numerators match
-    the committed final report.
+    Rates are summarised with the mean and sample SD across the five folds of
+    the final model.
     """
     thresholds = json.loads(SCOPED_THRESHOLDS.read_text(encoding="utf-8"))
     rows = []
@@ -316,6 +314,9 @@ def distraction_scoped_fold_metrics() -> tuple[list[dict], list[dict], float]:
     }
 
     seeds = sorted({row["seed"] for row in rows})
+    if len(seeds) != 1:
+        raise SystemExit(f"expected only the final model in {SCOPED_PREDICTIONS}, "
+                         f"got {len(seeds)} trainings")
     cells = []
     thresholds_used = []
     for seed in seeds:
@@ -350,8 +351,6 @@ def distraction_scoped_fold_metrics() -> tuple[list[dict], list[dict], float]:
         first = next((row for row in subset if row["seed"] == first_seed), None)
         if not subset or first is None:
             continue
-        # Per-fold detail is seed 42 so the counts and rates in each row refer
-        # to the same predictions.  The summary table above uses all 25 cells.
         per_fold.append({
             "fold": fold,
             "events": first["events"],
@@ -514,7 +513,7 @@ def write_figure(rows: list[dict],
         colLabels=["Event",
                    "Event recall\n(mean ± SD)",
                    "Within 1 s\n(mean ± SD)",
-                   "False alarms\n(mean ± SD)"],
+                   "Alert periods with\na false alarm (mean ± SD)"],
         cellLoc="center",
         colWidths=[0.37, 0.21, 0.21, 0.21],
         bbox=[0.0, 0.01, 1.0, 0.97],
@@ -545,8 +544,7 @@ def write_figure(rows: list[dict],
 
 
 def draw_event_confusion(axis, matrix: np.ndarray, labels: list[str],
-                         predicted: tuple[str, str] = ("Predicted\nevent",
-                                                       "Predicted\nalert")) -> None:
+                         predicted: tuple[str, str] = ("No alarm", "Alarm")) -> None:
     """Draw a row-normalised 2x2 event matrix (values already sum to one)."""
     axis.imshow(matrix, cmap="Blues", vmin=0.0, vmax=1.0)
     axis.set_xticks(range(2))
@@ -573,24 +571,23 @@ def write_event_confusion_figure(rows: list[dict]) -> None:
 
     drowsy = next(row for row in rows if row["group"] == "drowsiness")
     scoped = next(row for row in rows if row["group"] == "distraction_scoped")
-    # Every matrix: alert first.
-    drowsy_matrix = np.asarray([
-        [1.0 - drowsy["drowsy_false_alarm_rate"][0],
-         drowsy["drowsy_false_alarm_rate"][0]],
-        [1.0 - drowsy["detected_rate"][0], drowsy["detected_rate"][0]],
-    ], dtype=float)
-    dist_matrix = np.asarray([
-        [1.0 - scoped["false_alarm_rate"][0], scoped["false_alarm_rate"][0]],
-        [1.0 - scoped["event_recall"][0], scoped["event_recall"][0]],
-    ], dtype=float)
-
-    figure, axes = plt.subplots(1, 2, figsize=(12.0, 4.8))
-    draw_event_confusion(
-        axes[0], drowsy_matrix, ["Alert episode", "Drowsy event"],
-        ("Predicted\nalert", "Predicted\ndrowsy"))
-    draw_event_confusion(
-        axes[1], dist_matrix, ["Alert episode", "Distracted event"],
-        ("Predicted\nalert", "Predicted\ndistracted"))
+    # Counts of all folds together, as in the EAR/MAR and hybrid matrices.
+    counts = {
+        "Drowsy": (drowsy["events"], drowsy["detected"],
+                   drowsy["alert_episodes"], drowsy["drowsy_false_alarms"]),
+        "Yawning": (drowsy["yawning_events"], drowsy["yawning_detected"],
+                    drowsy["alert_episodes"], drowsy["yawn_false_alarms"]),
+        "Distracted": (scoped["events"], scoped["detected"],
+                       scoped["episodes"], scoped["false_alarms"]),
+    }
+    figure, axes = plt.subplots(1, 3, figsize=(15.0, 4.8))
+    for axis, (alarm, (events, detected, episodes, false)) in zip(axes, counts.items()):
+        # Every matrix: alert first.
+        matrix = np.asarray([[episodes - false, false], [events - detected, detected]],
+                            dtype=float)
+        draw_event_confusion(axis, matrix / matrix.sum(axis=1, keepdims=True),
+                             ["Alert\nperiod", f"{alarm}\nevent"])
+        axis.set_title(alarm, fontsize=11.5, fontweight="bold", color="#1f2d3d")
     figure.suptitle("CNN - Event Level", fontsize=14, fontweight="bold",
                     color="#1f2d3d")
     figure.tight_layout()
@@ -661,7 +658,6 @@ def main() -> None:
             "detected": sum(row["detected"] for row in scoped_folds),
             "episodes": sum(row["episodes"] for row in scoped_folds),
             "false_alarms": sum(row["false_alarms"] for row in scoped_folds),
-            # 25 held-out fold x seed cells: the deployment-relevant spread.
             "event_recall": mean_sd(series(scoped_cells, "event_recall")),
             "within_1s_rate": mean_sd(series(scoped_cells, "within_1s_rate")),
             "false_alarm_rate": mean_sd(series(scoped_cells, "false_alarm_rate")),
@@ -687,8 +683,7 @@ def main() -> None:
         "Drowsiness uses the primary `"
         f"{PRIMARY_PROTOCOL}` protocol. Distraction uses the F6 gated model on "
         "events with at least one camera-observable frame (mixed events "
-        "included). CNN distraction rates are mean ± sample SD across the 25 "
-        "held-out fold×seed cells; counts are seed 42.",
+        "included).",
         "",
         "## Drowsiness — CNN",
         "",
@@ -760,11 +755,8 @@ def main() -> None:
         "scored on the same events; its rates are mean ± sample SD across the "
         "five folds.",
         "",
-        f"CNN distraction threshold: {scoped_threshold:.2f} (mean over folds "
-        "and seeds), selected for each fold without its test drivers.",
-        "CNN distraction counts and per-fold detail are seed 42; its rate "
-        "intervals are mean ± sample SD across the 25 held-out "
-        "fold×seed cells.",
+        f"CNN distraction threshold: {scoped_threshold:.2f} (mean over folds), "
+        "selected for each fold without its test drivers.",
         "",
         "## Per-fold detail (CNN)",
         "",

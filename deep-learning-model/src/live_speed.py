@@ -13,9 +13,8 @@ program that is too slow falls behind and the delay is measured.
 * latency: from the arrival of a decision frame until its work is finished.
 * lag: how late a frame was picked up because earlier frames took too long.
 
-The CPU load and memory of the three programs at 3 frames per second come from
-separate runs (``--parts cost``), saved under ``cost``.  These runs draw no window,
-so that all three do the same kind of work.
+The CPU load and memory come from separate runs (``--parts cost``), saved under
+``cost``.  These runs draw no window, so that all programs do the same kind of work.
 
 * CPU load: CPU time of all threads / elapsed time, in % of one core.  It includes
   decoding the video.  ``as_run`` is the program as it is.  In ``no_idle_wait`` the
@@ -62,7 +61,7 @@ SYSTEMS = {
     "hybrid_saving_video": ("venv-dl", SRC / "hybrid_realtime.py",
                             ["--device", "cpu"]),
 }
-COST_SYSTEMS = ("cnn", "rules_3fps", "hybrid_3fps")
+COST_SYSTEMS = ("cnn", "rules", "rules_3fps", "hybrid", "hybrid_3fps")
 COST_FRAMES = 480  # 16 seconds per run, WARMUP included
 NO_IDLE_WAIT = {"KMP_BLOCKTIME": "0", "OMP_WAIT_POLICY": "PASSIVE"}
 COST_MODES = {"as_run": ({}, 1), "no_idle_wait": (NO_IDLE_WAIT, 3)}  # settings, runs

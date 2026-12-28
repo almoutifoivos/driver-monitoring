@@ -439,14 +439,14 @@ def plot_event_numbers(data: dict) -> None:
     ]
     header = [
         "Event", "Event recall\n(mean ± SD)",
-        "Within 1 s\n(mean ± SD)", "False alarms\n(mean ± SD)",
+        "Within 1 s\n(mean ± SD)", "Alert periods with a\nfalse alarm (mean ± SD)",
     ]
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
     figure, axis = plt.subplots(figsize=(12.2, 3.6), facecolor="white")
     axis.set_axis_off()
     table = axis.table(
         cellText=body, colLabels=header, cellLoc="center",
-        colWidths=[0.37, 0.21, 0.21, 0.21],
+        colWidths=[0.34, 0.20, 0.20, 0.26],
         bbox=[0.01, 0.04, 0.98, 0.90],
     )
     _style_table(table, fontsize=10.2)
@@ -489,21 +489,22 @@ def plot_frame_matrix(data: dict) -> None:
 
 
 def plot_event_matrix(data: dict) -> None:
-    # Every matrix: alert first, then drowsy, then yawning (stored drowsy,
-    # yawning, alert) / distracted.
-    order = [2, 0, 1]
-    state_matrix = np.asarray(
-        data["drowsiness"]["event_matrix"], dtype=np.int64)[order][:, order]
-    dist_matrix = np.asarray(data["distraction"]["event_matrix"], dtype=np.int64)[::-1, ::-1]
-    rows_state = ["Alert episode", "Drowsy event", "Yawning event"]
-    cols_state = ["Predicted\nalert", "Predicted\ndrowsy", "Predicted\nyawning"]
-    rows_dist = ["Alert episode", "Distracted event"]
-    cols_dist = ["Predicted\nalert", "Predicted\ndistracted"]
-
-    figure, axes = plt.subplots(1, 2, figsize=(12.4, 5.2),
-                               gridspec_kw={"width_ratios": [1.25, 1.0]})
-    draw_matrix(axes[0], state_matrix, rows_state, cols_state, "Drowsiness")
-    draw_matrix(axes[1], dist_matrix, rows_dist, cols_dist, "Distraction")
+    # One matrix per alarm, alert first, as in the CNN and hybrid figures.
+    drowsy, dist = data["drowsiness"]["pooled"], data["distraction"]["pooled"]
+    counts = {
+        "Drowsy": (drowsy["event_drowsy_events"], drowsy["event_drowsy_detected"],
+                   drowsy["event_alert_episodes"], drowsy["event_false_alarms_drowsy"]),
+        "Yawning": (drowsy["event_yawning_events"], drowsy["event_yawning_detected"],
+                    drowsy["event_alert_episodes"], drowsy["event_false_alarms_yawning"]),
+        "Distracted": (dist["scoped_events"], dist["detected"],
+                       dist["alert_episodes"], dist["false_alarms"]),
+    }
+    figure, axes = plt.subplots(1, 3, figsize=(15.0, 5.0))
+    for axis, (alarm, (events, detected, episodes, false)) in zip(axes, counts.items()):
+        matrix = np.asarray([[episodes - false, false], [events - detected, detected]],
+                            dtype=np.int64)
+        draw_matrix(axis, matrix, ["Alert\nperiod", f"{alarm}\nevent"],
+                    ["No alarm", "Alarm"], alarm)
     figure.suptitle(
         "EAR/MAR system - Event Level",
         fontsize=15.5, fontweight="bold", y=1.02,
