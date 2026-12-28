@@ -1,0 +1,112 @@
+{
+  "format": "rule_head_pose_v1",
+  "model": "rule_head_pose_perfold",
+  "rule": "head turned (yaw or pitch) OR face lost",
+  "protocol": "Per-fold thresholds selected on the non-test drivers only; written before the fold's test drivers were scored.",
+  "criteria": {
+    "objective": "max event recall, then frame macro-F1",
+    "event_fa_budget": 0.3,
+    "events": "visible and mixed"
+  },
+  "folds": {
+    "1": {
+      "test_drivers": [
+        "gA_1",
+        "gF_23"
+      ],
+      "params": {
+        "yaw_threshold": 40.0,
+        "pitch_threshold": 20.0,
+        "pose_dwell_s": 0.75,
+        "pose_hold_s": 0.35
+      },
+      "selection": {
+        "event_recall": 0.34651898734177217,
+        "event_false_alarm_rate": 0.2894736842105263,
+        "macro_f1": 0.40616446549403407,
+        "recall": 0.12446717817561807,
+        "fpr": 0.1102821170435999
+      }
+    },
+    "2": {
+      "test_drivers": [
+        "gC_13",
+        "gC_14",
+        "gZ_33"
+      ],
+      "params": {
+        "yaw_threshold": 40.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.35,
+        "pose_hold_s": 0.0
+      },
+      "selection": {
+        "event_recall": 0.5027422303473492,
+        "event_false_alarm_rate": 0.29867674858223064,
+        "macro_f1": 0.4378417298209559,
+        "recall": 0.16615739797650575,
+        "fpr": 0.10978659553184394
+      }
+    },
+    "3": {
+      "test_drivers": [
+        "gB_10",
+        "gB_7",
+        "gE_29"
+      ],
+      "params": {
+        "yaw_threshold": 40.0,
+        "pitch_threshold": 30.0,
+        "pose_dwell_s": 0.5,
+        "pose_hold_s": 0.35
+      },
+      "selection": {
+        "event_recall": 0.3611111111111111,
+        "event_false_alarm_rate": 0.29838709677419356,
+        "macro_f1": 0.4027676951735047,
+        "recall": 0.12173742395499444,
+        "fpr": 0.11622182909006999
+      }
+    },
+    "4": {
+      "test_drivers": [
+        "gB_9",
+        "gE_28",
+        "gZ_36"
+      ],
+      "params": {
+        "yaw_threshold": 40.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.5,
+        "pose_hold_s": 0.35
+      },
+      "selection": {
+        "event_recall": 0.38317757009345793,
+        "event_false_alarm_rate": 0.28095238095238095,
+        "macro_f1": 0.41689310073252905,
+        "recall": 0.12833486660533577,
+        "fpr": 0.09974596533173939
+      }
+    },
+    "5": {
+      "test_drivers": [
+        "gA_5",
+        "gB_6",
+        "gZ_37"
+      ],
+      "params": {
+        "yaw_threshold": 40.0,
+        "pitch_threshold": 25.0,
+        "pose_dwell_s": 0.5,
+        "pose_hold_s": 0.35
+      },
+      "selection": {
+        "event_recall": 0.4094488188976378,
+        "event_false_alarm_rate": 0.29821717990275526,
+        "macro_f1": 0.41710381349478254,
+        "recall": 0.1412582990831489,
+        "fpr": 0.11348987108655617
+      }
+    }
+  }
+}

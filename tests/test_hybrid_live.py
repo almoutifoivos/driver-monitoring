@@ -91,6 +91,36 @@ class RuleSyncTests(unittest.TestCase):
             self.assertTrue(set(DISTRACTION_LIVE_RULE_FEATURES) <= set(
                 document["heads"]["distracted"]["rule_expert"]["features"]))
 
+    def test_distraction_has_a_fixed_weight(self) -> None:
+        """Only drowsy and yawning have a learned gate."""
+        for path in (common.CONFIG_PATH, common.HYBRID_DIR / "deploy_config.json"):
+            document = json.loads(Path(path).read_text(encoding="utf-8"))
+            for fold, fold_doc in document["rgh"]["folds"].items():
+                with self.subTest(config=Path(path).name, fold=fold):
+                    heads = fold_doc["heads"]
+                    self.assertEqual(heads["distracted"]["gate"]["features"], [])
+                    self.assertTrue(
+                        0.0 < heads["distracted"]["gate"]["cnn_weight"] < 1.0)
+                    for head in ("drowsy", "yawning"):
+                        self.assertTrue(heads[head]["gate"]["features"])
+
+    def test_distraction_rule_expert_uses_head_pose_only(self) -> None:
+        for fold in FOLDS:
+            names = CONFIG.rgh_spec(fold).heads["distracted"].rule_expert.features
+            self.assertEqual([
+                name for name in names
+                if any(part in name for part in ("mar_", "mouth", "ear_", "gaze"))
+                or name in ("ear", "mar")], [])
+            scores = [
+                [output.heads["distracted"]["p_final"] for output in drive(
+                    HybridSystem(CONFIG, fold, fps=FPS), 0, 300,
+                    cnn=cnn_scores(), **signals)]
+                for signals in ({}, {"mar": 0.9}, {"ear": 0.05},
+                                {"gaze_x": 0.4, "gaze_y": 0.4}, {"yaw": 60.0})]
+            for other in scores[1:4]:
+                self.assertEqual(scores[0], other)
+            self.assertNotEqual(scores[0], scores[4])  # the head still counts
+
     def test_changed_live_rules_are_refused(self) -> None:
         document = copy.deepcopy(CONFIG.document)
         document["rgh"]["folds"]["4"]["live_rule_params"]["yaw_threshold"] += 5.0

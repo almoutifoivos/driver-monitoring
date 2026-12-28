@@ -9,7 +9,7 @@ Writes to ``outputs/final_report/realtime/``:
 * ``realtime_2_vs_3_samples.png``  2 and 3 samples in a row for every alarm
 * ``realtime_confusion_events.png``  events and alert periods, all systems
 * ``realtime_confusion_decisions.png``  every decision, all systems
-* ``realtime_speed.png``       FPS and latency from ``live_speed.py``
+* ``realtime_speed.png``       FPS, latency, CPU load and memory from ``live_speed.py``
 
 Run from ``deep-learning-model``::
 
@@ -61,13 +61,17 @@ def found(row: dict) -> str:
 
 def draw(name: str, title: str, header: list[str],
          rows: list[list[str]], widths: list[float],
-         bold: set[tuple[int, int]], height: float = 5.9) -> None:
+         bold: set[tuple[int, int]], height: float = 5.9, note: str = "") -> None:
     plt.rcParams.update({"font.family": "DejaVu Sans"})
     figure = plt.figure(figsize=(12.5, height), facecolor="white")
     figure.text(0.5, 1 - 0.3 / height, title, ha="center", fontsize=14, fontweight="bold",
                 color="#1f2d3d")
-    axis = figure.add_axes([0.02, 0.3 / height, 0.96, 1 - 0.83 / height])
+    bottom = 0.3 + (0.2 * (note.count("\n") + 1) if note else 0)
+    axis = figure.add_axes([0.02, bottom / height, 0.96, 1 - (bottom + 0.53) / height])
     fill_table(axis, header, rows, widths, bold)
+    if note:
+        figure.text(0.02, (bottom - 0.1) / height, note, ha="left", va="top",
+                    fontsize=9, color="#444444", linespacing=1.4)
     figure.savefig(OUT_DIR / name, dpi=220, facecolor="white")
     plt.close(figure)
     print(f"Wrote {OUT_DIR / name}")
@@ -124,21 +128,36 @@ def draw_sections(name: str, title: str, sections: list[tuple]) -> None:
 
 def draw_speed() -> None:
     document = json.loads(SPEED.read_text(encoding="utf-8"))
-    labels = {"cnn": "CNN", "rules": "EAR/MAR system (with window)", "hybrid": "Hybrid"}
+    # All rows are timed at 3 FPS.  The detection figures use the EAR/MAR system
+    # and the hybrid with rules on every frame (``rules`` and ``hybrid``).
+    labels = {"cnn": "CNN at 3 FPS",
+              "rules_3fps": "EAR/MAR system at 3 FPS",
+              "hybrid_3fps": "Hybrid at 3 FPS"}
     rows = []
     for system, label in labels.items():
         value = document["systems"][system]
-        latency = value["latency_decision_frame"]
+        latency, cost = value["latency_decision_frame"], value["cost"]
         rows.append([
             label, f"{value['max_fps']:.0f}",
             f"{value['busy_per_frame']['mean_ms']:.1f}",
             f"{latency['p50_ms']:.0f}", f"{latency['p95_ms']:.0f}",
             f"{latency['max_ms']:.0f}",
+            f"{cost['cpu_percent_as_run']:.0f}%",
+            f"{cost['cpu_percent_no_idle_wait']:.0f}%", f"{cost['memory_mb']:.0f}",
         ])
-    draw("realtime_speed.png", "CNN, EAR/MAR system and Hybrid - Speed (Real-time, CPU: AMD Ryzen 5 5600, no GPU)",
+    draw("realtime_speed.png", "CNN, EAR/MAR system and Hybrid - Speed and Cost "
+         "(Real-time, CPU: AMD Ryzen 5 5600, no GPU)",
          ["System", "Maximum\nFPS", "Mean time per\nframe (ms)",
-          "Latency (ms)\nmedian", "Latency (ms)\n95%", "Latency (ms)\nmaximum"],
-         rows, [0.30, 0.14, 0.14, 0.14, 0.14, 0.14], set(), height=2.8)
+          "Latency (ms)\nmedian", "Latency (ms)\n95%", "Latency (ms)\nmaximum",
+          "CPU load\nas run", "CPU load, no\nidle waiting", "Memory\n(MB)"],
+         rows, [0.21, 0.09, 0.12, 0.105, 0.105, 0.105, 0.085, 0.105, 0.075], set(),
+         height=3.5,
+         note="FPS and latency: the EAR/MAR system also draws its window. CPU load and "
+              "memory: separate runs without a window, video decoding included.\n"
+              "CPU load is in % of one core (100% = one full core). No idle waiting: the "
+              "PyTorch threads sleep between decisions instead of spinning.\n"
+              "The EAR/MAR system does not use PyTorch: its two CPU loads differ only by "
+              "variation between runs (up to about 10 points).")
 
 
 def draw_confusion(name: str, title: str, columns: list[tuple], width: float) -> None:

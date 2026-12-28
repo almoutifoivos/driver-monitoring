@@ -9,10 +9,9 @@ Outputs (under ``deep-learning-model/experiments/hybrid/rgh/features/``):
 * ``distraction_rule.npz``: native-rate yaw/pitch/dwell/velocity/geometry and
   iris/gaze features sampled at every distraction/gaze manifest row
   (thresholds are global and identical across folds).
-* ``distraction_live_rule_fold{k}.npz``: pose, mouth and combined alarms of the
-  live rule system (``hybrid.rule_live.RuleBasedSystem``) at the same rows,
-  plus ``reported``, its distraction output, which is the one reported for the
-  rule-based system.
+* ``distraction_live_rule_fold{k}.npz``: head-turn cue and distraction output of
+  the live rule system (``hybrid.rule_live.RuleBasedSystem``) at the same rows,
+  plus ``reported``, the same output as reported for the EAR/MAR system.
 
 Every feature is causal: the native stream is replayed frame by frame in order
 and only current/past values enter the rolling windows, dwell timers, baseline

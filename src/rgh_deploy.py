@@ -375,7 +375,7 @@ def main() -> None:
     fold_docs = document["rgh"]["folds"]
     l2_by_head = {}
     steps_by_head = {}
-    for head in ("drowsy", "yawning", "distracted"):
+    for head in ("drowsy", "yawning"):
         l2_values = []
         step_values = []
         for fold_doc in fold_docs.values():
@@ -427,21 +427,14 @@ def main() -> None:
         deploy_heads[head]["decoder"] = None
 
     # Distraction head.
-    dist_cnn_base = rs.build_cnn_base_features(dist_data)
     dist_cal = rs.fit_cnn_calibration(dist_data)
     dist_p_cnn = common.apply_cnn_calibration_numpy(dist_cal, dist_data.score)
     dist_rule = fit_deploy_rule(dist_data)
-    dist_gate_feats = rs.build_gate_features(
-        dist_data, dist_cnn_base, p_cnn=dist_p_cnn,
-        p_rule=dist_rule["p_rule"], rule_valid=dist_data.rule_valid,
-    )
-    dist_gate = train_deploy_gate(
-        dist_data, dist_gate_feats, gate_feature_names_for("distracted"),
-        p_cnn=dist_p_cnn, p_rule=dist_rule["p_rule"],
-        l2=l2_by_head["distracted"], steps=steps_by_head["distracted"],
+    dist_gate = rs.fit_fixed_weight_gate(
+        dist_data, p_cnn=dist_p_cnn, p_rule=dist_rule["p_rule"]
     )
     _, _, dist_p_final = common.gate_arrays_from_model(
-        dist_gate, dist_gate_feats, p_cnn=dist_p_cnn,
+        dist_gate, {}, p_cnn=dist_p_cnn,
         p_rule=dist_rule["p_rule"], rule_valid=dist_data.rule_valid,
     )
     deploy_arms["distracted"] = {
@@ -461,11 +454,16 @@ def main() -> None:
     deploy_heads["drowsy"]["decoder"] = state_tuning["drowsy"].to_dict()
     deploy_heads["yawning"]["decoder"] = state_tuning["yawning"].to_dict()
 
-    dist_tuning = rs.tune_distraction_decoder(
-        dist_data.rows, dist_data.sessions, dist_data.frame_indices,
-        dist_p_final, aux=aux,
+    dist_decoder = rs.tune_capped_distraction_decoder(
+        dist_data, dist_p_final, aux=aux,
+        max_false_alarm_rate=rs.cnn_false_alarm_limit(dist_data, aux),
     )
-    deploy_heads["distracted"]["decoder"] = dist_tuning["params"].to_dict()
+    dist_metrics = common.distraction_metrics_from_arrays(
+        dist_data.rows, rs.apply_decoder_offline(
+            dist_p_final, dist_data.sessions, dist_data.frame_indices, dist_decoder
+        ), aux,
+    )
+    deploy_heads["distracted"]["decoder"] = dist_decoder.to_dict()
 
     deploy_document = {
         key: value for key, value in document.items() if key not in ("rgh", "rgh_deployment")
@@ -513,7 +511,9 @@ def main() -> None:
     print(
         f"Deployment inner-style diagnostics (all-driver OOF, not held-out): "
         f"drowsy macroF1={state_tuning['inner_metrics']['macro_f1']:.3f} "
-        f"distraction recall={dist_tuning['inner_metrics']['event_recall']:.3f}"
+        f"distraction recall={dist_metrics['event_recall']:.3f} "
+        f"FA={dist_metrics['event_false_alarm_rate']:.3f} "
+        f"CNN weight={dist_gate['cnn_weight']:.2f}"
     )
 
 

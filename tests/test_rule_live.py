@@ -26,7 +26,7 @@ MANIFEST = (
     ROOT / "deep-learning-model" / "experiments" / "whole_frame_multilabel"
     / "manifest.csv"
 )
-PREDICTIONS = OUTPUTS / "distraction" / "pose_mouth_predictions.csv"
+PREDICTIONS = OUTPUTS / "distraction" / "head_pose_predictions.csv"
 
 
 def _float(raw: object) -> float:
@@ -80,6 +80,34 @@ class LiveRuleTests(unittest.TestCase):
         self.assertTrue(mouth.update(12.0, 0.8))
         self.assertFalse(mouth.update(12.1, math.nan))
         self.assertFalse(mouth.update(12.2, 0.2))
+
+    def test_mouth_is_not_a_distraction_cue(self) -> None:
+        for fold in range(1, 6):
+            system = RuleBasedSystem(fold, fps=30.0)
+            earlier_rule = RuleBasedSystem(fold, fps=30.0, mouth_cue=True)
+            self.assertFalse(any("mouth" in name for name in system.params))
+            ours, theirs = [], []
+            for index in range(600):  # neutral for 15 s, then a talking mouth
+                mar = 0.05 if index < 450 or index % 10 < 5 else 0.5
+                signals = dict(face_found=True, ear=0.3, mar=mar, yaw=0.0, pitch=0.0)
+                ours.append(system.update(index / 30, **signals))
+                theirs.append(earlier_rule.update(index / 30, **signals))
+            self.assertFalse(any(o.distracted or o.mouth_active for o in ours))
+            self.assertTrue(any(o.mouth_active for o in theirs))
+            # The mouth still drives the yawning branch in the same way.
+            self.assertEqual([(o.state, o.p_yawning) for o in ours],
+                             [(o.state, o.p_yawning) for o in theirs])
+
+    def test_short_glance_does_not_linger_at_3fps(self) -> None:
+        for fold in range(1, 6):
+            system = RuleBasedSystem(fold, fps=30.0, sample_every=10)
+            wait = system.params["pose_dwell_s"] + system.params["pose_hold_s"]
+            outputs = [system.update(i / 3, face_found=True, ear=0.3, mar=0.05,
+                                     yaw=80.0 if i == 30 else 0.0, pitch=0.0)
+                       for i in range(60)]
+            late = [output.distracted for i, output in enumerate(outputs)
+                    if (i - 30) / 3 > wait + 1 / 3]
+            self.assertFalse(any(late))
 
     def test_face_loss_is_distraction(self) -> None:
         system = RuleBasedSystem(4, fps=30.0)

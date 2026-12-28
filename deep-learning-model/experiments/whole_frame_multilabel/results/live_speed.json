@@ -11,100 +11,213 @@
       "seconds": 60.0,
       "busy_per_frame": {
         "n": 1756,
-        "mean_ms": 5.1,
-        "p50_ms": 2.14,
-        "p95_ms": 31.18,
-        "p99_ms": 32.57,
-        "max_ms": 49.54
+        "mean_ms": 4.54,
+        "p50_ms": 2.01,
+        "p95_ms": 25.99,
+        "p99_ms": 31.5,
+        "max_ms": 37.07
       },
-      "max_fps": 196.1,
+      "max_fps": 220.3,
       "latency_decision_frame": {
         "n": 176,
-        "mean_ms": 29.79,
-        "p50_ms": 29.47,
-        "p95_ms": 31.54,
-        "p99_ms": 41.51,
-        "max_ms": 48.01
+        "mean_ms": 25.54,
+        "p50_ms": 24.38,
+        "p95_ms": 30.08,
+        "p99_ms": 33.7,
+        "max_ms": 35.06
       },
-      "frames_picked_up_late": 6,
-      "max_lag_ms": 16.8,
+      "frames_picked_up_late": 3,
+      "max_lag_ms": 3.6,
       "lag_at_end_ms": 0.0,
-      "first_frame_ms": 70.5
+      "first_frame_ms": 61.5,
+      "cost": {
+        "cpu_percent_as_run": 381.9,
+        "cpu_percent_as_run_runs": [
+          381.9
+        ],
+        "cpu_percent_no_idle_wait": 72.4,
+        "cpu_percent_no_idle_wait_runs": [
+          72.4,
+          65.0,
+          75.0
+        ],
+        "memory_mb": 568.0,
+        "memory_mb_runs": [
+          568.4,
+          567.5,
+          567.8,
+          568.3
+        ],
+        "seconds_per_run": 15.1,
+        "window": false
+      }
     },
     "rules": {
       "frames": 1756,
       "seconds": 60.0,
       "busy_per_frame": {
         "n": 1756,
-        "mean_ms": 12.89,
-        "p50_ms": 12.72,
-        "p95_ms": 14.83,
-        "p99_ms": 16.67,
-        "max_ms": 19.63
+        "mean_ms": 11.82,
+        "p50_ms": 11.55,
+        "p95_ms": 13.23,
+        "p99_ms": 14.52,
+        "max_ms": 17.6
       },
-      "max_fps": 77.6,
+      "max_fps": 84.6,
       "latency_decision_frame": {
         "n": 176,
-        "mean_ms": 11.73,
-        "p50_ms": 11.54,
-        "p95_ms": 13.56,
-        "p99_ms": 15.0,
-        "max_ms": 16.78
+        "mean_ms": 10.87,
+        "p50_ms": 10.71,
+        "p95_ms": 12.07,
+        "p99_ms": 13.41,
+        "max_ms": 13.44
       },
       "frames_picked_up_late": 0,
       "max_lag_ms": 0.0,
       "lag_at_end_ms": 0.0,
-      "first_frame_ms": 111.1
+      "first_frame_ms": 60.0
+    },
+    "rules_3fps": {
+      "frames": 1756,
+      "seconds": 60.0,
+      "busy_per_frame": {
+        "n": 1756,
+        "mean_ms": 3.91,
+        "p50_ms": 3.0,
+        "p95_ms": 12.12,
+        "p99_ms": 12.74,
+        "max_ms": 13.69
+      },
+      "max_fps": 255.8,
+      "latency_decision_frame": {
+        "n": 176,
+        "mean_ms": 10.58,
+        "p50_ms": 10.5,
+        "p95_ms": 11.53,
+        "p99_ms": 11.93,
+        "max_ms": 12.17
+      },
+      "frames_picked_up_late": 0,
+      "max_lag_ms": 0.0,
+      "lag_at_end_ms": 0.0,
+      "first_frame_ms": 58.8,
+      "cost": {
+        "cpu_percent_as_run": 45.5,
+        "cpu_percent_as_run_runs": [
+          45.5
+        ],
+        "cpu_percent_no_idle_wait": 55.6,
+        "cpu_percent_no_idle_wait_runs": [
+          52.1,
+          56.1,
+          55.6
+        ],
+        "memory_mb": 233.0,
+        "memory_mb_runs": [
+          232.8,
+          233.3,
+          232.3,
+          233.2
+        ],
+        "seconds_per_run": 15.1,
+        "window": false
+      }
     },
     "hybrid": {
       "frames": 1756,
       "seconds": 60.0,
       "busy_per_frame": {
         "n": 1756,
-        "mean_ms": 16.5,
-        "p50_ms": 14.27,
-        "p95_ms": 37.41,
-        "p99_ms": 42.97,
-        "max_ms": 64.38
+        "mean_ms": 14.17,
+        "p50_ms": 12.39,
+        "p95_ms": 29.39,
+        "p99_ms": 35.73,
+        "max_ms": 42.85
       },
-      "max_fps": 60.6,
+      "max_fps": 70.6,
       "latency_decision_frame": {
         "n": 176,
-        "mean_ms": 36.16,
-        "p50_ms": 35.59,
-        "p95_ms": 46.09,
-        "p99_ms": 58.6,
-        "max_ms": 62.64
+        "mean_ms": 29.26,
+        "p50_ms": 27.89,
+        "p95_ms": 34.94,
+        "p99_ms": 40.22,
+        "max_ms": 40.93
       },
-      "frames_picked_up_late": 158,
-      "max_lag_ms": 31.8,
+      "frames_picked_up_late": 24,
+      "max_lag_ms": 9.8,
       "lag_at_end_ms": 0.0,
-      "first_frame_ms": 67.3
+      "first_frame_ms": 61.5
+    },
+    "hybrid_3fps": {
+      "frames": 1756,
+      "seconds": 60.0,
+      "busy_per_frame": {
+        "n": 1756,
+        "mean_ms": 4.71,
+        "p50_ms": 2.01,
+        "p95_ms": 27.52,
+        "p99_ms": 33.54,
+        "max_ms": 37.6
+      },
+      "max_fps": 212.3,
+      "latency_decision_frame": {
+        "n": 176,
+        "mean_ms": 27.3,
+        "p50_ms": 25.95,
+        "p95_ms": 32.24,
+        "p99_ms": 33.64,
+        "max_ms": 35.74
+      },
+      "frames_picked_up_late": 5,
+      "max_lag_ms": 4.2,
+      "lag_at_end_ms": 0.0,
+      "first_frame_ms": 61.7,
+      "cost": {
+        "cpu_percent_as_run": 381.7,
+        "cpu_percent_as_run_runs": [
+          381.7
+        ],
+        "cpu_percent_no_idle_wait": 71.3,
+        "cpu_percent_no_idle_wait_runs": [
+          71.7,
+          71.3,
+          69.6
+        ],
+        "memory_mb": 578.6,
+        "memory_mb_runs": [
+          579.3,
+          578.5,
+          578.8,
+          578.3
+        ],
+        "seconds_per_run": 15.1,
+        "window": false
+      }
     },
     "hybrid_saving_video": {
       "frames": 1756,
       "seconds": 60.0,
       "busy_per_frame": {
         "n": 1756,
-        "mean_ms": 21.68,
-        "p50_ms": 19.89,
-        "p95_ms": 42.79,
-        "p99_ms": 45.97,
-        "max_ms": 61.64
+        "mean_ms": 19.23,
+        "p50_ms": 17.75,
+        "p95_ms": 34.22,
+        "p99_ms": 41.48,
+        "max_ms": 48.99
       },
-      "max_fps": 46.1,
+      "max_fps": 52.0,
       "latency_decision_frame": {
         "n": 176,
-        "mean_ms": 41.41,
-        "p50_ms": 41.05,
-        "p95_ms": 45.19,
-        "p99_ms": 58.25,
-        "max_ms": 58.37
+        "mean_ms": 34.33,
+        "p50_ms": 32.67,
+        "p95_ms": 40.67,
+        "p99_ms": 43.59,
+        "max_ms": 46.86
       },
-      "frames_picked_up_late": 195,
-      "max_lag_ms": 27.5,
+      "frames_picked_up_late": 84,
+      "max_lag_ms": 15.3,
       "lag_at_end_ms": 0.0,
-      "first_frame_ms": 100.4
+      "first_frame_ms": 94.8
     }
   }
 }

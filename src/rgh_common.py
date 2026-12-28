@@ -155,7 +155,11 @@ def gate_arrays_from_model(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (gate g, fused logit before final cal, p_final) arrays."""
     names = [str(name) for name in model["features"]]
-    X = np.column_stack([np.asarray(gate_features[name], dtype=np.float64) for name in names])
+    # A gate without inputs is one fixed CNN weight (the distraction head).
+    X = (
+        np.column_stack([np.asarray(gate_features[name], dtype=np.float64) for name in names])
+        if names else np.zeros((len(p_cnn), 0), dtype=np.float64)
+    )
     mean = np.asarray(model["mean"], dtype=np.float64)
     scale = np.asarray(model["scale"], dtype=np.float64)
     weights = np.asarray(model["weights"], dtype=np.float64)

@@ -16,3 +16,4 @@ pandas>=2.0
 
 # Optional: on Python <=3.13 with an NVIDIA GPU, install the CUDA build instead:
 #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+psutil>=7.0  # memory in live_speed.py

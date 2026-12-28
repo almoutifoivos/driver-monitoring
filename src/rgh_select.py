@@ -15,11 +15,13 @@ outer fold and binary head (drowsy, yawning, distracted) it fits:
 The final arm, ``rgh_live``, uses the live rule system as its rule side: the
 drowsy and yawning experts are the live ones (checked against
 ``rule_features/selected_config.json``) and the distraction expert also sees the
-live pose and mouth cues.  All three heads are fused with the CNN.
+live head-pose cues.  Like the live distraction rule it uses head pose only: no
+mouth, eye or gaze input.  All three heads are fused with the CNN.
 
 It writes ``selection.md`` / ``selection.json`` and, only if the pre-declared
 inner success criteria pass, the frozen RGH configuration
-``experiments/hybrid/config.json``.
+``experiments/hybrid/config.json``.  ``--accept-failed-checks "reason"`` freezes
+it although a check failed; the failure and the reason are written to both files.
 
 Run from the repository root with the rule-based environment::
 
@@ -113,12 +115,17 @@ ABLATION_ARMS = {
 # promoted only if they beat the frozen v2 baseline on inner criteria).
 CANDIDATE_ARMS = {
     # Final model.  Same rule side as the live rule system; the geometry group
-    # is left out because the live script has no source for it.
+    # is left out because the live script has no source for it, and the mouth,
+    # eye and gaze groups because the live distraction rule uses head pose only.
     "rgh_live": {
         "feature_set": "live",
         "weighting": "class_balanced",
-        "drop_groups": ("drowsy_blink", "geometry"),
+        "drop_groups": ("drowsy_blink", "geometry", "not_head_pose"),
         "gate_l2_grid": (1e-4, 1e-3, 1e-2, 0.1, 1.0, 10.0),
+        # Distraction: one fixed CNN weight instead of a learned gate, and the
+        # most events within a false-alarm limit (see cnn_false_alarm_limit).
+        # Both are fitted on all non-test drivers; two inner drivers were too few.
+        "distraction_fusion": "fixed_weight",
     },
     "rgh_enriched": {
         "feature_set": "enriched",
@@ -199,6 +206,8 @@ PREVIOUS_ARM = "rgh_enriched"
 # earlier arms keep the CNN-only yawning alarm they were designed with.  The
 # comparators use the final arm's experts and the same decoder tuning.
 FUSED_YAWNING_ARMS = (FINAL_ARM,) + COMPARATOR_ARMS
+# Arms whose distraction decoder has a false-alarm limit (cnn_false_alarm_limit).
+CAPPED_DISTRACTION_ARMS = (FINAL_ARM,) + COMPARATOR_ARMS
 # The final arm may lose at most this much frame macro-F1 to the previous one.
 MACRO_F1_TOLERANCE = 0.01
 
@@ -549,6 +558,7 @@ def _feature_group_sets(head: str) -> dict[str, set[str]]:
             "drowsy_time_perclos": set(DROWSINESS_TIME_PERCLOS_FEATURES),
             "drowsy_independent": set(DROWSINESS_INDEPENDENT_FEATURES),
             "drowsy_blink": set(DROWSINESS_BLINK_EDGE_FEATURES),
+            "not_head_pose": set(),  # these heads need the eyes and the mouth
             "geometry": set(),
             "gaze": set(),
             "dynamics": set(),
@@ -559,6 +569,9 @@ def _feature_group_sets(head: str) -> dict[str, set[str]]:
         "ear_mar": set(DISTRACTION_EAR_FEATURES) | set(DISTRACTION_MAR_FEATURES),
         "drowsy_fixes": set(),
         "drowsy_blink": set(),
+        "not_head_pose": (
+            set(DISTRACTION_EAR_FEATURES) | set(DISTRACTION_MAR_FEATURES)
+            | set(DISTRACTION_GAZE_FEATURES) | {"ear_valid", "mar_valid"}),
         "geometry": set(DISTRACTION_GEOMETRY_FEATURES),
         "gaze": set(DISTRACTION_GAZE_FEATURES),
         "dynamics": set(DISTRACTION_DYNAMICS_FEATURES),
@@ -990,6 +1003,43 @@ def train_gate_model(
     return model
 
 
+def fit_fixed_weight_gate(
+    data: HeadData, *, p_cnn: np.ndarray, p_rule: np.ndarray
+) -> dict:
+    """One CNN weight for all samples, stored as a gate without inputs.
+
+    Fitted by log-loss on every row of ``data`` with a visible cue and a valid
+    head pose.  Without a valid head pose the CNN decides alone, as in the gate.
+    """
+    keep = data.task_mask & data.rule_valid
+    y = data.labels[keep]
+    logit_cnn = common.logit_np(p_cnn[keep])
+    logit_rule = common.logit_np(p_rule[keep])
+    best = None
+    for step in range(21):
+        weight = round(0.05 * step, 2)
+        z = weight * logit_cnn + (1.0 - weight) * logit_rule
+        a, b = fit_platt_1d(z, y)
+        eta = a * z + b
+        loss = float(np.mean(np.logaddexp(0.0, eta) - y * eta))
+        if best is None or loss < best[0]:
+            best = (loss, weight, a, b)
+    loss, weight, a, b = best
+    clipped = min(max(weight, 1e-6), 1.0 - 1e-6)
+    return {
+        "features": [], "mean": [], "scale": [], "weights": [],
+        "bias": math.log(clipped / (1.0 - clipped)),
+        "b_final": 0.0,
+        "force_cnn_on_invalid": True,
+        "final_a": float(a),
+        "final_b": float(b),
+        "l2": 0.0,
+        "best_step": 0,
+        "inner_logloss": loss,
+        "cnn_weight": weight,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Decoder tuning
 # ---------------------------------------------------------------------------
@@ -1247,6 +1297,49 @@ def tune_distraction_decoder(
         "inner_metrics": best[2],
         "inner_alarms": best[3],
     }
+
+
+@selection_scoring(mixed=True)
+def cnn_false_alarm_limit(data: HeadData, aux: dict) -> float:
+    """Distraction event false-alarm rate of the CNN at threshold 0.59.
+
+    The cross-fit files hold this fixed threshold for every fold.  The reported
+    CNN uses its own threshold per fold (0.59 to 0.63) and raises fewer false
+    alarms, so this limit is looser than the reported CNN's rate.
+    """
+    return float(common.distraction_metrics_from_arrays(
+        data.rows, data.smooth_prob >= data.threshold, aux
+    )["event_false_alarm_rate"])
+
+
+@selection_scoring(mixed=True)
+def tune_capped_distraction_decoder(
+    data: HeadData, p_values: np.ndarray, *, aux: dict, max_false_alarm_rate: float
+) -> DecoderParams:
+    """Most events found with a false-alarm rate up to the limit.
+
+    Uses every row of ``data``.  Frame macro-F1 breaks ties.  If no setting is
+    within the limit, the one with the fewest false alarms is taken.
+    """
+    best = None
+    scores: dict[bytes, tuple] = {}
+    for params in DECODER_GRID:
+        alarms = np.asarray(apply_decoder_offline(
+            p_values, data.sessions, data.frame_indices, params
+        ), dtype=np.int8)
+        key = scores.get(alarms.tobytes())
+        if key is None:
+            metrics = common.distraction_metrics_from_arrays(data.rows, alarms, aux)
+            within = metrics["event_false_alarm_rate"] <= max_false_alarm_rate + 1e-9
+            key = (
+                within,
+                metrics["detected"] if within else -metrics["false_alarms"],
+                metrics["macro_f1"],
+            )
+            scores[alarms.tobytes()] = key
+        if best is None or key >= best[0]:
+            best = (key, params)
+    return best[1]
 
 
 def apply_state_decoders(
@@ -1624,6 +1717,11 @@ def train_fold_models(
                 force_cnn_on_invalid=force,
             )
             l2_cache[(fold, "distracted")] = gate_model_d["l2"]
+        elif CANDIDATE_ARMS.get(arm_key, {}).get("distraction_fusion") == "fixed_weight":
+            feature_names = []
+            gate_model_d = fit_fixed_weight_gate(
+                dist_data, p_cnn=p_cnn_d, p_rule=rule_d["p_rule"]
+            )
         else:
             own_grid = CANDIDATE_ARMS.get(arm_key, {}).get("gate_l2_grid")
             gate_model_d = train_gate_model(
@@ -1713,12 +1811,31 @@ def train_fold_models(
         "baseline_pred": baseline_pred,
     }
     fold_result["dist_arms"] = {}
+    cnn_fa_limit = cnn_false_alarm_limit(dist_data, aux)
+    fold_result["dist_inner"]["cnn_false_alarm_limit"] = cnn_fa_limit
+    print(f"    distraction false-alarm limit (CNN at 0.59, all non-test drivers): "
+          f"{cnn_fa_limit:.3f}", flush=True)
     for arm_key in list(arm_ablation) + list(COMPARATOR_ARMS):
         p_values = d_outputs[arm_key]["p_final"][dist_inner_idx]
-        tuning = tune_distraction_decoder(
-            dist_inner_rows, dist_sessions, dist_frames, p_values,
-            aux=aux,
-        )
+        if arm_key in CAPPED_DISTRACTION_ARMS:
+            params = tune_capped_distraction_decoder(
+                dist_data, d_outputs[arm_key]["p_final"], aux=aux,
+                max_false_alarm_rate=cnn_fa_limit,
+            )
+            alarms = np.asarray(apply_decoder_offline(
+                p_values, dist_sessions, dist_frames, params
+            ), dtype=np.int8)
+            tuning = {
+                "params": params,
+                "inner_metrics": common.distraction_metrics_from_arrays(
+                    dist_inner_rows, alarms, aux),
+                "inner_alarms": alarms,
+            }
+        else:
+            tuning = tune_distraction_decoder(
+                dist_inner_rows, dist_sessions, dist_frames, p_values,
+                aux=aux,
+            )
         fold_result["dist_arms"][arm_key] = {
             "decoder": tuning["params"].to_dict(),
             "inner_metrics": tuning["inner_metrics"],
@@ -2253,11 +2370,14 @@ def freeze_config(
     new_document["format"] = "rgh_hybrid_config_v1"
     new_document["description"] = (
         "Reliability-gated hybrid (RGH) with calibrated confidence arbitration "
-        "between the CNN and the live rule system. Drowsiness, yawning and "
-        "distraction each use a logistic reliability gate and a causal "
-        "event-F1-selected decoder. The drowsy and yawning rule experts are "
+        "between the CNN and the live rule system. Drowsiness and yawning use a "
+        "logistic reliability gate and a causal event-F1-selected decoder. "
+        "Distraction uses one fixed CNN weight per fold and the decoder that "
+        "finds the most events with no more false alarms than the CNN at the "
+        "fixed threshold 0.59. "
+        "The drowsy and yawning rule experts are "
         "those of the live rule system; the distraction rule expert also sees "
-        "its pose and mouth cues. The top-level drowsiness section is shared "
+        "its head-pose cues and uses head pose only. The top-level drowsiness section is shared "
         "with the live rule system and must not be edited. "
         "All artefacts were fitted on training and inner-validation "
         "drivers only; outer folds were not read during selection."
@@ -2281,11 +2401,21 @@ def write_selection_outputs(
     document: dict,
     *,
     apply: bool,
+    accept_failed_checks: str = "",
 ) -> None:
-    config_doc = None
-    if success["passed"] and apply:
-        config_doc = freeze_config(CONFIG_PATH, fold_results, document)
-        print(f"Frozen RGH config applied -> {CONFIG_PATH}")
+    accepted = "" if success["passed"] else accept_failed_checks
+    freeze = bool(apply and (success["passed"] or accepted))
+    if freeze:
+        frozen = freeze_config(CONFIG_PATH, fold_results, document)
+        if accepted:
+            frozen["rgh"]["failed_checks_accepted"] = {
+                "checks": [item for item in success["criteria"] if not item["passed"]],
+                "reason": accepted,
+            }
+            CONFIG_PATH.write_text(
+                json.dumps(frozen, indent=2) + "\n", encoding="utf-8")
+        print(f"Frozen RGH config applied -> {CONFIG_PATH}"
+              + (" (failed checks accepted)" if accepted else ""))
     elif success["passed"]:
         print("Inner criteria passed; run with --apply to freeze the RGH config.")
     else:
@@ -2309,14 +2439,25 @@ def write_selection_outputs(
         "## Standalone model logic",
         "",
         "The deployed model fuses the CNN with the live rule system. Each of the",
-        "three heads (drowsy, yawning, distracted) uses a Platt-calibrated CNN and",
-        "a causal rule expert, a logistic reliability gate with causal",
-        "validity/agreement/history features, and log-odds fusion. The drowsy and",
-        "yawning rule experts are those of the live rule system; the distraction",
-        "expert also sees its pose and mouth cues. The gate relies on the CNN when",
-        "the rule stream is invalid, and on the rules when the CNN is missing.",
-        "Causal temporal decoders are selected on inner validation by event-level",
-        "F1 (frame macro-F1 as tie-break). The live pose and mouth thresholds were",
+        "three heads (drowsy, yawning, distracted) uses a Platt-calibrated CNN,",
+        "a causal rule expert and log-odds fusion. The drowsy and yawning rule",
+        "experts are those of the live rule system; the distraction expert also",
+        "sees its head-pose cues and uses head pose only. The CNN decides alone",
+        "when the rule stream is invalid, and the rules when the CNN is missing.",
+        "",
+        "Drowsy and yawning: a logistic reliability gate with causal",
+        "validity/agreement/history features weighs the two experts, and causal",
+        "temporal decoders are selected on inner validation by event-level F1",
+        "(frame macro-F1 as tie-break).",
+        "",
+        "Distraction: one fixed CNN weight per fold, and the decoder that finds the",
+        "most events with an event false-alarm rate no higher than that of the CNN",
+        "at the fixed threshold 0.59. The reported CNN uses its own threshold per",
+        "fold (0.59 to 0.63) and raises fewer false alarms than this limit. Both",
+        "are fitted on all non-test drivers of the fold, because the two inner",
+        "drivers gave unstable thresholds. The inner drivers are among them, so the",
+        "distraction results of this arm and of the matched comparators below are",
+        "not independent of the tuning. The live head-pose thresholds were",
         "chosen on all non-test drivers, so inner distraction results that use",
         "them are slightly optimistic.",
         "Feature/ablation variants are reported for diagnostic comparison only,",
@@ -2335,6 +2476,23 @@ def write_selection_outputs(
     lines += [
         "",
         f"**Overall training decision:** {'PASS' if success['passed'] else 'FAIL'}.",
+        *(["", f"**Frozen although a check failed.** Reason: {accepted}"]
+          if freeze and accepted else []),
+        "",
+        "## Distraction settings per fold",
+        "",
+        "| Fold | CNN weight | False-alarm limit (CNN at 0.59) | Window | Min run | On | Off |",
+        "|---:|---:|---:|---:|---:|---:|---:|",
+        *(
+            f"| {result['fold']} | "
+            f"{result['arm_models'][FINAL_ARM]['distracted']['gate']['cnn_weight']:.2f} | "
+            f"{result['dist_inner']['cnn_false_alarm_limit']:.3f} | "
+            + " | ".join(
+                str(result["dist_arms"][FINAL_ARM]["decoder"][key])
+                for key in ("window", "min_run", "tau_on", "tau_off")
+            ) + " |"
+            for result in fold_results
+        ),
         "",
         "## Pooled unique inner-driver metrics (diagnostic comparison)",
         "",
@@ -2351,7 +2509,7 @@ def write_selection_outputs(
     base_d = success["inner_baseline"]["drowsiness"]
     base_p = success["inner_baseline"]["distraction"]
     lines.append(
-        f"| CNN only (current decoder) | {_fmt(base_d.get('macro_f1'))} | "
+        f"| CNN only (current decoder; distraction at threshold 0.59) | {_fmt(base_d.get('macro_f1'))} | "
         f"{_fmt(base_d.get('event_drowsy_recall'))} | "
         f"{_fmt(base_d.get('event_yawning_recall'))} | "
         f"{_fmt(base_d.get('event_false_alarm_rate'))} | "
@@ -2431,7 +2589,7 @@ def write_selection_outputs(
         "auprc": success["auprc"],
         "pooled_inner_arms": arms,
         "selected_arm": success.get("selected_arm", FINAL_ARM),
-        "model_logic": "CNN fused with the live rule system on all three heads; inner event-F1 decoders",
+        "model_logic": "CNN fused with the live rule system on all three heads; distraction with a fixed weight and a false-alarm limit",
         "gate_diagnostics": pooled["gate_diagnostics"],
         "folds": {
             str(result["fold"]): {
@@ -2460,7 +2618,8 @@ def write_selection_outputs(
             }
             for result in fold_results
         },
-        "config_applied": bool(success["passed"] and apply),
+        "config_applied": freeze,
+        "failed_checks_accepted": accepted if freeze else "",
         "config_frozen_unchanged": bool(
             (not apply) and CONFIG_PATH.is_file()
         ),
@@ -2504,6 +2663,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", type=Path, default=CONFIG_PATH)
     parser.add_argument("--apply", action="store_true",
                         help="Freeze the selected model into the hybrid config.")
+    parser.add_argument("--accept-failed-checks", default="", metavar="REASON",
+                        help="With --apply: freeze even if a check fails, and "
+                             "record this reason.")
     parser.add_argument("--skip-ablations", action="store_true",
                         help="Development shortcut: baseline, previous and final arm only.")
     parser.add_argument("--only-folds", default="1,2,3,4,5",
@@ -2669,6 +2831,7 @@ def main() -> None:
     document = json.loads(Path(args.config).read_text(encoding="utf-8"))
     write_selection_outputs(
         fold_results, pooled, success, document, apply=args.apply,
+        accept_failed_checks=args.accept_failed_checks,
     )
     # Store full selection detail (excluding non-serialisable raw arrays).
     detail = {

@@ -231,7 +231,11 @@ def run_hybrid_video(item: dict) -> None:
              hybrid_config())
 
 
-def run_hybrid_signals(item: dict) -> None:
+def replay_hybrid_signals(item: dict):
+    """Hybrid on the cached face signals and saved CNN scores of one recording.
+
+    Yields (frame, time, rules found a face, CNN scored a face, output) per sample.
+    """
     from drowsiness_realtime_predict import DEFAULT_CONFIG, load_config
 
     fold = item["fold"]
@@ -247,7 +251,6 @@ def run_hybrid_signals(item: dict) -> None:
            for row in read_csv(decision_path("cnn", item))}
     system = HybridSystem(hybrid_config(), fold,
                           view_gates=card[str(fold)]["gates"])
-    rows = []
     for frame, time_s, found, signals in read_signals(item["signals"]):
         sample = frame % STRIDE == 0
         row = cnn.get(frame) if sample else None
@@ -258,23 +261,26 @@ def run_hybrid_signals(item: dict) -> None:
                 float(row[f"score_{head}"]), float(threshold[head]))
                 for head in HEADS}
         if sample and found:
-            gaze = saved_gaze().get((item["session"], frame))
+            gaze = (item.get("gaze") or saved_gaze()).get((item["session"], frame))
             if gaze is not None:
                 signals.update(gaze_x=gaze[0], gaze_y=gaze[1])
         visible = scores is not None
-        mouth = visible and has_landmarks()[(item["session"], frame)]
+        mouth = visible and (found if item["task"] == "drowsiness"
+                             else has_landmarks()[(item["session"], frame)])
         output = system.update(
             time_s, face_found=found, sample=sample, cnn=scores,
             has_eye=visible, has_mouth=mouth, has_face=visible, **signals)
         if output is not None:
-            rows.append({
-                "frame": frame, "timestamp": round(time_s, 3),
-                "face_found": int(found or visible), "final_state": output.state,
-                "final_distracted": int(output.distracted),
-                **{f"raised_{kind}": int(getattr(output.alarms, kind))
-                   for kind in HEADS},
-            })
-    write_csv(decision_path("hybrid", item), rows)
+            yield frame, time_s, found, visible, output
+
+
+def run_hybrid_signals(item: dict) -> None:
+    write_csv(decision_path("hybrid", item), [{
+        "frame": frame, "timestamp": round(time_s, 3),
+        "face_found": int(found or visible), "final_state": output.state,
+        "final_distracted": int(output.distracted),
+        **{f"raised_{kind}": int(getattr(output.alarms, kind)) for kind in HEADS},
+    } for frame, time_s, found, visible, output in replay_hybrid_signals(item)])
 
 
 def run_hybrid(item: dict) -> None:

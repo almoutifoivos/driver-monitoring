@@ -1166,10 +1166,9 @@ DISTRACTION_RULE_FEATURES = (
     + DISTRACTION_VALIDITY_FEATURES
 )
 # Cues of the live rule system (hybrid.rule_live), added to the extractor output
-# by the hybrid.  They use that system's own per-fold pose and mouth thresholds.
+# by the hybrid.  They use that system's own per-fold head-pose thresholds.
 DISTRACTION_LIVE_RULE_FEATURES = (
     "live_pose_active",
-    "live_mouth_active",
     "live_rule_active",
 )
 

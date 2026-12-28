@@ -4,14 +4,16 @@ Runs the two frozen branches that are reported in the thesis, frame by frame:
 
 * drowsiness: causal EAR/MAR features -> two logistic rule experts -> decoder,
   stepped at the 3 fps rate it was tuned on;
-* distraction: head-pose rule OR mouth-activity rule OR face lost, stepped at
-  the native frame rate.
+* distraction: head-pose rule (yaw and pitch from solvePnP) OR face lost,
+  stepped at the native frame rate.  The mouth is not used.
 
-A yawn also opens the mouth, so the mouth cue is ignored once the yawning alarm
-has lasted ``YAWN_SUPPRESS_AFTER_S``. The delay matters: talking sets off short
-yawning alarms, and ignoring the mouth at once loses far more real detections.
-It was fixed during development, not selected per fold. The reported results use
-the same filter; ``suppress_yawns=False`` turns it off.
+``mouth_cue=True`` gives the earlier distraction rule, head pose OR mouth
+activity, with its own thresholds.  No current system uses it; it only
+reproduces the earlier results (``src/rule_pose_mouth.py``).  There a yawn also opens the mouth, so the mouth cue
+is ignored once the yawning alarm has lasted ``YAWN_SUPPRESS_AFTER_S``. The delay
+matters: talking sets off short yawning alarms, and ignoring the mouth at once
+loses far more real detections. It was fixed during development, not selected
+per fold; ``suppress_yawns=False`` turns it off.
 """
 
 from __future__ import annotations
@@ -25,7 +27,11 @@ from pathlib import Path
 from .alarm import AlarmRule, Alarms
 from .config import load_config
 from .features import CausalScalarCalibrator, DrowsinessRuleFeatureExtractor
-from .monitor import DistractionMonitor, DistractionThresholds
+from .monitor import (
+    DISTRACTION_GRACE_FRAMES,
+    DistractionMonitor,
+    DistractionThresholds,
+)
 from .policy import DistractionSignal, DrowsinessSignal
 from .rgh import (
     BinaryDecoder,
@@ -38,7 +44,9 @@ from .rgh import (
 EXPERIMENTS = Path(__file__).resolve().parents[1] / "deep-learning-model" / "experiments"
 HYBRID_CONFIG = EXPERIMENTS / "hybrid" / "config.json"
 DROWSINESS_CONFIG = EXPERIMENTS / "rule_based_cv" / "rule_features" / "selected_config.json"
-DISTRACTION_CONFIG = EXPERIMENTS / "rule_based_cv" / "distraction" / "pose_mouth_rule.json"
+DISTRACTION_CONFIG = EXPERIMENTS / "rule_based_cv" / "distraction" / "head_pose_rule.json"
+# Earlier head pose OR mouth rule, kept to reproduce its results.
+POSE_MOUTH_CONFIG = EXPERIMENTS / "rule_based_cv" / "distraction" / "pose_mouth_rule.json"
 FOLDS_PATH = EXPERIMENTS / "whole_frame_multilabel" / "folds.json"
 
 DEFAULT_FOLD = 4  # same deployment fold as the hybrid
@@ -102,35 +110,42 @@ class RuleOutput:
     p_yawning: float
     distracted: bool
     pose_active: bool
-    mouth_active: bool
+    mouth_active: bool  # always False without the mouth cue
     face_lost: bool
-    mar_z: float
-    calibrated: bool
+    mar_z: float  # NaN without the mouth cue
     cues: DrowsinessSignal
     pose: DistractionSignal
     alarms: Alarms  # shared alarm rule, counted on the 3 fps decision frames
 
 
 class RuleBasedSystem:
-    """Both frozen rule branches for one video stream."""
+    """Both frozen rule branches for one video stream.
+
+    ``fps`` is the frame rate of the video.  With ``sample_every=10`` only every
+    10th frame is passed to ``update``; the grace periods are counted in frames,
+    so they are shortened to last equally long.  The reported detection results
+    use every frame.
+    """
 
     def __init__(
         self,
         fold: int = DEFAULT_FOLD,
         *,
         fps: float = 29.76,
+        sample_every: int = 1,
+        mouth_cue: bool = False,
         suppress_yawns: bool = True,
     ) -> None:
         self.fold = int(fold)
         self.suppress_yawns = bool(suppress_yawns)
-        self._stride = max(1, round(float(fps) / DECISION_FPS))
+        self._stride = max(1, round(float(fps) / sample_every / DECISION_FPS))
         self._frame = 0
 
         heads = json.loads(DROWSINESS_CONFIG.read_text(encoding="utf-8"))[
             "drowsiness"]["folds"][str(self.fold)]
         self.extractor: DrowsinessRuleFeatureExtractor = load_config(
             HYBRID_CONFIG
-        ).new_drowsiness_extractor(self.fold, fps=fps)
+        ).new_drowsiness_extractor(self.fold, fps=fps, sample_every=sample_every)
         self._heads = {
             name: (
                 RuleExpertModel.from_dict(heads[name]["rule_expert"]),
@@ -142,19 +157,20 @@ class RuleBasedSystem:
         self._probability = {"drowsy": 0.0, "yawning": 0.0}
         self._alarm = {"drowsy": False, "yawning": False}
 
-        self.params = json.loads(DISTRACTION_CONFIG.read_text(encoding="utf-8"))[
+        source = POSE_MOUTH_CONFIG if mouth_cue else DISTRACTION_CONFIG
+        self.params = json.loads(source.read_text(encoding="utf-8"))[
             "folds"][str(self.fold)]["params"]
         self.pose = DistractionMonitor(DistractionThresholds(
             yaw=self.params["yaw_threshold"],
             pitch=self.params["pitch_threshold"],
             duration_s=self.params["pose_dwell_s"],
             hold_s=self.params["pose_hold_s"],
-        ))
+        ), grace_frames=max(1, round(DISTRACTION_GRACE_FRAMES / sample_every)))
         self.mouth = MouthActivityMonitor(
             self.params["mouth_z_threshold"],
             self.params["mouth_hold_s"],
             self.params["mouth_min_duration_s"],
-        )
+        ) if mouth_cue else None
         self._yawn_start: float | None = None
         self._alarm_rule = AlarmRule()
         self._alarms = Alarms()
@@ -184,13 +200,15 @@ class RuleBasedSystem:
                 self._alarm[name] = decoder.update(probability)[0]
 
         pose = self.pose.update(time_s, face_found, yaw, pitch)
-        mouth_active = self.mouth.update(time_s, float(mar))
+        mouth_active = (
+            self.mouth is not None and self.mouth.update(time_s, float(mar)))
         if not self._alarm["yawning"]:
             self._yawn_start = None
         elif self._yawn_start is None:
             self._yawn_start = time_s
         if (
-            self.suppress_yawns
+            self.mouth is not None
+            and self.suppress_yawns
             and self._yawn_start is not None
             and time_s - self._yawn_start >= YAWN_SUPPRESS_AFTER_S
         ):
@@ -213,8 +231,7 @@ class RuleBasedSystem:
             pose_active=bool(pose.pose_distracted),
             mouth_active=bool(mouth_active),
             face_lost=bool(pose.no_face_distracted),
-            mar_z=self.mouth.mar_z,
-            calibrated=self.mouth.calibrator.ready,
+            mar_z=NAN if self.mouth is None else self.mouth.mar_z,
             cues=self.extractor.last_signal,
             pose=pose,
             alarms=self._alarms,

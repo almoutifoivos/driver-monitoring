@@ -5,10 +5,10 @@ decoders from
 ``deep-learning-model/experiments/rule_based_cv/rule_features/selected_config.json``
 and evaluates them once on the outer-test folds (no refitting).  The
 distraction rule branch is the deterministic threshold rule
-``rule_pose_mouth_perfold`` (head pose OR mouth activity) from
-``src/rule_pose_mouth.py``, with per-fold thresholds selected on non-test
+``rule_head_pose_perfold`` (head pose only) from
+``src/rule_head_pose.py``, with per-fold thresholds selected on non-test
 drivers; its frozen outer predictions are read from
-``deep-learning-model/outputs/rule_based_cv/distraction/pose_mouth_predictions.csv``.
+``deep-learning-model/outputs/rule_based_cv/distraction/head_pose_predictions.csv``.
 
 Writes four PNGs to ``outputs/final_report/offline/`` (PNG-only):
 * ``rule_based_frame_level_numbers.png``
@@ -86,10 +86,10 @@ DATA_DUMP = (
     DEEP_ROOT / "experiments" / "rule_based_cv" / "rule_features"
     / "final_report_data.json"
 )
-DISTRACTION_RULE_MODEL = "rule_pose_mouth_perfold"
+DISTRACTION_RULE_MODEL = "rule_head_pose_perfold"
 DISTRACTION_PREDICTIONS = (
     DEEP_ROOT / "outputs" / "rule_based_cv" / "distraction"
-    / "pose_mouth_predictions.csv"
+    / "head_pose_predictions.csv"
 )
 STATE_CLASSES = ("alert", "drowsy", "yawning")
 DISTRACTION_CLASSES = ("alert", "distracted")
@@ -597,7 +597,7 @@ def build_data(config: dict) -> dict:
         "methods": {
             "drowsiness": config["drowsiness"]["method"],
             "distraction": DISTRACTION_RULE_MODEL,
-            "distraction_objective": "head_pose_or_mouth_threshold",
+            "distraction_objective": "head_pose_threshold",
         },
     }
 

@@ -4,10 +4,12 @@
 :class:`hybrid.rule_live.RuleBasedSystem`.  It holds everything except the
 detector and the network, so the live script and the tests run the same code:
 
-* the rule side is the live rule system: its pose and mouth cues are inputs of
-  the distraction rule expert, and its parameters are checked against the ones
-  the fusion was trained with;
-* CNN and rules available: the reliability gate fuses them;
+* the rule side is the live rule system: its head-pose cues are inputs of the
+  distraction rule expert, and its parameters are checked against the ones the
+  fusion was trained with.  Like that system's distraction branch, the expert
+  uses head pose only: no mouth, eye or gaze input;
+* CNN and rules available: both are combined, with the reliability gate for
+  drowsy and yawning and one fixed CNN weight for distraction;
 * CNN missing (for example no mouth crop): the rules decide alone;
 * rules missing: the CNN decides alone;
 * both missing: the alarms are released, and losing the face is reported as
@@ -45,7 +47,7 @@ def resolve_fold(video: str | Path | None, requested: int | None = None) -> int:
 
 
 def live_distraction_params(fold: int) -> dict[str, float]:
-    """Pose and mouth parameters of the live rule system for one fold."""
+    """Head-pose parameters of the live rule system for one fold."""
     document = json.loads(DISTRACTION_CONFIG.read_text(encoding="utf-8"))
     params = document["folds"][str(int(fold))]["params"]
     return {name: float(value) for name, value in params.items()}
@@ -53,7 +55,7 @@ def live_distraction_params(fold: int) -> dict[str, float]:
 
 def live_rule_features(output: RuleOutput) -> dict[str, float]:
     """Live rule cues in the form used by the distraction rule expert."""
-    values = (output.pose_active, output.mouth_active, output.distracted)
+    values = (output.pose_active, output.distracted)
     return {
         name: float(bool(value))
         for name, value in zip(DISTRACTION_LIVE_RULE_FEATURES, values)
@@ -102,7 +104,12 @@ class HybridOutput:
 
 
 class HybridSystem:
-    """CNN + live rules for one video stream."""
+    """CNN + live rules for one video stream.
+
+    With ``sample_every=10`` only every 10th frame is passed to ``update``, so the
+    rules see the same 3 frames per second as the CNN.  The fusion was trained
+    with rules on every frame.
+    """
 
     def __init__(
         self,
@@ -110,14 +117,17 @@ class HybridSystem:
         fold: int = DEFAULT_FOLD,
         *,
         fps: float = 29.76,
+        sample_every: int = 1,
         view_gates: Sequence[float] | None = None,
     ) -> None:
         check_rule_sync(config, fold)
         self.fold = int(fold)
         self.view_gates = list(view_gates) if view_gates is not None else None
-        self.rules = RuleBasedSystem(self.fold, fps=fps)
-        self.drowsiness = config.new_drowsiness_extractor(self.fold, fps=fps)
-        self.distraction = config.new_distraction_extractor()
+        self.rules = RuleBasedSystem(
+            self.fold, fps=fps, sample_every=sample_every)
+        self.drowsiness = config.new_drowsiness_extractor(
+            self.fold, fps=fps, sample_every=sample_every)
+        self.distraction = config.new_distraction_extractor(sample_every=sample_every)
         self.runners = {
             head: config.new_rgh_runner(self.fold, head) for head in HEADS
         }

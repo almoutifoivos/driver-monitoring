@@ -235,7 +235,6 @@
   ],
   "distraction_live_rule_features": [
     "live_pose_active",
-    "live_mouth_active",
     "live_rule_active"
   ],
   "causality": "streaming native replay; only current/past frames enter features",

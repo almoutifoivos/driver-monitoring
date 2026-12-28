@@ -435,7 +435,7 @@ def main() -> None:
         "The rule-based rows are the live rule system. It reads every video frame",
         "(29.76 fps) and is scored on the same 3 fps rows and labels as the CNN;",
         "values are mean ± sample SD across the five outer folds. Drowsiness uses",
-        "EAR/MAR/PERCLOS features, distraction uses head pose or mouth activity.",
+        "EAR/MAR/PERCLOS features, distraction uses head pose only.",
         "",
         "Distraction counts alert frames and frames with a cue the camera can",
         "see, mixed events included. The CNN threshold of each fold is selected without that fold's test drivers.",

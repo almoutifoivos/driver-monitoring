@@ -48,11 +48,9 @@ from distraction_diagnosis_report import (
     load_predictions,
     pooled_metrics,
 )
-from wfml_config import PROJECT_ROOT, RESULTS_DIR
+from wfml_config import RESULTS_DIR
 
-ARCHIVE = PROJECT_ROOT.parent / "_archive" / "distraction_previous"
-DIAG = (ARCHIVE / "experiments" / "whole_frame_multilabel" / "results"
-        / "distraction_diagnosis")
+DIAG = RESULTS_DIR / "distraction_diagnosis"
 FUSION_DIR = DIAG / "fusion"
 EVENTBAL_DIR = DIAG / "fusion_eventbal"
 MULTI_DIR = DIAG / "fusion_eventbal_multiseed"

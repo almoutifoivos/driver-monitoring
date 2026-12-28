@@ -431,6 +431,21 @@ class RGHMathTests(unittest.TestCase):
         )
         self.assertGreater(valid_p, p1)
 
+    def test_gate_without_inputs_is_a_fixed_weight(self) -> None:
+        gate = ReliabilityGateModel(
+            features=(), mean=(), scale=(), weights=(),
+            bias=math.log(0.65 / 0.35), force_cnn_on_invalid=True,
+        )
+        for value in (0.0, 5.0, float("nan")):
+            g, _, _ = gate.fuse_with_gate(
+                {"x": value}, p_cnn=0.2, p_rule=0.9, rule_valid=True,
+            )
+            self.assertAlmostEqual(g, 0.65, places=12)
+        g, _, _ = gate.fuse_with_gate(
+            {"x": 0.0}, p_cnn=0.2, p_rule=0.9, rule_valid=False,
+        )
+        self.assertEqual(g, 1.0)
+
     def test_gate_forced_cnn_is_not_applied_when_disabled(self) -> None:
         gate = ReliabilityGateModel(
             features=("x",), mean=(0.0,), scale=(1.0,), weights=(0.0,),

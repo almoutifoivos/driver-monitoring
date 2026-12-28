@@ -176,7 +176,6 @@ SAMPLE_FIELDS = [
     "rule_perclos",
     "rule_yawn",
     "rule_pose_distracted",
-    "rule_mouth_active",
     "rule_state",
     "rule_distracted",
     "rule_raised_drowsy",
@@ -218,7 +217,6 @@ RULE_FIELDS = [
     "raw_distraction",
     "yaw_high",
     "pitch_high",
-    "mouth_active",
     "rule_state",
     "rule_distracted",
 ]
@@ -253,6 +251,10 @@ def parse_args() -> argparse.Namespace:
                         help="CNN sample rate; video stride is derived from it.")
     parser.add_argument("--stride", type=int, default=0,
                         help="Override the CNN frame stride (0 = derive from target fps).")
+    parser.add_argument("--rules-at-cnn-rate", action="store_true",
+                        help="Run the rules on the CNN's 3 frames per second too, "
+                             "not on every frame. Faster, but the fusion was "
+                             "trained with rules on every frame.")
     parser.add_argument("--dwell", type=int, default=1,
                         help="Deprecated (kept for CLI compatibility); RGH decoders come from config.")
     parser.add_argument("--max-frames", type=int, default=0,
@@ -392,8 +394,10 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
         stride = args.stride or max(1, int(round(fps / max(args.target_fps, 1e-6))))
         frames = None
 
+    sampled_rules = getattr(args, "rules_at_cnn_rate", False)
     system = HybridSystem(
         rule_config, args.fold, fps=fps,
+        sample_every=stride if sampled_rules else 1,
         view_gates=getattr(model, "distraction_gates", None),
     )
 
@@ -434,6 +438,14 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
                     break
                 timestamp = index / max(fps, 1e-6)
 
+            is_sample = (index % stride == 0)
+            if sampled_rules and not is_sample:
+                if writer is not None:
+                    _draw_overlay(frame, box, last_row, **last_rule_view)
+                    writer.write(frame)
+                index += 1
+                continue
+
             height, width = frame.shape[:2]
             box = locator.largest_face(frame)
             landmarks = locator.last_landmarks
@@ -449,7 +461,6 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
             else:
                 ear = ear_left = ear_right = mar = pitch = yaw = float("nan")
 
-            is_sample = (index % stride == 0)
             gaze_x = gaze_y = float("nan")
             if face_found and is_sample and landmarks is not None:
                 gaze_x, gaze_y = gaze_from_landmarks(landmarks, width, height)
@@ -542,7 +553,6 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
                     "raw_distraction": int(dist_signal.raw_state),
                     "yaw_high": int(dist_signal.yaw_high),
                     "pitch_high": int(dist_signal.pitch_high),
-                    "mouth_active": int(rule.mouth_active),
                     "rule_state": rule.state,
                     "rule_distracted": int(rule.distracted),
                 })
@@ -592,7 +602,6 @@ def run(args, config: dict, model, device: torch.device, rule_config) -> None:
                     "rule_perclos": int(drowsy_signal.drowsy_perclos),
                     "rule_yawn": int(drowsy_signal.yawning),
                     "rule_pose_distracted": int(rule.pose_active),
-                    "rule_mouth_active": int(rule.mouth_active),
                     "rule_state": rule.state,
                     "rule_distracted": int(rule.distracted),
                 })
@@ -659,7 +668,7 @@ def main() -> None:
         f"microsleep>{spec.thresholds.microsleep_duration_s:.2f}s "
         f"PERCLOS>={spec.thresholds.perclos:.2f} | "
         f"yaw>{live['yaw_threshold']:.0f} pitch>{live['pitch_threshold']:.0f} "
-        f"dwell>{live['pose_dwell_s']:.2f}s mouth z>{live['mouth_z_threshold']:.0f}"
+        f"dwell>{live['pose_dwell_s']:.2f}s"
     )
     for head in HEADS:
         head_config = rule_config.rgh_spec(args.fold).heads[head]

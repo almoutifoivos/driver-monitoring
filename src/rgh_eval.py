@@ -76,7 +76,7 @@ DISTRACTION_SUMMARY = (
 )
 DISTRACTION_RULE_PREDICTIONS = (
     DEEP_ROOT / "outputs" / "rule_based_cv" / "distraction"
-    / "pose_mouth_predictions.csv"
+    / "head_pose_predictions.csv"
 )
 ARCHIVE_DIR = (
     THESIS_ROOT / "_archive" / "hybrid_override_previous" / "experiments_hybrid"
@@ -329,7 +329,7 @@ def current_cnn_distraction(
 def current_rule_distraction(
     aux: dict, data: rs.HeadData, visibility: Sequence[bool] | None = None,
 ) -> dict:
-    """The rule system's distraction branch as reported (live rules)."""
+    """The rule system's distraction branch as reported (head pose only)."""
     prediction = np.asarray(data.reported_rule, dtype=bool)
     return {
         "prediction": prediction,
@@ -1142,9 +1142,10 @@ def write_summary(
         "# Reliability-gated hybrid (RGH) evaluation on DMD",
         "",
         "The RGH treats the CNN and the live rule system as two calibrated experts.",
-        "A logistic reliability gate per binary head combines their log-odds into",
-        "`p_final`; when the rule expert is invalid the gate is forced to rely 100%",
-        "on the calibrated CNN. A causal temporal decoder",
+        "Their log-odds are combined into `p_final`, with a logistic reliability",
+        "gate for drowsy and yawning and one fixed CNN weight per fold for",
+        "distraction; when the rule expert is invalid the calibrated CNN decides",
+        "alone. A causal temporal decoder",
         "(trailing smoothing, hysteresis, minimum sustained run) produces the final",
         "alarms and drowsiness state precedence (yawning > drowsy > alert). All",
         "models, calibrations and decoders were fitted on training and",
@@ -1162,10 +1163,13 @@ def write_summary(
         f"Frozen model configuration: `{selected_arm}` "
         f"({ARM_LABELS.get(selected_arm, selected_arm)}). All three heads "
         "(drowsy, yawning, distracted) fuse a Platt-calibrated CNN and a causal "
-        "rule expert with a logistic reliability gate, and use causal temporal "
-        "decoders with inner event-level F1 operating points. The drowsy and "
+        "rule expert and use causal temporal decoders. Drowsy and yawning have a "
+        "logistic reliability gate and event-F1 operating points; distraction has "
+        "a fixed weight and finds the most events with no more false alarms, on the "
+        "non-test drivers, than the CNN at the fixed threshold 0.59 (the reported "
+        "CNN has its own threshold per fold and raises fewer). The drowsy and "
         "yawning rule experts are those of the live rule system; the distraction "
-        "expert also sees its pose and mouth cues. "
+        "expert also sees its head-pose cues and uses head pose only. "
         "Outer DMD has been inspected in development, so external confirmation "
         "is desirable.",
         "",

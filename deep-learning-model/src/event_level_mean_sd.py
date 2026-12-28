@@ -86,9 +86,9 @@ RULE_REPORT = (
 )
 RULE_DISTRACTION_PREDICTIONS = (
     PROJECT_ROOT / "outputs" / "rule_based_cv" / "distraction"
-    / "pose_mouth_predictions.csv"
+    / "head_pose_predictions.csv"
 )
-RULE_DISTRACTION_MODEL = "rule_pose_mouth_perfold"
+RULE_DISTRACTION_MODEL = "rule_head_pose_perfold"
 AUX_LABELS = DIST_DIR / "aux_labels.csv"
 
 PRIMARY_PROTOCOL = "gated_ewma_raw_drowsy_z_yawning_f1_fpr05"
@@ -415,7 +415,7 @@ def rule_distraction_event_rows() -> dict:
     if not RULE_DISTRACTION_PREDICTIONS.is_file():
         raise SystemExit(
             f"missing rule-based distraction predictions: "
-            f"{RULE_DISTRACTION_PREDICTIONS}. Run src/rule_pose_mouth.py first."
+            f"{RULE_DISTRACTION_PREDICTIONS}. Run src/rule_head_pose.py first."
         )
     with AUX_LABELS.open(newline="", encoding="utf-8") as handle:
         scorable = {
@@ -756,7 +756,7 @@ def main() -> None:
         f"{fmt_pair(*rule_distraction['false_alarm_rate'])} | "
         f"{fmt_pair(*rule_distraction['median_lag'])} |",
         "",
-        "The rule-based row is the live rule (head pose or mouth activity), "
+        "The rule-based row is the live rule (head pose only), "
         "scored on the same events; its rates are mean ± sample SD across the "
         "five folds.",
         "",

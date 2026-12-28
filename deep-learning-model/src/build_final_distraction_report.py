@@ -47,11 +47,7 @@ from wfml_config import RESULTS_DIR  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DIAG = RESULTS_DIR / "distraction_diagnosis"
-ARCHIVE_ROOT = PROJECT_ROOT.parent / "_archive" / "distraction_previous"
 SOURCE = DIAG / "fusion_eventbal_multiseed"
-if not SOURCE.is_dir():
-    SOURCE = (ARCHIVE_ROOT / "experiments" / "whole_frame_multilabel"
-              / "results" / "distraction_diagnosis" / "fusion_eventbal_multiseed")
 FINAL_RESULTS = RESULTS_DIR / "distraction_final"
 FINAL_OUTPUT = PROJECT_ROOT.parent / "outputs" / "final_report" / "offline"  # PNG only
 FINAL_TABLES = RESULTS_DIR / "report_tables" / "distraction_final"
@@ -708,10 +704,10 @@ validation.
 ..\\venv-dl\\Scripts\\python.exe src\\train_fold_distraction_f6.py
 ```
 
-The table and matrices are built from the archived 5-seed CV scores and the
+The table and matrices are built from the 5-seed CV scores and the
 thresholds from `src\\distraction_nested_threshold.py`.
 `src\\build_final_distraction_report.py` is the local builder for those
-artifacts and expects the local `_archive/distraction_previous/` source.
+artifacts and reads `results/distraction_diagnosis/fusion_eventbal_multiseed/`.
 """
     (FINAL_TABLES / "README.md").write_text(text, encoding="utf-8")
 

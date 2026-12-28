@@ -110,6 +110,11 @@ def main():
              "published absolute rule (diagnostic; native inner CV did not "
              "improve over absolute).",
     )
+    parser.add_argument(
+        "--target-fps", type=float, default=0.0,
+        help="Analyse only this many frames per second, e.g. 3 like the CNN. "
+             "Default: every frame, as in the reported detection results.",
+    )
     args = parser.parse_args()
     if not args.video:
         parser.error("--video is required")
@@ -117,6 +122,10 @@ def main():
         parser.error("--relative-pose needs --preset")
     if args.fold is not None and args.preset is not None:
         parser.error("--fold applies to the final system, not to --preset")
+    if args.target_fps < 0:
+        parser.error("--target-fps must be positive")
+    if args.target_fps and args.preset is not None:
+        parser.error("--target-fps applies to the final system, not to --preset")
 
     if args.preset == "dmd":
         globals().update(
@@ -150,16 +159,20 @@ def main():
 
     fps = camera.get(cv2.CAP_PROP_FPS)
     fps = fps if (fps and fps > 0) else 30.0
+    # Same stride rule as the CNN: 10 for 3 FPS on a 29.76 FPS video.
+    stride = max(1, round(fps / args.target_fps)) if args.target_fps else 1
 
     rules = None
     if args.preset is None:
         fold = args.fold or fold_for_video(args.video) or DEFAULT_FOLD
-        rules = RuleBasedSystem(fold, fps=fps)
+        rules = RuleBasedSystem(fold, fps=fps, sample_every=stride)
         print(f"Using the final rule-based system, fold {fold}: "
               f"yaw>{rules.params['yaw_threshold']:.0f}, "
               f"pitch>{rules.params['pitch_threshold']:.0f}, "
-              f"mouth z>{rules.params['mouth_z_threshold']:.0f}, "
-              f"mouth hold={rules.params['mouth_hold_s']:.1f}s")
+              f"dwell>{rules.params['pose_dwell_s']:.2f}s, "
+              f"hold={rules.params['pose_hold_s']:.2f}s")
+        if stride > 1:
+            print(f"Analysing every {stride}th frame ({fps / stride:.2f} FPS)")
 
     closed_start_time = None
     closed_duration = 0.0
@@ -218,15 +231,27 @@ def main():
     cv2.resizeWindow(WINDOW_NAME, display_w, display_h)
 
     playback_start = time.perf_counter()
+
+    def wait_for_next_frame() -> bool:
+        """Wait until the next frame is due; False if q was pressed."""
+        next_due = playback_start + frame_count / fps
+        delay = max(1, int(1000 * (next_due - time.perf_counter())))
+        return cv2.waitKey(delay) & 0xFF != ord("q")
+
     while True:
         success, frame = camera.read()
         if not success:
             break
 
         current_frame_time = frame_count / fps
-        frame_duration = 1.0 / fps
+        frame_duration = stride / fps
         frame_timestamp_ms = int(current_frame_time * 1000)
         frame_count += 1
+
+        if (frame_count - 1) % stride:  # not sampled: the window keeps the last one
+            if not wait_for_next_frame():
+                break
+            continue
 
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
@@ -380,13 +405,11 @@ def main():
                 "Yawning": output.alarms.yawning,
                 "Distracted": output.alarms.distracted,
                 "  Head turned": output.pose_active,
-                "  Mouth active": output.mouth_active,
                 "  Face not visible": output.face_lost,
             }
             status = (
                 f"P(drowsy): {output.p_drowsy:.2f}  P(yawning): "
-                f"{output.p_yawning:.2f}  Mouth z: {output.mar_z:.1f}"
-                + ("" if output.calibrated else "  (calibrating)")
+                f"{output.p_yawning:.2f}"
             )
 
         y_offset = 35
@@ -408,7 +431,9 @@ def main():
             cv2.putText(
                 frame,
                 f"EAR(mean): {ear_value:.2f}  Pitch: {calibrated_pitch:.1f}  "
-                f"Yaw: {calibrated_yaw:.1f}  Blinks/min: {bpm}"
+                f"Yaw: {calibrated_yaw:.1f}"
+                # Blinks are too short to count at a lower rate.
+                + (f"  Blinks/min: {bpm}" if stride == 1 else "")
                 + (
                     f"  Calib: {'ready' if calibration_ready else f'{calibration_progress:.0%}'}"
                     if args.relative_pose else ""
@@ -428,10 +453,7 @@ def main():
 
         cv2.imshow(WINDOW_NAME, frame)
 
-        # Wait only for the time left until the next frame is due.
-        next_due = playback_start + frame_count / fps
-        delay = max(1, int(1000 * (next_due - time.perf_counter())))
-        if cv2.waitKey(delay) & 0xFF == ord("q"):
+        if not wait_for_next_frame():
             break
 
     camera.release()

@@ -77,20 +77,23 @@ class HybridConfig:
         )
 
     def new_drowsiness_extractor(
-        self, fold: int, *, fps: float | None = None
+        self, fold: int, *, fps: float | None = None, sample_every: int = 1
     ) -> DrowsinessRuleFeatureExtractor:
+        """``sample_every=10`` keeps the grace time when 1 frame in 10 is used."""
         spec = self.drowsiness_spec(fold)
         return DrowsinessRuleFeatureExtractor(
             spec.thresholds,
-            fps=spec.fps if fps is None else fps,
-            grace_frames=spec.grace_frames,
-            yawn_grace_frames=spec.yawn_grace_frames,
+            fps=(spec.fps if fps is None else fps) / sample_every,
+            grace_frames=max(1, round(spec.grace_frames / sample_every)),
+            yawn_grace_frames=max(1, round(spec.yawn_grace_frames / sample_every)),
         )
 
-    def new_distraction_extractor(self) -> DistractionRuleFeatureExtractor:
+    def new_distraction_extractor(
+        self, *, sample_every: int = 1
+    ) -> DistractionRuleFeatureExtractor:
         return DistractionRuleFeatureExtractor(
             self.distraction.thresholds,
-            grace_frames=self.distraction.grace_frames,
+            grace_frames=max(1, round(self.distraction.grace_frames / sample_every)),
         )
 
     def rgh_spec(self, fold: int) -> RGHFoldConfig:

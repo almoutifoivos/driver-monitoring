@@ -1,4 +1,7 @@
-"""Rule-based distraction: head pose OR mouth activity.
+"""Earlier rule-based distraction: head pose OR mouth activity.
+
+No current system uses this rule: the EAR/MAR system and the hybrid use head pose
+only (``src/rule_head_pose.py``).  It is kept to reproduce the earlier results.
 
 The published rule (``rule_temporal_global_event_fa30``) only looks at yaw and
 pitch, so it misses distraction without a head turn, mainly phone calls and
@@ -468,17 +471,18 @@ def check_rule(scorer: Scorer, selected: Sequence[Params],
     print("check: streaming parity, causality and event-metric parity passed")
 
 
-def live_decisions(task: tuple[int, Path, list[int]]) -> np.ndarray:
+def live_decisions(task: tuple[int, Path, list[int], bool]) -> np.ndarray:
     """Distraction of the live rule system on one session's labelled frames.
 
-    The live system also has the yawn filter: a yawn is not taken for talking.
+    The last item switches the mouth cue on.  With it, the live system also has
+    the yawn filter: a yawn is not taken for talking.
     """
-    fold, path, frames = task
+    fold, path, frames, mouth_cue = task
 
     def number(row: dict, key: str) -> float:
         return float(row[key]) if row[key] not in ("", None) else math.nan
 
-    system, decisions = RuleBasedSystem(fold), {}
+    system, decisions = RuleBasedSystem(fold, mouth_cue=mouth_cue), {}
     with path.open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
             output = system.update(
@@ -634,7 +638,7 @@ def main() -> None:
         unfiltered[mask] = scorer.predict(choices[fold]["params"])[mask]
     with ProcessPoolExecutor(max_workers=JOBS) as pool:
         outer = np.concatenate(list(pool.map(live_decisions, [
-            (s.fold, s.cache_path, [int(row["frame_index"]) for row in s.rows])
+            (s.fold, s.cache_path, [int(row["frame_index"]) for row in s.rows], True)
             for s in sessions])))
     per_fold = {}
     for fold in fold_ids:
@@ -652,7 +656,7 @@ def main() -> None:
     PREDICTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
     rdc.write_csv(PREDICTIONS_PATH, predictions, list(predictions[0]))
 
-    published, proposed = "Head pose only (published)", "Head pose OR mouth (live rules)"
+    published, proposed = "Head pose only (published)", "Head pose OR mouth (earlier rule)"
     lines = [
         "# Rule-based distraction: head pose OR mouth activity",
         "",
