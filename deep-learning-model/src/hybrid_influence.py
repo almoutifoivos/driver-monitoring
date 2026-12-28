@@ -18,6 +18,8 @@ For every sample (3 per second) and alarm:
   final decision follows decided it.
 
 Drowsy and yawning use the 16 drowsiness videos, distraction the 65 sessions.
+Session frames outside the labelled dataset have no saved crop, so the CNN never saw
+them.  They are replayed but not counted: that is not a missing face.
 
 Run from ``deep-learning-model`` after ``live_replay_eval.py``::
 
@@ -117,6 +119,7 @@ def replay_recording(item: dict) -> list[dict]:
     alone = {(head, name): BinaryDecoder(models[head].decoder)
              for head in heads for name in ("cnn", "rules")}
     saved = {row["frame"]: row for row in replay.decisions("hybrid", item)}
+    seen = {int(row["frame"]) for row in replay.read_csv(replay.decision_path("cnn", item))}
     rows = []
     for frame, time_s, found, visible, output in replay.replay_hybrid_signals(item):
         expected = saved.pop(frame)
@@ -125,6 +128,10 @@ def replay_recording(item: dict) -> list[dict]:
         if now != (expected["state"], expected["distracted"], expected["saved"]):
             raise SystemExit(f"{item['session']} frame {frame}: the replay differs "
                              "from the saved live run")
+        if frame not in seen:
+            for decoder in alone.values():
+                decoder.update(0.0)
+            continue
         for head in heads:
             out = output.heads[head]
             valid = bool(out["rule_valid"])
@@ -226,12 +233,14 @@ def tables(summary: list[dict]) -> list[tuple]:
     ]
 
 
-def report(sections: list[tuple], summary: list[dict]) -> str:
+def report(sections: list[tuple], summary: list[dict], skipped: int) -> str:
     lines = [
         "# Hybrid: fallback and influence of each system", "",
         "Live runs on whole recordings, 3 samples per second, with the models of the "
         "fold that held the driver out. Drowsy and yawning: 16 videos. Distraction: "
-        "65 sessions. Every replayed decision equals the saved live run.",
+        "65 sessions. Every replayed decision equals the saved live run.", "",
+        f"Not counted: {skipped} session samples outside the labelled dataset. They "
+        "have no saved crop, so the CNN never saw them.",
     ]
     for heading, header, rows, _ in sections:
         lines += ["", f"## {heading}", "",
@@ -274,11 +283,14 @@ def main() -> None:
     started = time.time()
     items = replay.recordings()
     rows = []
+    replayed = sum(len(replay.decisions("hybrid", item)) for item in items
+                   if item["task"] == "distraction")
     with ProcessPoolExecutor(max_workers=JOBS) as pool:
         for part in pool.map(replay_recording, items):
             rows += part
-    print(f"{len(items)} recordings, {len(rows)} decisions, all equal to the saved "
-          f"live run ({time.time() - started:.0f} s)")
+    skipped = replayed - sum(row["task"] == "distraction" for row in rows)
+    print(f"{len(items)} recordings, {len(rows)} decisions counted, all equal to the "
+          f"saved live run ({time.time() - started:.0f} s)")
     replay.write_csv(DECISIONS_PATH, rows)
 
     summary = []
@@ -291,7 +303,7 @@ def main() -> None:
                 [row for row in part if row["decision"]], head, fold, "positive"))
     replay.write_csv(TABLE_PATH, summary)
     sections = tables(summary)
-    text = report(sections, summary)
+    text = report(sections, summary, skipped)
     REPORT_PATH.write_text(text, encoding="utf-8")
     print(text)
 

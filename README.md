@@ -92,31 +92,32 @@ earlier development, so external confirmation is desirable.
 | Path | Contents |
 |---|---|
 | `HOW_TO_RUN.md` | Install, run, test and reproduce the results |
-| `src/` | EAR/MAR rule engine, threshold tuning, evaluation and live demo; hybrid (RGH) training and evaluation |
+| `src/` | EAR/MAR rule engine, threshold tuning, evaluation and live demo; hybrid (RGH) training and evaluation. `studies/` holds older one-off scripts |
 | `hybrid/` | Dependency-free causal rule/CNN feature extractors, RGH calibration/gate/fusion/decoder math and config loader shared by live inference and replay |
-| `deep-learning-model/` | CNN data preparation, training, inference and benchmarks |
+| `deep-learning-model/src/` | CNN data preparation, training, inference and benchmarks (the current pipeline) |
+| `deep-learning-model/src/external_tests/` | Tests of the CNN on other datasets |
+| `deep-learning-model/src/studies/` | One-off experiments behind the design choices; not needed to run or evaluate the systems |
+| `deep-learning-model/src/old_plots/` | Figures of earlier versions |
 | `deep-learning-model/experiments/whole_frame_multilabel/` | Current V2 / WF-ML experiment, folds, checkpoints and results |
 | `deep-learning-model/experiments/rule_based_cv/` | Rule-based results and frozen settings per fold |
 | `deep-learning-model/experiments/hybrid/` | Hybrid selection, frozen settings and evaluation |
-| `deep-learning-model/experiments/annotated_all/`, `yawdd_external/`, `sust_external/` | Tests of the CNN on other datasets |
 | `deep-learning-model/checkpoints/unified/` | Merged single-backbone checkpoints (`fold_{1..5}.pt`) and `model_card.json` |
 | `deep-learning-model/checkpoints/distraction_folds/` | One distraction head per fold, trained without that fold's test drivers (source for the merged model) |
 | `deep-learning-model/checkpoints/distraction_final/` | Distraction head trained on all 14 drivers; not used by the live system |
 | `models/` | MediaPipe Face Landmarker and YuNet face detector; the hand landmarker is used only by a diagnostic script |
 | `tests/` | Unit tests, including live against offline checks |
-| `thesis/` | Drafts of the thesis text (Greek) |
-| `outputs/final_report/realtime/` | Figures of the main, real-time results (PNG only) |
-| `outputs/final_report/offline/` | Figures of the supporting offline results (PNG only) |
-| `outputs/final_report/graphs/` | Bar graphs of the three systems, `live/` and `offline/` (PNG only) |
-| `deep-learning-model/experiments/whole_frame_multilabel/results/report_tables/` | The offline report tables as md and csv |
 
-Current experiment documentation:
+The repository holds the code, the trained models, the frozen settings and the main
+result files as JSON. Tables, reports and figures (`.csv`, `.md`, `.png`) are written
+by the scripts and are not in the repository:
 
-- [`deep-learning-model/README.md`](deep-learning-model/README.md)
-- [`deep-learning-model/experiments/whole_frame_multilabel/README.md`](deep-learning-model/experiments/whole_frame_multilabel/README.md)
-- [`deep-learning-model/experiments/annotated_all/README.md`](deep-learning-model/experiments/annotated_all/README.md)
-- [`deep-learning-model/experiments/yawdd_external/README.md`](deep-learning-model/experiments/yawdd_external/README.md)
-- [`deep-learning-model/experiments/sust_external/README.md`](deep-learning-model/experiments/sust_external/README.md)
+| Written to | Contents |
+|---|---|
+| `outputs/final_report/realtime/` | Figures of the main, real-time results |
+| `outputs/final_report/offline/` | Figures of the supporting offline results |
+| `outputs/final_report/graphs/` | Bar graphs of the three systems, `live/` and `offline/` |
+| `deep-learning-model/experiments/whole_frame_multilabel/results/report_tables/` | The offline report tables |
+| `deep-learning-model/experiments/annotated_all/`, `yawdd_external/`, `sust_external/` | Results of the external tests |
 
 ## Environments
 
