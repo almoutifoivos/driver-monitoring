@@ -62,8 +62,6 @@ calibrations, gate hyperparameters, decoder parameters and ablations are fitted
 or selected on training and inner-validation drivers only (`src/rgh_select.py`)
 and frozen in `deep-learning-model/experiments/hybrid/config.json`; outer
 folds are opened only once for the final evaluation (`src/rgh_eval.py`).
-The previous hard-override hybrid and earlier RGH versions are summarised in
-`TRIED_APPROACHES.md`.
 
 The current frozen model (`rgh_live`) is the CNN plus the EAR/MAR system. The drowsy
 and yawning rule experts are those of the EAR/MAR system. The distraction rule
@@ -86,9 +84,8 @@ This model was frozen although two inner checks failed: distraction event F1 and
 distraction event false alarms, whose limits come from an earlier version with
 mouth, eye and gaze inputs. The values and the reason are recorded in
 `deep-learning-model/experiments/hybrid/selection.md` and `config.json`. Feature
-ablations are reported for comparison only. Earlier versions are summarised in
-`TRIED_APPROACHES.md`. Outer DMD was already inspected in earlier development, so
-external confirmation is desirable.
+ablations are reported for comparison only. Outer DMD was already inspected in
+earlier development, so external confirmation is desirable.
 
 ## Repository layout
 
@@ -105,7 +102,6 @@ external confirmation is desirable.
 | `deep-learning-model/checkpoints/unified/` | Merged single-backbone checkpoints (`fold_{1..5}.pt`) and `model_card.json` |
 | `deep-learning-model/checkpoints/distraction_folds/` | One distraction head per fold, trained without that fold's test drivers (source for the merged model) |
 | `deep-learning-model/checkpoints/distraction_final/` | Distraction head trained on all 14 drivers; not used by the live system |
-| `TRIED_APPROACHES.md` | Approaches already tried, with results, so they are not explored again |
 | `models/` | MediaPipe Face Landmarker and YuNet face detector; the hand landmarker is used only by a diagnostic script |
 | `tests/` | Unit tests, including live against offline checks |
 | `thesis/` | Drafts of the thesis text (Greek) |
@@ -474,7 +470,6 @@ Yawning transfers partly. Drowsiness does not transfer to SUST-DDD.
   CNN has 0.662 mean-of-fold event recall (fold SD 0.059) at 0.217 event FA
   (fold SD 0.085), 5 seeds, and 0.767 frame macro-F1 (fold SD 0.044); the
   frame-optimal point is 0.815 frame macro-F1 (fold SD 0.013).
-  Previous distraction experiments are summarised in `TRIED_APPROACHES.md`.
 - **Metrics:** accuracy, macro-F1, positive-class precision/recall, FPR, AUC,
   frame-level and event-level detection, latency and memory.
 - **Scope:** the thesis claim is DMD performance under a driver-disjoint
