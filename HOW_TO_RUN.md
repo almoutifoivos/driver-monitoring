@@ -35,10 +35,10 @@ the pretrained backbone, so it needs internet once.
   uses the file name, so do not rename DMD videos. For any other video, the rules
   and the hybrid use fold 4 and the CNN fold 1. `--fold 1` to `5` overrides both.
 - The rules analyse every frame, as in the reported detection results. Add
-  `--target-fps 3` to analyse 3 frames per second like the CNN. This detects fewer
-  distractions and is only used for the speed table.
+  `--target-fps 3` to analyse 3 frames per second like the CNN. This is faster but
+  detects fewer events. The speed table shows it as the faster option.
 - The hybrid also runs its rules on every frame. Add `--rules-at-cnn-rate` to run
-  them on the CNN's 3 frames per second, as in the speed table.
+  them on the CNN's 3 frames per second, the faster option in the speed table.
 - The programs read video files. There is no webcam option yet.
 
 **Alarm rule** (`hybrid/alarm.py`), at 3 decisions per second: drowsy needs 3
@@ -110,7 +110,7 @@ The results need files that are **not** in the repository:
 | Distraction labels and offline scores | `experiments/whole_frame_multilabel/results/distraction_final/` | kept on the project computer |
 
 `live_speed.py` needs only one DMD video. Choose another one with `--video <video.mp4>`.
-`--parts timing` measures only FPS and latency, `--parts cost` only CPU load and memory (about 4 minutes).
+`--parts timing` measures only FPS and latency, `--parts cost` only CPU load and memory (about 7 minutes).
 
 ## 5. Train the distraction models again (not needed to run the systems)
 

@@ -375,7 +375,8 @@ Run from `deep-learning-model`.
 
 The main results are those of the real-time system: the live code run on recorded
 DMD videos, with each driver tested by models that never saw that driver. Events
-found at 3 decisions per second, with false alarms per alert minute in brackets:
+found at 3 decisions per second, with false alarms per alert minute in brackets (all
+folds together; the figure shows the mean over the five folds):
 
 | Alarm | CNN | Rules | Hybrid |
 |---|---:|---:|---:|
@@ -396,14 +397,21 @@ Figures: `outputs/final_report/realtime/realtime_results.png` and
 Delays, the comparison of 2 and 3 samples, and limits:
 `deep-learning-model/experiments/whole_frame_multilabel/results/live_replay/summary.md`.
 Speed on a desktop CPU without a GPU (`src/live_speed.py`,
-`outputs/final_report/realtime/realtime_speed.png`): the hybrid can process 212 FPS
-and answers in 26 ms (median) when everything runs at 3 analysed frames per second.
-The version behind the table above runs its rules on every frame: 71 FPS and 28 ms.
-Both keep up with the 29.8 FPS video.
-Memory at 3 analysed frames per second: EAR/MAR 233 MB, CNN 568 MB, hybrid 579 MB. CPU
-load in % of one core, video decoding included: 46%, 382% and 382% as run, and 56%, 72%
-and 71% when the PyTorch threads do not spin between decisions (`KMP_BLOCKTIME=0`,
-`OMP_WAIT_POLICY=PASSIVE`).
+`outputs/final_report/realtime/realtime_speed.png`). CPU load is in % of one core, video
+decoding included; "no spinning" means that the PyTorch threads sleep between decisions
+(`KMP_BLOCKTIME=0`, `OMP_WAIT_POLICY=PASSIVE`). The first three rows are the versions
+behind the table above:
+
+| System | Maximum FPS | Median latency | CPU load as run | CPU load, no spinning | Memory |
+|---|---:|---:|---:|---:|---:|
+| CNN, 3 FPS | 220 | 24 ms | 382% | 72% | 568 MB |
+| Rules, every frame | 85 | 11 ms | 95% | 95% | 234 MB |
+| Hybrid, rules on every frame | 71 | 28 ms | 426% | 116% | 579 MB |
+| Faster option: rules, 3 FPS | 256 | 10 ms | 46% | 56% | 233 MB |
+| Faster option: hybrid, rules at 3 FPS | 212 | 26 ms | 382% | 71% | 579 MB |
+
+All of them keep up with the 29.8 FPS video. The faster option detects fewer events.
+Maximum FPS counts all video frames, although the CNN analyses only 1 in 10.
 The system was not tested in a moving car. The offline tables in
 `results/report_tables/` support these results: they score labelled frames only and
 skip blinks.
@@ -444,7 +452,7 @@ Yawning transfers partly. Drowsiness does not transfer to SUST-DDD.
 - **Unified deployment model:** each merged checkpoint holds the drowsiness,
   yawning and distraction heads and thresholds of one fold, so a live run on a
   DMD driver uses heads that never saw that driver. The fold distraction heads
-  reproduce the offline seed-42 test scores exactly. The real-time predictor emits both
+  reproduce the offline test scores exactly. The real-time predictor emits both
   drowsiness state and distraction probability/flag from the same backbone pass.
 - **Rule-based distraction (EAR/MAR system):** head pose only (yaw and pitch from
   solvePnP), with a lost face counted as distraction (`src/rule_head_pose.py`,
@@ -467,9 +475,9 @@ Yawning transfers partly. Drowsiness does not transfer to SUST-DDD.
   frames; the CNN thresholds were not changed.
   Each fold's threshold is selected without that fold's test drivers
   (`deep-learning-model/src/distraction_nested_threshold.py`). At this point the
-  CNN has 0.662 mean-of-fold event recall (fold SD 0.059) at 0.217 event FA
-  (fold SD 0.085), 5 seeds, and 0.767 frame macro-F1 (fold SD 0.044); the
-  frame-optimal point is 0.815 frame macro-F1 (fold SD 0.013).
+  CNN has 0.662 mean-of-fold event recall (fold SD 0.072), a false alarm in 0.215
+  of the alert periods (fold SD 0.087) and 0.768 frame macro-F1 (fold SD 0.045); the
+  frame-optimal point is 0.815 frame macro-F1 (fold SD 0.014).
 - **Metrics:** accuracy, macro-F1, positive-class precision/recall, FPR, AUC,
   frame-level and event-level detection, latency and memory.
 - **Scope:** the thesis claim is DMD performance under a driver-disjoint
