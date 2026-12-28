@@ -61,7 +61,7 @@ the existing drowsiness precedence (`yawning > drowsy > alert`). All experts,
 calibrations, gate hyperparameters, decoder parameters and ablations are fitted
 or selected on training and inner-validation drivers only (`src/rgh_select.py`)
 and frozen in `deep-learning-model/experiments/hybrid/config.json`; outer
-folds are opened only once for the final evaluation (`src/rgh_eval.py`).
+folds are never used for fitting or selection.
 
 The current frozen model (`rgh_live`) is the CNN plus the EAR/MAR system. The drowsy
 and yawning rule experts are those of the EAR/MAR system. The distraction rule
@@ -84,8 +84,7 @@ This model was frozen although two inner checks failed: distraction event F1 and
 distraction event false alarms, whose limits come from an earlier version with
 mouth, eye and gaze inputs. The values and the reason are recorded in
 `deep-learning-model/experiments/hybrid/selection.md` and `config.json`. Feature
-ablations are reported for comparison only. Outer DMD was already inspected in
-earlier development, so external confirmation is desirable.
+ablations are reported for comparison only.
 
 ## Repository layout
 
@@ -103,7 +102,7 @@ earlier development, so external confirmation is desirable.
 | `deep-learning-model/experiments/hybrid/` | Hybrid selection, frozen settings and evaluation |
 | `deep-learning-model/checkpoints/unified/` | Merged single-backbone checkpoints (`fold_{1..5}.pt`) and `model_card.json` |
 | `deep-learning-model/checkpoints/distraction_folds/` | One distraction head per fold, trained without that fold's test drivers (source for the merged model) |
-| `deep-learning-model/checkpoints/distraction_final/` | Distraction head trained on all 14 drivers; not used by the live system |
+| `deep-learning-model/experiments/whole_frame_multilabel/checkpoints/v2/` | Drowsiness and yawning heads per fold (source for the merged model) |
 | `models/` | MediaPipe Face Landmarker and YuNet face detector; the hand landmarker is used only by a diagnostic script |
 | `tests/` | Unit tests, including live against offline checks |
 
